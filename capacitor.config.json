@@ -1,0 +1,14 @@
+{
+  "appId": "uk.co.prwl.kairos",
+  "appName": "Kairos World",
+  "webDir": "native/www",
+  "backgroundColor": "#2b1d3a",
+  "server": { "androidScheme": "https" },
+  "plugins": {
+    "CapacitorCookies": { "enabled": true },
+    "SplashScreen": { "launchAutoHide": false, "backgroundColor": "#6b3fa0", "showSpinner": false, "androidScaleType": "CENTER_CROP" },
+    "StatusBar": { "overlaysWebView": true, "style": "DARK" }
+  },
+  "ios": { "contentInset": "never", "preferredContentMode": "mobile" },
+  "android": { "allowMixedContent": false }
+}

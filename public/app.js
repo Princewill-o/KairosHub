@@ -8,6 +8,7 @@ import {worldLockedCard} from './world-availability.mjs';
 import {mountPlayMessages} from './playmessages.mjs';
 import {mountFamily} from './family.mjs';
 import {mountAccount} from './account.mjs';
+import {mountKids} from './kids-portal.mjs';
 import {restoreFamily, familyApi, loadCloudProgress, syncStatus} from './family-client.mjs';
 import {mountKairosWorld,worldJourney} from './kairos-world.mjs';
 import {installColorMode} from './color-mode.mjs';
@@ -391,6 +392,11 @@ function route() {
     document.documentElement.dataset.audience='landing';
     activeModule=mountLanding(document.querySelector('#app'));window.scrollTo(0,0);return;
   }
+  // The kids' Bible walk and its lesson plans.
+  if(!GRACE_EMBED && (hash==='kids'||hash.startsWith('kids/'))){
+    stop();document.documentElement.classList.remove('world-playing');document.documentElement.dataset.audience='landing';
+    activeModule=mountKids(document.querySelector('#app'),{route:hash});window.scrollTo(0,0);return;
+  }
   // Account pages come before the world: sign in, create an account, verify the email.
   if(!GRACE_EMBED && (hash==='account'||hash.startsWith('account/')||hash.startsWith('family/verify'))){
     stop();document.documentElement.classList.remove('world-playing');document.documentElement.dataset.audience='landing';
@@ -476,6 +482,6 @@ else {
 }
 installColorMode(theme,value=>{theme=value;save();});
 
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(()=>{});
+if (!window.KAIROS_NATIVE && "serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(()=>{});
 
 // Scripture is a Grace app. Do not append a second reader outside the world.

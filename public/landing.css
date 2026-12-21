@@ -4,3 +4,4 @@
 
 .lp-preview-grid .lp-preview img{aspect-ratio:16/10;object-position:center top}
 @media(min-width:651px){.lp-preview-grid{row-gap:28px}}
+.lp-kids img { width: 100%; height: auto; border-radius: 24px; display: block; }

@@ -33,3 +33,5 @@
 .acc-card form > * { animation: acc-item .35s ease-out backwards; }
 .acc-card form > :nth-child(2) { animation-delay: .08s; } .acc-card form > :nth-child(3) { animation-delay: .14s; } .acc-card form > :nth-child(4) { animation-delay: .2s; } .acc-card form > :nth-child(n+5) { animation-delay: .26s; }
 @media (prefers-reduced-motion: reduce) { .acc-card, .acc-card form > * { animation: none; } }
+.acc-danger { background: #a3262f !important; color: #fff !important; }
+.acc-small { font-size: .9rem; } .acc-link { background: none; border: 0; padding: 12px 4px; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; }

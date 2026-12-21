@@ -17,8 +17,20 @@ export function mountAccount(root, { mode = "signin", query = "" } = {}) {
   function signedIn(parent, welcome = false) {
     page(`<p class="acc-eyebrow">${welcome ? "WELCOME TO THE FAMILY" : "SIGNED IN"}</p><h1>${welcome ? `You're in, ${esc(parent.name)}. Be blessed!` : `Hi ${esc(parent.name)}`}</h1>
       <p>${welcome ? "Your email is confirmed and a welcome email is on its way." : "Your progress, family profiles and Kharis branch sync to this account."}</p>
-      <div class="acc-actions"><a class="acc-btn acc-gold" href="#world">Enter Kairos World</a><a class="acc-btn" href="#family">Family dashboard</a><button class="acc-btn acc-soft" id="acc-out">Sign out</button></div>`);
+      <div class="acc-actions"><a class="acc-btn acc-gold" href="#world">Enter Kairos World</a><a class="acc-btn" href="#family">Family dashboard</a><button class="acc-btn acc-soft" id="acc-out">Sign out</button></div><p class="acc-small"><button type="button" class="acc-link" id="acc-delete">Delete my account</button> · <a href="/privacy.html">Privacy</a></p>`);
+    root.querySelector("#acc-delete").onclick = () => remove(parent);
     root.querySelector("#acc-out").onclick = async () => { try { await familyApi("/logout", {}); } catch { /* already out */ } form("signin", "You're signed out."); };
+  }
+
+  function remove(parent) {
+    page(`<p class="acc-eyebrow">DELETE ACCOUNT</p><h1>Delete your account?</h1><p>This removes ${esc(parent.email ?? "your account")}, every child profile, their progress and your Kharis branch record from our servers. It cannot be undone. Your offline Kairos Life characters stay on this device.</p>
+      <form id="acc-form"><label>Type your password to confirm<input name="password" type="password" autocomplete="current-password" required></label><p data-acc-msg tabindex="-1" class="acc-msg" role="alert"></p><div class="acc-actions"><button class="acc-btn acc-danger" type="submit">Delete everything</button><button class="acc-btn acc-soft" type="button" id="acc-keep">Keep my account</button></div></form>`);
+    root.querySelector("#acc-keep").onclick = () => signedIn(parent);
+    root.querySelector("#acc-form").onsubmit = async (e) => {
+      e.preventDefault(); const go = e.target.querySelector("[type=submit]"); go.disabled = true;
+      try { await familyApi("/delete", { password: new FormData(e.target).get("password") }); form("signin", "Your account and its data have been deleted."); }
+      catch (error) { say(error.status === 404 ? "Account deletion isn't switched on yet. Contact us from the help page and we'll remove it for you." : error.message); go.disabled = false; }
+    };
   }
 
   function verify(email, prefill = "", note = "") {

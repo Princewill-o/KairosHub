@@ -23,3 +23,11 @@ test('family proxy forwards only its session cookie, relays secure cookies and r
  assert.equal(r.status,200);assert.match(r.headers.get('set-cookie'),/HttpOnly/);assert.equal(seen.options.headers.get('cookie'),'kairos_family=abc');assert.equal(seen.options.headers.has('oai-authenticated-user-id'),false);
  assert.equal((await handleVercelApi(new Request('https://kairos.vercel.app/api/family/login',{method:'POST',headers:{Origin:'https://elsewhere.test'},body:'{}'}),fetcher)).status,403);
 });
+
+test('every account route the game uses gets through the gateway, and nothing else does', async()=>{
+ const asked=[],fetcher=async url=>{asked.push(String(url));return new Response('{}',{status:200,headers:{'Content-Type':'application/json'}});};
+ const call=(p,method='POST')=>handleVercelApi(new Request('https://kairos.vercel.app/api/family'+p,{method,headers:{Origin:'https://kairos.vercel.app'},body:method==='POST'?'{}':undefined}),fetcher);
+ for(const p of ['/signup','/login','/logout','/verify','/resend','/delete','/children','/play','/kharis/member','/kharis/activity'])assert.equal((await call(p)).status,200,p);
+ assert.equal((await call('/kharis','GET')).status,200);
+ const n=asked.length;for(const p of ['/admin','/delete/all','/kharis/other'])assert.equal((await call(p)).status,404,p);assert.equal(asked.length,n);
+});

@@ -285,3 +285,21 @@ test("with email set up: signup sends a branded code, login waits for it, verify
   assert.equal((await a.call("")).status, 200);
   assert.equal((await a.call("/verify", { email: "verify@example.com", code })).status, 400);
 });
+
+test("a parent can delete the family account and everything under it, with the password", async () => {
+  const a = setup();
+  await a.call("/signup", parent);
+  const child = await a.call("/children", { name: "Ama", age: 9, character: "ama" });
+  assert.equal((await a.call("/delete", { password: "wrong password here" })).status, 401);
+  const parentCookie = a.env && (await a.call("")).cookie;
+  const kid = await a.call("/play", { childId: child.data.child.id });
+  assert.equal((await a.call("/delete", { password: parent.password })).status, 403);
+  await a.call("/login", { email: parent.email, password: parent.password });
+  const gone = await a.call("/delete", { password: parent.password });
+  assert.equal(gone.status, 200);
+  assert.equal(gone.data.deleted, true);
+  assert.equal((await a.call("")).status, 401);
+  assert.equal((await a.call("", undefined, "GET", kid.cookie)).status, 401);
+  assert.equal((await a.call("/login", { email: parent.email, password: parent.password })).status, 401);
+  assert.ok(parentCookie);
+});

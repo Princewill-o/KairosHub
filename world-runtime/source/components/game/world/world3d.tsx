@@ -10,6 +10,7 @@ import { type StoryWorldPhase } from "@/game/core/story-world";
 import { BIBLE_STORIES } from "@/game/core/ltbs-stories";
 import { CHARACTERS, HEROES, type Character } from "@/game/core/story-cast";
 import { buildFigure } from "../biblical-figure3d";
+import { sculptHand } from "../kairos-body";
 import { buildStoryScene, type StoryScene } from "./story-scene3d";
 import { STORY_FOUND } from "./story-state";
 
@@ -2147,18 +2148,15 @@ export function World3D({
     // Outdoor fog is fully opaque by 70 units; don't draw hidden city blocks
     // out to 200 units behind it. Interiors have no fog and retain more range.
     const camera = new THREE.PerspectiveCamera(30, 1, 0.5, indoors ? 120 : 360);
-    // First person: your own fists, low poly, in your skin tone. F throws a punch.
+    // First person: your own hands, in your skin tone and sleeve colour. F throws a punch.
     const fists = new THREE.Group();
     {
       const look = (JSON.parse(avatarKey) as Avatar & { graceAppearance?: { skin?: string } }).graceAppearance;
-      const skinMat = new THREE.MeshLambertMaterial({ color: look?.skin ?? "#8a5a3c", flatShading: true });
-      const sleeveMat = new THREE.MeshLambertMaterial({ color: (look as { top?: string } | undefined)?.top ?? "#6b3fa0", flatShading: true });
+      const handMat = new THREE.MeshLambertMaterial({ vertexColors: true });
       for (const side of [-1, 1]) {
         const fist = new THREE.Group();
-        const knuckles = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.05, 0.07), skinMat); // blocky, like the Kairos human
-        const thumb = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.018, 0.03), skinMat); thumb.position.set(-side * 0.024, -0.008, -0.012);
-        const wrist = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.16, 0.055), sleeveMat); wrist.rotation.x = Math.PI / 2 - 0.3; wrist.position.set(side * 0.006, -0.026, 0.085);
-        fist.add(knuckles, thumb, wrist);
+        const hand = new THREE.Mesh(sculptHand(look?.skin ?? "#8a5a3c", (look as { top?: string } | undefined)?.top ?? "#6b3fa0", side as 1 | -1), handMat);
+        fist.add(hand);
         fist.rotation.set(0.15, side * 0.12, side * -0.25);
         fists.add(fist);
       }
@@ -2170,7 +2168,10 @@ export function World3D({
       fists.add(cuffs);
       fists.visible = false;
       // Drawn on top so they never disappear into a wall or a pew in front of you.
-      fists.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.Material | undefined; if (m) { m.depthTest = false; o.renderOrder = 999; } });
+      // They clear the depth buffer first, so each hand still sorts against itself.
+      fists.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.Material | undefined; if (m) { m.transparent = true; o.renderOrder = 999; } });
+      let depthCleared = -1;
+      fists.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.onBeforeRender = (r) => { if (depthCleared !== r.info.render.frame) { depthCleared = r.info.render.frame; r.clearDepth(); } }; });
       camera.add(fists);
       scene.add(camera);
     }
@@ -3555,7 +3556,7 @@ export function World3D({
     // Training Room: Hope the guide by the window, and the glowing target pad.
     let trainingPad: THREE.Mesh | null = null;
     if (map.id === "training") {
-      const hope = makeBody({ ...npcLook(3), skinUrl: "/skins/youth-worker.png" } as never, null, true);
+      const hope = makeBody({ skinUrl: "/skins/youth-worker.png" } as never, null, true);
       hope.root.position.set(20.5, 0, 5.6); hope.root.rotation.y = 0; scene.add(hope.root);
       const tag = sign("Hope · your guide", { bg: "#f2c84b", fg: "#120c18", w: 2.6, h: 0.4 }); tag.position.set(20.5, 2.15, 5.6); world.add(tag);
       trainingPad = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.3, 0.06, 6), new THREE.MeshBasicMaterial({ color: "#b98aff", transparent: true, opacity: 0.55 }));
@@ -4410,14 +4411,14 @@ export function World3D({
         if (!body.char) return;
         body.char.play("drive");
         // Apply a gentle pedal motion over the seated driving pose after animation updates.
-        for (const [name, side] of [["leg-left", 1], ["leg-right", -1]] as const) {
+        for (const [name, side] of [["left_leg_upper", 1], ["right_leg_upper", -1]] as const) {
           const leg = body.char.object.getObjectByName(name);
           if (leg && moving) leg.rotateX(Math.sin(phase) * 0.22 * side);
         }
         body.root.rotation.y = heading;
         body.root.position.set(cycle.position.x - Math.sin(heading) * 0.19, 0, cycle.position.z - Math.cos(heading) * 0.19);
         body.root.updateMatrixWorld(true);
-        const hip = body.char.object.getObjectByName("torso");
+        const hip = body.char.object.getObjectByName("pelvis");
         if (hip) body.root.position.y += cycle.position.y + 0.66 - hip.getWorldPosition(new THREE.Vector3()).y;
         cycle.traverse(o => { if (o.userData.bikeWheel) o.rotation.z = moving ? -phase : o.rotation.z; });
       };
@@ -4465,7 +4466,7 @@ export function World3D({
           drop.position.set(Math.sin(i * 2.4) * 0.4, washing ? 2.1 - (time * 1.5 + i * 0.13) % 1.8 : 0.5 + (time * 0.3 + i * 0.1) % 0.8, Math.cos(i * 2.4) * 0.35);
         }
         if (me.char && ["eat", "wash", "water", "play", "read"].includes(a.animation)) {
-          for (const name of ["arm-left", "arm-right"]) {
+          for (const name of ["left_arm_upper", "right_arm_upper"]) {
             const arm = me.char.object.getObjectByName(name);
             if (arm) arm.rotation.x = -0.7 + Math.sin(time * 4) * 0.3;
           }

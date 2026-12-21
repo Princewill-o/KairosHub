@@ -4,7 +4,7 @@ import type { Avatar } from "@/game/core/cosmetics";
 import { SkinBust } from "../skin-bust";
 
 type Entry = { id: string; name: string; category: string; file: string };
-/** Phone app: the Kairos skin pack (64 Minecraft-format skins). Tap one to wear it. */
+/** Phone app: the Kairos skin pack (64 outfits). Tap one to wear it: your own face and hair stay. */
 export function SkinsApp({ avatar }: { avatar: Avatar }) {
   const [list, setList] = useState<Entry[]>([]);
   const [cat, setCat] = useState("All");
@@ -19,11 +19,11 @@ export function SkinsApp({ avatar }: { avatar: Avatar }) {
   return (
     <div className="sk-app">
       <nav className="sk-cats">{cats.map((c) => <button key={c} aria-pressed={c === cat} onClick={() => setCat(c)}>{c}</button>)}</nav>
-      <button className="sk-own" aria-pressed={!current} onClick={() => wear(null)}>Wear my own look</button>
+      <button className="sk-own" aria-pressed={!current} onClick={() => wear(null)}><SkinBust avatar={avatar} size={40} /> Wear my own look</button>
       <ul className="sk-grid">
         {list.filter((e) => cat === "All" || e.category === cat).map((e) => (
           <li key={e.id}><button aria-pressed={current === e.id} onClick={() => wear(e.id)} data-skin={e.id}>
-            <SkinBust avatar={{ ...avatar, skinUrl: e.file } as Avatar} size={64} />
+            <img src={`/skins/portraits/${e.id}.webp`} alt="" width={64} height={64} loading="lazy" />
             <span>{e.name}</span>
           </button></li>
         ))}

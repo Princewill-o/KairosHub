@@ -1,5 +1,5 @@
 "use client";
-/** A person's 64×64 Minecraft-layout skin, without three.js: used by the 3D body and the HUD portrait. */
+/** What somebody looks like and wears, worked out without three.js. */
 import { type Avatar, look } from "@/game/core/cosmetics";
 import { outfitColours } from "@/game/core/outfits";
 import { normalizeAvatar } from "../../../../public/avatar.mjs";
@@ -11,7 +11,7 @@ const mix = (a: string, b: string, t: number) => {
   return "#" + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, "0")).join("");
 };
 
-export type SkinLook = ReturnType<typeof normalizeAvatar> & { skin64?: string };
+export type SkinLook = ReturnType<typeof normalizeAvatar> & { skin64?: string; /** Nobody in particular is wearing it: show the look on its own model. */ model?: boolean };
 
 /** The avatar choices that paint a skin, for any avatar shape the game passes. */
 export function skinLook(input: Avatar): SkinLook {
@@ -23,9 +23,9 @@ export function skinLook(input: Avatar): SkinLook {
     const who = raw ? normalizeAvatar(raw) : normalizeAvatar({});
     return { ...who, outfit: "jumpsuit", top: "#e98a1f", legs: "#e98a1f", shoe: "#d8d5cb", hat: "none", scarf: false, backpack: false, glasses: who.glasses, print: "none" } as SkinLook;
   }
-  // A skin from the Kairos skin pack (or any 64×64 Minecraft skin URL on this site).
+  // A skin from the Kairos skin pack (clothes only: the wearer keeps their own face and hair).
   const url = (input as { skinUrl?: string }).skinUrl;
-  if (url && /^\/skins\/[a-z0-9-]+\.png$/.test(url)) return { ...normalizeAvatar(raw ?? {}), skin64: url } as SkinLook;
+  if (url && /^\/skins\/[a-z0-9-]+\.png$/.test(url)) return { ...normalizeAvatar(raw ?? {}), skin64: url, model: !raw } as SkinLook;
   if (raw) return { ...normalizeAvatar(raw), skin64: typeof raw.skin64 === "string" ? raw.skin64 : undefined } as SkinLook;
   const c = outfitColours(a);
   const hair = ({ "hair-short": "swoop", "hair-curly": "curly", "hair-bob": "bob", "hair-braids": "braids", "hair-buns": "puffs", "hair-afro": "afro", "hair-buzz": "crop", "hair-bald": "bald", "hair-long": "long" } as Record<string, string>)[a.hair] ?? "swoop";

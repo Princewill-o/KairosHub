@@ -1,5 +1,7 @@
 # Mobile web checkpoint
 
+Kairos also ships as iOS and Android apps: see [docs/store/RELEASE.md](docs/store/RELEASE.md). The rest of this page is about the browser version.
+
 Kairos runs as a browser app. The interface uses Apple system fonts, four bottom tabs on phones/tablets, safe-area padding, large touch targets, a responsive game canvas and a true-black dark palette. It is not a React Native binary. On iPhone, Safari's Share > Add to Home Screen opens it as a standalone web app when served from a suitable hosted URL. Browser zoom remains enabled.
 
 Unity routes now redirect to browser games. The Unity launcher/style files have moved into `unity/legacy-web/`; Unity exports are no longer served by `npm run dev`. Archived source is retained for future work.

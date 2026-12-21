@@ -8,7 +8,7 @@ export async function handleVercelApi(request, fetcher=fetch) {
  if(origin && origin!==url.origin)return Response.json({error:'Please open the game on its own site.'},{status:403});
  if(url.pathname==='/api/scripture')return handleScripture(request,fetcher);
  if(url.pathname==='/api/kharis')return handleKharisUpdates(request,fetcher);
- const family=/^\/api\/family(?:\/(?:signup|login|logout|session|children|play|children\/[a-f0-9-]{36}\/progress))?$/.test(url.pathname);
+ const family=/^\/api\/family(?:\/(?:signup|login|logout|verify|resend|delete|session|children|play|kharis(?:\/(?:member|activity))?|children\/[a-f0-9-]{36}\/progress))?$/.test(url.pathname);
  if(family)return handleFamilyBackend(request,{},fetcher);
  if(url.pathname.startsWith('/api/scripture/'))return handleWorldScripture(request,{},fetcher);
  if(url.pathname==='/api/profile')return Response.json({signedIn:false,error:'Guest progress is saved on this device. Account saves are available on the original Kairos site.'},{status:401,headers:{'Cache-Control':'no-store'}});

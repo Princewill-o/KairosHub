@@ -2,11 +2,10 @@
 /**
  * The Kairos human: every person in Kairos World.
  *
- * The supplied blocky Blockbench humanoid, kept as designed with its idle /
- * walk / run / jump / punch / hit / death clips (art-sources/scripts/
- * create_kairos_human.py re-UVs it). Each person wears a 64×64 skin in the
- * standard Minecraft layout: either painted from their avatar choices
- * (public/kairos-skins.mjs) or an uploaded Minecraft skin.
+ * An original low-poly person with natural proportions, sculpted in code
+ * (kairos-body.ts) as one skinned, vertex-coloured mesh. The walk / run / idle
+ * clips come from public/world3d/kairos-human.glb, retimed onto the longer
+ * limbs; everything else is posed here.
  */
 import { bodyForAge } from "@/game/core/kairos-life";
 import * as THREE from "three";
@@ -14,7 +13,8 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { type Avatar, look } from "@/game/core/cosmetics";
 import { outfitColours } from "@/game/core/outfits";
 import { normalizeAvatar } from "../../../../public/avatar.mjs";
-import { SKIN_PARTS, faces } from "../../../../public/kairos-skins.mjs";
+import { BODY_HEIGHT, BONES, JOINT, buildSkeleton, sculptExpressions, sculptPerson, type PersonSpec } from "./kairos-body";
+import { PACK, personSpec, sampleSkin } from "./person-spec";
 
 export interface Character3D {
   object: THREE.Group;
@@ -26,77 +26,80 @@ export interface Character3D {
   dispose: () => void;
 }
 
-let asset: Promise<{ scene: THREE.Group; animations: THREE.AnimationClip[] }> | null = null;
+/** The clips were made for a rig with its hips at 0.5625; ours stand at 0.93. */
+const CLIP_HIP = 0.5625;
+function fitClip(clip: THREE.AnimationClip) {
+  const known = new Set<string>(BONES), k = clip.name === "death" ? JOINT.pelvis[1] / CLIP_HIP : 1.15;
+  const tracks = clip.tracks.filter((t) => { const [node, prop] = t.name.split("."); return known.has(node) && prop !== "scale" && (prop === "quaternion" || node === "pelvis"); }).map((t) => {
+    if (!t.name.endsWith(".position")) return t;
+    const c = t.clone(); for (let i = 0; i < c.values.length; i += 3) { c.values[i] *= k; c.values[i + 1] = JOINT.pelvis[1] + (c.values[i + 1] - CLIP_HIP) * k; c.values[i + 2] *= k; }
+    return c;
+  });
+  return new THREE.AnimationClip(clip.name, clip.duration, tracks);
+}
+let asset: Promise<THREE.AnimationClip[]> | null = null;
 const load = () =>
   asset ??
   (asset = new GLTFLoader()
     .loadAsync("/world3d/kairos-human.glb?v=blocky-1")
+    .then((g) => g.animations.map(fitClip))
     .catch((error) => {
       asset = null;
       throw error;
     }));
 
-const HUMAN_HEIGHT = 2.094; // model units, crown to sole
-
 import { skinLook, skinCanvas } from "./skin-look";
 export { skinLook };
 
-/** Which overlay parts actually carry pixels (skip invisible shells: fewer draw calls). */
-function overlayParts(ctx: CanvasRenderingContext2D) {
-  const used = new Set<string>();
-  for (const [name, p] of Object.entries(SKIN_PARTS)) {
-    const f = faces(p.over, p.size);
-    const xs = Object.values(f).map((r) => r as number[]);
-    const x0 = Math.min(...xs.map((r) => r[0])), y0 = Math.min(...xs.map((r) => r[1]));
-    const x1 = Math.max(...xs.map((r) => r[0] + r[2])), y1 = Math.max(...xs.map((r) => r[1] + r[3]));
-    const data = ctx.getImageData(x0, y0, x1 - x0, y1 - y0).data;
-    for (let i = 3; i < data.length; i += 4) if (data[i] > 20) { used.add(name); break; }
-  }
-  return used;
-}
-const PART_OF: [RegExp, string][] = [[/^(head|neck)_/, "head"], [/^(chest|waist|pelvis)_/, "body"], [/^right_(arm|hand)/, "rightArm"], [/^left_(arm|hand)/, "leftArm"], [/^right_(leg|foot)/, "rightLeg"], [/^left_(leg|foot)/, "leftLeg"]];
-
 const CLIP: Record<string, string> = { die: "death", tased: "hit_take", idle: "idle", walk: "walk", run: "run", sprint: "run", cycle: "walk", jump: "jump", punch: "punch_basic", hit: "hit_take", death: "death", dead: "death" };
 
-export async function buildCharacter(input: Avatar, height = 1.15, _logo: string | null = null, _style: "avatar" | "felt" = "avatar"): Promise<Character3D> {
-  const source = await load();
+/** Work out how somebody should be sculpted from any avatar the game passes. */
+export async function specFor(input: Avatar): Promise<{ spec: PersonSpec; body: ReturnType<typeof bodyForAge> }> {
   const s = skinLook(input);
   const lifeAge = (input as Avatar & { lifeAge?: number }).lifeAge;
-  const ageBody = bodyForAge(typeof lifeAge === "number" ? lifeAge : null);
-  const canvas = await skinCanvas(s, ageBody.grey);
-  const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.magFilter = THREE.NearestFilter; texture.minFilter = THREE.NearestFilter; texture.generateMipmaps = false;
-  texture.colorSpace = THREE.SRGBColorSpace; texture.flipY = false;
-  const base = new THREE.MeshStandardMaterial({ map: texture, roughness: 0.9, metalness: 0 });
-  const over = new THREE.MeshStandardMaterial({ map: texture, roughness: 0.9, metalness: 0, alphaTest: 0.5, side: THREE.DoubleSide });
-  const used = overlayParts(ctx);
+  const body = bodyForAge(typeof lifeAge === "number" ? lifeAge : null);
+  let sampled: Partial<PersonSpec> = {};
+  if (s.skin64?.startsWith("data:")) {
+    // A picture somebody uploaded: keep its colours, on a natural body.
+    const c = await skinCanvas(s, 0), d = c.getContext("2d", { willReadFrequently: true })!.getImageData(0, 0, 64, 64).data;
+    sampled = sampleSkin((x, y) => { const i = (y * 64 + x) * 4; return [d[i], d[i + 1], d[i + 2], d[i + 3]]; });
+  }
+  return { spec: personSpec(s, body.grey, sampled), body };
+}
 
-  const model = source.scene.clone(true);
-  model.traverse((n) => {
-    const m = n as THREE.Mesh;
-    if (!m.isMesh) return;
-    const overlay = /overlay/.test(m.name);
-    const part = PART_OF.find(([re]) => re.test(m.name))?.[1];
-    if (overlay && part && !used.has(part)) { m.visible = false; return; }
-    m.material = overlay ? over : base;
-    m.castShadow = !overlay; m.receiveShadow = true;
-  });
+export async function buildCharacter(input: Avatar, height = 1.15, _logo: string | null = null, style: "avatar" | "felt" = "avatar", costume?: Partial<PersonSpec>): Promise<Character3D> {
+  const [animations, made] = await Promise.all([load(), specFor(input)]);
+  const ageBody = made.body, spec: PersonSpec = costume ? { ...made.spec, ...costume } : made.spec;
+  const geometry = sculptPerson(spec, style === "felt" ? 0 : 1);
+  const base = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, metalness: 0, side: THREE.DoubleSide });
+
+  const bones = buildSkeleton();
+  const model = new THREE.Group(); model.name = "Kairos body"; model.add(bones[0]);
+  const mesh = new THREE.SkinnedMesh(geometry, base); mesh.name = "person"; model.add(mesh);
+  mesh.castShadow = mesh.receiveShadow = true;
+  model.updateMatrixWorld(true);
+  const skeleton = new THREE.Skeleton(bones); mesh.bind(skeleton);
+  // A fixed, generous bound: poses never leave it, so nobody is culled mid-wave.
+  mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.95, 0), 1.5);
+  mesh.boundingBox = new THREE.Box3(new THREE.Vector3(-0.8, -0.2, -0.8), new THREE.Vector3(0.8, 2.2, 0.8));
 
   // The rig faces -Z; the game faces +Z. Scale to the requested height and age.
   const holder = new THREE.Group();
   holder.name = "Kairos human"; holder.userData.characterModel = "kairos-human";
   const pivot = new THREE.Group(); pivot.rotation.y = Math.PI; pivot.add(model); holder.add(pivot);
-  const build = s.build === "broad" ? 1.08 : s.build === "slim" ? 0.93 : 1;
-  const k = (height / HUMAN_HEIGHT) * ageBody.height;
-  model.scale.set(k * build * (s.frame === "fem" ? 0.95 : 1), k * (s.frame === "fem" ? 0.97 : 1), k * build);
-  const node = (n: string) => model.getObjectByName(n) ?? null;
+  const k = (height / BODY_HEIGHT) * ageBody.height * (spec.frame === "fem" ? 0.97 : 1);
+  model.scale.setScalar(k);
+  const node = (n: string) => bones[BONES.indexOf(n as (typeof BONES)[number])] ?? null;
   const head = node("head"), chest = node("chest"), neck = node("neck");
   if (head && ageBody.head !== 1) head.scale.setScalar(ageBody.head);
-  if (chest && ageBody.stoop) chest.rotation.x += ageBody.stoop;
+
+  // Eyelids for blinking and a mouth for talking, on the head; drawn only when needed.
+  const face = sculptExpressions(spec);
+  const lids = new THREE.Mesh(face.lids, base), mouth = new THREE.Mesh(face.mouth, base);
+  lids.name = "eyelids"; mouth.name = "mouth"; lids.visible = mouth.visible = false; head!.add(lids, mouth);
 
   const mixer = new THREE.AnimationMixer(model);
-  const actions = new Map(source.animations.map((c) => [c.name, mixer.clipAction(c)]));
+  const actions = new Map(animations.map((c) => [c.name, mixer.clipAction(c)]));
   for (const a of ["punch_basic", "hit_take", "death", "jump"]) { const act = actions.get(a); if (act) { act.setLoop(a === "death" ? THREE.LoopOnce : THREE.LoopRepeat, Infinity); act.clampWhenFinished = a === "death"; } }
   let mode = "idle", current: THREE.AnimationAction | null = null, time = 0, dead = false;
   let reaction = { kind: "", at: -10 };
@@ -115,15 +118,18 @@ export async function buildCharacter(input: Avatar, height = 1.15, _logo: string
   const q = new THREE.Quaternion(), e = new THREE.Euler();
   // Clips don't key every joint, so each frame starts from the rest pose:
   // otherwise the layered poses would add up frame after frame (a spinning head).
-  const posed = [head, neck, chest, arm.r, arm.l, arm.rl, arm.ll, leg.r, leg.l, leg.rl, leg.ll].filter((o): o is THREE.Object3D => !!o);
+  const feet = [node("right_foot"), node("left_foot")];
+  const posed = [head, neck, chest, ...feet, arm.r, arm.l, arm.rl, arm.ll, leg.r, leg.l, leg.rl, leg.ll].filter((o): o is THREE.Object3D => !!o);
   const rest = new Map(posed.map((o) => [o, o.quaternion.clone()]));
-  const turn = (o: THREE.Object3D | null, x: number, y = 0, z = 0) => { if (!o) return; q.setFromEuler(e.set(x, y, z)); o.quaternion.multiply(q); };
+  // Poses are written as if facing you (+Z): negative x swings a limb forward. The rig faces -Z, so x flips here.
+  const turn = (o: THREE.Object3D | null, x: number, y = 0, z = 0) => { if (!o) return; q.setFromEuler(e.set(-x, y, z)); o.quaternion.multiply(q); };
 
-  // Blinks: the eye pixels on the face are painted over for 120 ms.
-  const eyeRow = faces(SKIN_PARTS.head.at, SKIN_PARTS.head.size).front;
-  const eyes = ctx.getImageData(eyeRow[0], eyeRow[1] + 3, 8, 2);
-  const lid = (() => { const d = ctx.getImageData(eyeRow[0], eyeRow[1] + 6, 1, 1).data; return `rgb(${d[0]},${d[1]},${d[2]})`; })();
-  let nextBlink = 1 + Math.random() * 3, blinking = false;
+  const still = new THREE.Quaternion(); let hold = 0;
+  let nextBlink = 1 + Math.random() * 3, sink = 0;
+  /** Sitting: thighs forward, shins down, feet flat. */
+  const seatLegs = () => { turn(leg.r, -1.45); turn(leg.l, -1.45); turn(leg.rl, 1.48); turn(leg.ll, 1.48); };
+  // Seats, saddles and car floors across the game expect the hips at this height.
+  const hipDrop = JOINT.left_leg_upper[1] * k - 0.2687 * height * ageBody.height;
 
   return {
     object: holder,
@@ -145,31 +151,39 @@ export async function buildCharacter(input: Avatar, height = 1.15, _logo: string
       time += dt;
       for (const [o, r] of rest) o.quaternion.copy(r);
       mixer.update(reduced ? 0 : dt);
-      // Layer the poses the clips don't cover.
-      if (/wave|cheer|celebrate/.test(mode)) { turn(arm.r, 0, 0, -2.5 + Math.sin(time * 7) * 0.18); turn(arm.rl, -0.4); if (mode !== "wave") turn(arm.l, 0, 0, 2.5); }
+      // Layer the poses the clips don't cover, easing the limbs off the idle clip first.
+      const own = /wave|cheer|celebrate|think|read|pray|worship|^sit|drive|cuffed/.test(mode);
+      hold = reduced ? (own ? 1 : 0) : hold + ((own ? 1 : 0) - hold) * (1 - Math.exp(-dt * 14));
+      if (hold > 0.01) for (const o of [arm.r, arm.l, arm.rl, arm.ll, leg.r, leg.l, leg.rl, leg.ll]) o?.quaternion.slerp(still, hold);
+      if (/wave|cheer|celebrate/.test(mode)) { turn(arm.r, 0, 0, 2.35 + Math.sin(time * 7) * 0.18); turn(arm.rl, 0, 0, 0.35); if (mode !== "wave") turn(arm.l, 0, 0, -2.4); else turn(arm.l, 0, 0, -0.05); }
       else if (/emote-yes|talk|greet/.test(mode)) { turn(arm.r, -0.5 + Math.sin(time * 4) * 0.2); turn(arm.rl, -0.8); if (head) turn(head, Math.sin(time * 5) * 0.08); }
-      else if (mode === "think") { turn(arm.r, -1.1); turn(arm.rl, -1.9); }
-      else if (mode === "read") { turn(arm.r, -0.8); turn(arm.l, -0.8); turn(arm.rl, -1.0); turn(arm.ll, -1.0); }
-      else if (mode === "pray") { turn(leg.r, -1.45); turn(leg.l, -1.45); turn(leg.rl, 1.5); turn(leg.ll, 1.5); turn(arm.r, -0.75, 0, 0.32); turn(arm.l, -0.75, 0, -0.32); turn(arm.rl, -1.25); turn(arm.ll, -1.25); if (head) turn(head, 0.35); }
-      else if (mode === "worship" || mode === "sit-worship") { if (mode === "sit-worship") { turn(leg.r, -1.45); turn(leg.l, -1.45); turn(leg.rl, 1.5); turn(leg.ll, 1.5); } const sway = reduced ? 0 : Math.sin(time * 1.6) * 0.08; turn(arm.r, -2.7, 0, -0.35 + sway); turn(arm.l, -2.7, 0, 0.35 - sway); if (head) turn(head, -0.2); }
-      else if (mode === "sit") { turn(leg.r, -1.45); turn(leg.l, -1.45); turn(leg.rl, 1.5); turn(leg.ll, 1.5); turn(arm.r, -0.35, 0, 0.1); turn(arm.l, -0.35, 0, -0.1); turn(arm.rl, -0.9); turn(arm.ll, -0.9); }
-      else if (mode === "drive") { turn(leg.r, -1.45); turn(leg.l, -1.45); turn(leg.rl, 1.5); turn(leg.ll, 1.5); turn(arm.r, -0.6); turn(arm.l, -0.6); }
+      else if (mode === "think") { turn(arm.r, -0.75, 0, -0.32); turn(arm.rl, -2.05); turn(arm.l, 0, 0, -0.05); if (head) turn(head, 0.08, 0, 0.08); }
+      else if (mode === "read") { turn(arm.r, -0.6, 0, -0.1); turn(arm.l, -0.6, 0, 0.1); turn(arm.rl, -1.35, 0, -0.3); turn(arm.ll, -1.35, 0, 0.3); if (head) turn(head, 0.28); }
+      else if (mode === "pray") { turn(leg.r, 0.02); turn(leg.l, 0.02); turn(leg.rl, 1.5); turn(leg.ll, 1.5); for (const f of feet) turn(f, 0.9); turn(arm.r, -0.5, 0, -0.16); turn(arm.l, -0.5, 0, 0.16); turn(arm.rl, -1.7, 0, -0.5); turn(arm.ll, -1.7, 0, 0.5); if (head) turn(head, 0.35); }
+      else if (mode === "worship" || mode === "sit-worship") { if (mode === "sit-worship") { seatLegs(); } const sway = reduced ? 0 : Math.sin(time * 1.6) * 0.08; turn(arm.r, -2.6, 0, 0.42 + sway); turn(arm.l, -2.6, 0, -0.42 + sway); if (head) turn(head, -0.2); }
+      else if (mode === "sit") { seatLegs(); turn(arm.r, -0.42, 0, 0.04); turn(arm.l, -0.42, 0, -0.04); turn(arm.rl, -0.75, 0, -0.3); turn(arm.ll, -0.75, 0, 0.3); }
+      else if (mode === "drive") { seatLegs(); turn(arm.r, -0.75, 0, -0.02); turn(arm.l, -0.75, 0, 0.02); turn(arm.rl, -0.45); turn(arm.ll, -0.45); }
       else if (mode === "sleep") { turn(arm.r, 0, 0, -0.1); }
-      else if (mode === "cuffed") { turn(arm.r, 0.55, 0, 0.35); turn(arm.l, 0.55, 0, -0.35); turn(arm.rl, -0.9); turn(arm.ll, -0.9); if (head) turn(head, 0.25); }
+      else if (mode === "cuffed") { turn(arm.r, 0.5, 0, -0.42); turn(arm.l, 0.5, 0, 0.42); turn(arm.rl, 0, 0, -0.6); turn(arm.ll, 0, 0, 0.6); if (head) turn(head, 0.25); }
       else if (mode === "arrest") { turn(arm.r, -1.2); turn(arm.rl, -0.4); }
+      // The clips hold the arms wide for a boxy body; ours hang naturally.
+      else if (!/jump|die|dead|death/.test(mode)) { turn(arm.r, 0, 0, -0.21); turn(arm.l, 0, 0, 0.21); }
+      const low = /^(sit|sit-worship|drive|pray)$/.test(mode) ? hipDrop : 0;
+      sink = reduced || sink === 0 && time < 0.2 ? low : sink + (low - sink) * (1 - Math.exp(-dt * 12));
+      model.position.y = -sink;
+      if (chest && ageBody.stoop) turn(chest, ageBody.stoop);
+      mouth.visible = !reduced && /talk|greet/.test(mode);
+      if (mouth.visible) mouth.scale.y = 0.45 + 0.75 * Math.abs(Math.sin(time * 9) * Math.sin(time * 3.7 + 1));
       if (reaction.kind === "nod" && time - reaction.at < 0.6 && head) turn(head, Math.sin((time - reaction.at) * 14) * 0.25);
       if (neck && !/sit|drive|sleep|pray|worship/.test(mode) && !reduced) turn(neck, 0, Math.sin(time * 0.35) * 0.12);
-      // Blink.
-      if (!reduced) {
-        if (!blinking && time > nextBlink) { blinking = true; ctx.fillStyle = lid; ctx.fillRect(eyeRow[0], eyeRow[1] + 3, 8, 2); texture.needsUpdate = true; }
-        if (blinking && time > nextBlink + 0.12) { blinking = false; ctx.putImageData(eyes, eyeRow[0], eyeRow[1] + 3); texture.needsUpdate = true; nextBlink = time + 2.4 + Math.random() * 3.5; }
-      }
+      lids.visible = mode === "sleep" || mode === "pray" || /worship|die|dead/.test(mode) || (!reduced && time > nextBlink);
+      if (time > nextBlink + 0.12) nextBlink = time + 2.4 + Math.random() * 3.5;
     },
     dispose() {
       dead = true;
       mixer.stopAllAction();
       holder.removeFromParent();
-      texture.dispose(); base.dispose(); over.dispose();
+      geometry.dispose(); face.lids.dispose(); face.mouth.dispose(); skeleton.dispose(); base.dispose();
     },
   };
 }
@@ -187,7 +201,11 @@ const EVERYDAY = SKIN_PACK.filter((id) => !["judge","wedding-dress","wedding-sui
 export function npcLook(i: number): Avatar {
   const base = npcLookPainted(i), n = Math.abs(i);
   // Two in three residents wear a skin from the pack; the rest keep painted outfits.
-  return n % 3 === 2 ? base : ({ ...base, skinUrl: `/skins/${EVERYDAY[(n * 7 + 3) % EVERYDAY.length]}.png` } as Avatar);
+  if (n % 3 === 2) return base;
+  const id = EVERYDAY[(n * 7 + 3) % EVERYDAY.length], fem = PACK[id]?.frame === "fem", own = (base as Avatar & { graceAppearance: Record<string, unknown> }).graceAppearance;
+  // Dresses and the like go to women; everything else suits anyone.
+  const who = fem && own.frame !== "fem" ? normalizeAvatar({ ...own, frame: "fem", face: "soft", hair: ["long", "bob", "braids", "puffs", "curly"][n % 5] }) : own;
+  return { ...base, graceAppearance: who, skinUrl: `/skins/${id}.png` } as Avatar;
 }
 function npcLookPainted(i: number): Avatar {
   const n = Math.abs(i),

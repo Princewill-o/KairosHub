@@ -1,4 +1,10 @@
-@import url("https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@500;600;700;800&display=swap");
+@font-face{font-family:"Fredoka";src:url("/fonts/fredoka-500.woff2") format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:"Fredoka";src:url("/fonts/fredoka-600.woff2") format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:"Nunito";src:url("/fonts/nunito-500.woff2") format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:"Nunito";src:url("/fonts/nunito-600.woff2") format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:"Nunito";src:url("/fonts/nunito-700.woff2") format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:"Nunito";src:url("/fonts/nunito-800.woff2") format("woff2");font-weight:800;font-display:swap}
+
 /* Kairos kids theme: shared tokens and the app shell. Loaded last so it settles older styles. */
 :root{
  --kg-paper:#fbf4e2;--kg-surface:#fffdf7;--kg-ink:#2e1a47;--kg-ink-fixed:#2e1a47;--kg-muted:#6d5f80;--kg-outline:#2e1a47;--kg-edge:2.5px;

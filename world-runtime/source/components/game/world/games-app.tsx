@@ -57,6 +57,9 @@ export function GamesApp({ onWide }: { onWide?: (wide: boolean) => void }) {
     <div className="gm-app">
       <h2>Games</h2>
       <p className="gm-sub">Play right here on your phone. Grace you earn goes to your wallet.</p>
+      <button className="gm-kids" onClick={() => { (window.top ?? window).location.hash = "#kids"; }}>
+        <img src="/kids/noah.webp" alt="" width={92} height={69} loading="lazy" /><span><b>Kids Bible walk</b>Walk the whole Bible story in 3D, Creation to forever.</span>
+      </button>
       <nav className="gm-tabs" role="tablist">
         {([["online", "Online"], ["scripture", "Scripture"], ["live", "Live"]] as const).map(([id, label]) => (
           <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? "on" : ""} onClick={() => setTab(id)}>{label}</button>

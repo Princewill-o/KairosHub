@@ -328,6 +328,17 @@ export async function handleFamily(request, env) {
         .run();
       return json({ ok: true }, 200, cookieFor(request, "", 0));
     }
+    // Closing the account for good: a parent, with the password typed again.
+    // Children, progress, sessions, codes and Kharis records go with it (ON DELETE CASCADE).
+    if (path === "/delete" && request.method === "POST") {
+      if (s.child_id) fail("Ask your parent to do this from their dashboard.", 403);
+      await throttle(db, "delete:" + (await hash(s.family_id)));
+      const row = await db.prepare("SELECT * FROM family_accounts WHERE id = ?").bind(s.family_id).first();
+      const derived = await passwordHash(String(body.password ?? "").slice(0, 200), row?.salt || "missing-account-salt");
+      if (!row || !equal(derived, row.password_hash)) fail("That password isn't right.", 401);
+      await db.prepare("DELETE FROM family_accounts WHERE id = ?").bind(row.id).run();
+      return json({ ok: true, deleted: true }, 200, cookieFor(request, "", 0));
+    }
     if (path === "/session" && request.method === "GET")
       return json({
         role: s.child_id ? "child" : "parent",

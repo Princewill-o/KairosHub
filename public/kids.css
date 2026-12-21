@@ -1,0 +1,86 @@
+/* Kairos Kids: the Bible walk and its lesson plans. */
+.kb, .kb-play { --ink: #2a2030; --paper: #fbf6ea; --line: #e3d6bb; --go: #5b2f96; --era: #5b2f96; font-family: Nunito, ui-rounded, system-ui, sans-serif; color: var(--ink); }
+.kb { min-height: 100dvh; background: var(--paper); }
+.kb *, .kb-play * { box-sizing: border-box; }
+.kb main { max-width: 1120px; margin: 0 auto; padding: 0 24px 72px; }
+.kb :is(h1, h2, h3), .kb-play h2 { font-family: Fredoka, ui-rounded, system-ui, sans-serif; color: var(--ink); letter-spacing: -.01em; margin: 0; text-wrap: balance; text-transform: none; }
+.kb-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; max-width: 1120px; margin: 0 auto; padding: calc(14px + env(safe-area-inset-top)) 24px 14px; }
+.kb-brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.1rem; color: var(--ink); text-decoration: none; }
+.kb-brand img { width: 34px; height: 34px; }
+.kb-bar nav { display: flex; gap: 6px; }
+.kb-bar nav a { padding: 11px 16px; border-radius: 999px; color: var(--ink); text-decoration: none; font-weight: 700; }
+.kb-bar nav a[aria-current] { background: #ecdfc3; }
+.kb-go, .kb-soft { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 12px 22px; border-radius: 14px; border: 0; font: inherit; font-weight: 800; line-height: 1.2; text-decoration: none; cursor: pointer; }
+.kb-go { background: var(--go); color: #fff; } .kb-go:hover { background: #47217d; }
+.kb-soft { background: #ece2cc; color: var(--ink); } .kb-soft:hover { background: #e0d3b6; } .kb-soft:disabled { opacity: .4; cursor: default; }
+.kb :focus-visible, .kb-play :focus-visible { outline: 3px solid #e39a1c; outline-offset: 3px; }
+.kb-hero { position: relative; overflow: hidden; border-radius: 28px; min-height: 430px; display: flex; align-items: flex-end; color: #fff; background: #3a2c3f; isolation: isolate; }
+.kb-hero-pic { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 62%; z-index: -2; }
+.kb-hero::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(78deg, #20152bee 0%, #20152bb8 38%, #20152b00 72%); }
+.kb-hero > div { max-width: 490px; padding: 40px; }
+.kb-hero h1 { color: #fff; font-size: clamp(2.1rem, 5vw, 3.3rem); line-height: 1.03; font-weight: 600; }
+.kb-hero p { font-size: 1.06rem; line-height: 1.55; margin: 14px 0 0; color: #fff; }
+.kb-hero .kb-actions { margin-top: 24px; } .kb-hero .kb-go { background: #ffc94d; color: #2a2030; } .kb-hero .kb-go:hover { background: #ffd978; }
+.kb-count b { font-size: 1.35rem; font-variant-numeric: tabular-nums; }
+.kb-era { margin-top: 52px; }
+.kb-era-head { display: flex; align-items: baseline; gap: 14px; margin-bottom: 18px; flex-wrap: wrap; }
+.kb-era-head h2 { font-size: 1.75rem; font-weight: 600; color: var(--era); } .kb-era-head span { color: #6c6072; }
+.kb-path { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(192px, 1fr)); gap: 26px 20px; }
+.kb-path a { display: block; color: var(--ink); text-decoration: none; border-radius: 20px; }
+.kb-pic { position: relative; display: block; aspect-ratio: 4 / 3; border-radius: 20px; background: #e6d9bd; margin-bottom: 10px; }
+.kb-pic img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; display: block; transition: transform .25s; }
+.kb-path a:hover .kb-pic img { transform: translateY(-4px); }
+.kb-pic b { position: absolute; left: 10px; bottom: -8px; min-width: 36px; height: 36px; padding: 0 8px; border-radius: 999px; display: grid; place-items: center; background: var(--era); color: #fff; font-variant-numeric: tabular-nums; box-shadow: 0 0 0 4px var(--paper); }
+.kb-pic i { position: absolute; right: 10px; top: 10px; font-style: normal; font-size: 1.5rem; line-height: 1; padding: 6px 8px; border-radius: 12px; background: #2a2030; color: #ffc94d; }
+.kb-path .is-next .kb-pic { box-shadow: 0 0 0 4px var(--paper), 0 0 0 8px #ffc94d; }
+.kb-path strong { display: block; font-size: 1.05rem; line-height: 1.25; } .kb-path small { color: #6c6072; font-size: .86rem; }
+.kb-note { margin-top: 48px; color: #6c6072; max-width: 62ch; line-height: 1.6; }
+
+/* The walk itself */
+html.kids-open { overflow-x: clip; }
+.kb-play { position: fixed; inset: 0; z-index: 40; background: #d9c7a4; overflow: hidden; }
+.kb-play iframe, .kb-still { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.kb-still { object-fit: cover; transition: opacity .6s; } .kb-play.is-live .kb-still { opacity: 0; pointer-events: none; }
+.kb-top { position: absolute; top: calc(14px + env(safe-area-inset-top)); left: calc(14px + env(safe-area-inset-left)); right: calc(14px + env(safe-area-inset-right)); display: flex; align-items: center; gap: 12px; pointer-events: none; }
+.kb-top > * { pointer-events: auto; }
+.kb-out { width: 48px; height: 48px; display: grid; place-items: center; flex: none; border-radius: 50%; background: #fffaf0; color: #2a2030; font-size: 1.1rem; font-weight: 800; text-decoration: none; }
+.kb-top > div { background: #fffaf0; border-radius: 14px; padding: 7px 14px; display: grid; min-width: 0; } .kb-top span { font-size: .8rem; color: #6c6072; } .kb-top b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kb-dots { list-style: none; display: flex; gap: 0; margin: 0 0 0 auto; padding: 0 6px; background: #fffaf0; border-radius: 999px; }
+.kb-dots button { width: 34px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; display: grid; place-items: center; }
+.kb-dots button::before { content: ""; width: 13px; height: 13px; border-radius: 50%; background: #dccfb2; } .kb-dots .past::before { background: var(--era); } .kb-dots .on::before { width: 19px; height: 19px; background: var(--era); }
+.kb-card { position: absolute; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(740px, calc(100% - 28px)); max-height: calc(100dvh - 110px); overflow: auto; background: #fffaf0; border-radius: 24px; padding: 20px 24px; box-shadow: 0 14px 40px #2a203040; }
+.kb-text { font-size: clamp(1.06rem, 2.1vw, 1.3rem); line-height: 1.5; margin: 0; } .kb-who { margin: 8px 0 0; font-size: .9rem; color: #6c6072; } .kb-walking { margin: 0; text-align: center; font-weight: 700; }
+.kb-row { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; } .kb-row .kb-go { margin-left: auto; }
+.kb-card h2 { font-size: 1.6rem; font-weight: 600; }
+.kb-verse { font-size: clamp(1.25rem, 3vw, 1.75rem); line-height: 1.45; font-weight: 700; margin: 12px 0 4px; } .kb-ref { margin: 0; color: #6c6072; font-weight: 700; }
+.kb-verse.is-hidden span { color: transparent; border-bottom: 3px solid #d9ccb0; border-radius: 2px; } .kb-verse.is-hidden .found { color: var(--era); border-color: transparent; }
+.kb-tiles, .kb-options { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.kb-tiles button, .kb-options button { min-height: 48px; padding: 10px 16px; border-radius: 14px; border: 2px solid #d9ccb0; background: #fff; color: var(--ink, #2a2030); font: inherit; font-weight: 700; font-size: 1.05rem; cursor: pointer; }
+.kb-tiles button:disabled { opacity: .25; } .kb-options button { flex: 1 1 180px; } .kb-options .yes { background: #2f7a4f; border-color: #2f7a4f; color: #fff; } .kb-options .no { opacity: .45; }
+.kb-tiles .no { animation: kb-no .3s; } @keyframes kb-no { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+.kb-say { min-height: 1.5em; margin: 12px 0 0; font-weight: 700; color: #5a4d61; } .kb-step { margin: 0 0 4px; color: #6c6072; font-weight: 700; }
+.kb-bigstar { margin: 0; font-size: 3.4rem; line-height: 1; color: #e0a012; animation: kb-star .6s cubic-bezier(.2, 1.6, .4, 1); } @keyframes kb-star { from { transform: scale(.2) rotate(-50deg); } }
+.kb-idea { font-size: 1.15rem; font-weight: 700; line-height: 1.45; } .kb-pray { line-height: 1.55; font-size: 1.05rem; }
+
+/* For teachers */
+.kb-teach h1, .kb-plan h1 { font-size: clamp(2rem, 4.6vw, 3rem); font-weight: 600; line-height: 1.08; } .kb-teach { padding-top: 28px !important; }
+.kb-lead { max-width: 64ch; line-height: 1.6; font-size: 1.08rem; }
+.kb-teach section { margin-top: 36px; } .kb-teach h2 { color: var(--era); font-size: 1.35rem; margin-bottom: 8px; }
+.kb-teach table { width: 100%; border-collapse: collapse; } .kb-teach th { text-align: left; font-size: .86rem; color: #6c6072; padding: 6px 12px 6px 0; } .kb-teach td { padding: 12px 12px 12px 0; border-top: 1px solid var(--line); vertical-align: top; line-height: 1.4; } .kb-teach td:first-child { width: 32%; font-weight: 700; } .kb-teach td:nth-child(2) { width: 22%; } .kb-teach td a { color: var(--go); }
+.kb-plan { max-width: 820px !important; padding-top: 20px !important; line-height: 1.6; }
+.kb-plan-tools { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 30px; } .kb-plan-tools > a:first-child { margin-right: auto; color: var(--go); font-weight: 700; } .kb-plan-tools select, .kb-plan-tools button { min-height: 46px; padding: 8px 14px; border-radius: 12px; border: 2px solid var(--line); background: #fff; color: inherit; font: inherit; cursor: pointer; }
+.kb-plan header > p:first-child { margin: 0; color: var(--era); font-weight: 800; } .kb-plan h2 { font-size: 1.3rem; margin: 34px 0 10px; }
+.kb-plan blockquote { margin: 22px 0 0; padding: 20px 24px; border-radius: 18px; background: #f1e6cd; } .kb-plan blockquote :is(p, cite) { font-family: Nunito, ui-rounded, system-ui, sans-serif; text-align: left; font-style: normal; font-size: 1rem; } .kb-plan blockquote p { color: var(--ink) !important; margin: 0; font-size: 1.25rem; font-weight: 700; } .kb-plan cite { font-style: normal; color: #6c6072; }
+.kb-steps { list-style: none; padding: 0; margin: 0; } .kb-steps li { display: grid; grid-template-columns: 76px 1fr; gap: 14px; padding: 14px 0; border-top: 1px solid var(--line); } .kb-steps b { color: var(--era); font-variant-numeric: tabular-nums; } .kb-steps h3 { font-size: 1.05rem; } .kb-steps p { margin: 4px 0 0; }
+.kb-script li, .kb-plan ul li { margin-bottom: 8px; } .kb-qa b { color: #2f7a4f; }
+.kb-near { display: flex; justify-content: space-between; gap: 16px; margin-top: 40px; } .kb-near a { color: var(--go); font-weight: 700; }
+@media (max-width: 640px) {
+  .kb main, .kb-bar { padding-left: 16px; padding-right: 16px; } .kb-bar nav a { padding: 11px 10px; font-size: .92rem; } .kb-brand { font-size: 1rem; }
+  .kb-hero { min-height: 520px; border-radius: 22px; } .kb-hero > div { padding: 24px 20px; } .kb-hero::after { background: linear-gradient(0deg, #20152bf2 20%, #20152b99 55%, #20152b00); } .kb-hero-pic { object-position: 50% 30%; }
+  .kb-path { grid-template-columns: 1fr 1fr; gap: 24px 14px; } .kb-card { padding: 16px; border-radius: 20px; bottom: calc(12px + env(safe-area-inset-bottom)); } .kb-row { gap: 8px; } .kb-row > * { padding: 12px 14px; } .kb-dots button { width: 26px; }
+  .kb-teach th:nth-child(3), .kb-teach td:nth-child(3) { display: none; } .kb-teach td:first-child { width: auto; }
+}
+@media (prefers-reduced-motion: reduce) { .kb-bigstar, .kb-tiles .no { animation: none; } .kb-pic img, .kb-still { transition: none; } }
+@media print { .kb-bar, .kb-plan-tools, .kb-near { display: none !important; } .kb { background: #fff; } .kb main { padding: 0; } .kb-steps li, .kb-script li, blockquote { break-inside: avoid; } }
+.lp-kids { background: #f3dfae; grid-template-columns: minmax(0, 1.1fr) 1fr !important; }
+@media (max-width: 800px) { .lp-kids { grid-template-columns: 1fr !important; } }

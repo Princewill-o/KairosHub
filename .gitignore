@@ -54,3 +54,21 @@ node_modules/
 /.tools/
 /research-youtube.json
 /research-video.json
+
+# Native app build output (the ios/ and android/ projects themselves are kept)
+/native/www/
+/android/app/src/main/assets/public/
+/android/.gradle/
+/android/build/
+/android/app/build/
+/android/capacitor-cordova-android-plugins/
+/android/local.properties
+/ios/App/App/public/
+/ios/App/Pods/
+/ios/App/build/
+/ios/DerivedData/
+*.keystore
+*.jks
+*.mobileprovision
+*.p12
+*.p8
