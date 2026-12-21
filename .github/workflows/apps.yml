@@ -6,7 +6,9 @@ on:
   push:
     branches: [main]
     paths: ["public/**", "world-runtime/**", "native/**", "android/**", "ios/**", "capacitor.config.json", "scripts/build-native.mjs", "package-lock.json", ".github/workflows/apps.yml"]
-concurrency: { group: apps-${{ github.ref }}, cancel-in-progress: true }
+concurrency:
+  group: "apps-${{ github.ref }}"
+  cancel-in-progress: true
 permissions: { contents: read }
 jobs:
   android:
