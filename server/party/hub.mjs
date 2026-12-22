@@ -9,7 +9,7 @@
 import { createParty, TICK } from './party.mjs';
 import { MODES } from './modes.mjs';
 import { cleanName, safeAvatar } from '../world-protocol.mjs';
-const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', MAX_ROOMS = 200, EMPTY_MS = 60_000, COPY_MS = 10_000, ASK_MS = 2_500, STALE_MS = 25_000;
+const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', MAX_ROOMS = 200, EMPTY_MS = 60_000, COPY_MS = 8_000, ASK_MS = 2_500, STALE_MS = 18_000;
 export const cleanCode = (c) => String(c ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
 export const memoryStore = () => { const m = new Map(); return { async get(k) { return m.get(k) ?? null; }, async set(k, v) { m.set(k, v); if (m.size > 2000) m.delete(m.keys().next().value); }, async delete(k) { m.delete(k); } }; };
 export function createHub({ now = () => Date.now(), random = Math.random, id = () => globalThis.crypto.randomUUID(), store = null, name = 'here' } = {}) {
