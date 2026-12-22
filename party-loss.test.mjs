@@ -9,3 +9,17 @@ test('when a machine dies without a word, everyone gets back into the same game 
   const host = player({ want: 'create', name: 'Ruth' }); assert.ok(await until(() => host.ins, 3000)); const guest = player({ want: 'join', code: host.code, name: 'Boaz' }); assert.ok(await until(() => guest.ins, 3000)); const ids = [host.id, guest.id]; await new Promise((s) => setTimeout(s, 9000)); // long enough for a copy with both in it
   try { live = b; a.die(); assert.ok(await until(() => host.ins > 1 && guest.ins > 1, 35_000), `back in: ${host.no ?? 'yes'} / ${guest.no ?? 'yes'}`); assert.deepEqual([host.id, guest.id], ids, 'same seats'); assert.equal(host.no ?? guest.no, null); assert.equal(b.hub.parties.size, 1); } finally { host.link.close(); guest.link.close(); b.die(); }
 });
+
+/** A shared cache as slow as a real one. */
+const slowStore = () => { const m = memoryStore(), lag = () => new Promise((r) => setTimeout(r, 10 + Math.random() * 40)); return { async get(k) { await lag(); const v = await m.get(k); return v && structuredClone(v); }, async set(k, v) { const c = structuredClone(v); await lag(); await m.set(k, c); }, async delete(k) { await lag(); await m.delete(k); } }; };
+const wait = (ms) => new Promise((r) => setTimeout(r, ms)), talk = (hub) => { const box = [], c = hub.connect((s) => box.push(JSON.parse(s))); return { box, say: (m) => c.message(JSON.stringify(m)), in: () => box.findLast((m) => m.t === 'in'), close: c.close }; };
+test('two machines reaching for one party at the same moment: only one gets it', async () => {
+  for (let n = 0; n < 6; n++) { const store = slowStore(), [a, b, c] = ['a', 'b', 'c'].map((name) => createHub({ store, name })), host = talk(a); host.say({ t: 'hi', want: 'create', name: 'Ruth' }); await wait(120); const { code } = host.in(); host.say({ t: 'letgo' }); await wait(120);
+    const x = talk(b), y = talk(c); x.say({ t: 'hi', want: 'join', code, name: 'Boaz' }); y.say({ t: 'hi', want: 'join', code, name: 'Naomi' }); await wait(700); assert.equal([a, b, c].filter((h) => h.parties.has(code)).length, 1, `try ${n}`); assert.equal(Number(!!x.in()) + Number(!!y.in()), 1); }
+});
+test('if two copies ever run, one steps down and sends its players to the other', async () => {
+  let shift = 0; const store = memoryStore(), now = () => Date.now() + shift, a = createHub({ store, name: 'a', now }), b = createHub({ store, name: 'b', now }), host = talk(a); host.say({ t: 'hi', want: 'create', name: 'Ruth' }); await wait(20); const { code } = host.in();
+  const saved = structuredClone(await store.get(`party:${code}`)); await store.set(`party:${code}`, { ...saved, loose: true }); const guest = talk(b); guest.say({ t: 'hi', want: 'join', code, name: 'Boaz' }); await wait(400); assert.ok(guest.in()); assert.ok(a.parties.has(code) && b.parties.has(code), 'the trouble is set up');
+  for (let i = 0; i < 8; i++) { shift += 4100; a.tick(); await wait(15); b.tick(); await wait(15); } assert.ok(a.parties.has(code)); assert.ok(!b.parties.has(code)); assert.ok(guest.box.some((m) => m.t === 'move')); assert.ok(!host.box.some((m) => m.t === 'move'));
+  const again = talk(a); again.say({ t: 'hi', want: 'resume', code, token: guest.in().token }); await wait(30); assert.ok(again.box.find((m) => m.t === 'no').stranger, 'told to sit down again'); 
+});
