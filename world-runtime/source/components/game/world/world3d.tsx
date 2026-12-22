@@ -23,6 +23,9 @@ import { BUS_ROUTE_CODES, NPC_SPOTS, PLAYER, PLAYER_VEHICLE, TRAFFIC_BOXES, city
 import { cinematicRenderer } from "./cinematic-renderer";
 import { kharisBillboards } from "./kharis-billboards";
 import { buildDoor } from "./door3d";
+import { dipCar, driveCars, exhaust, feelCar, splitWheels } from "./car-feel";
+import { handProp } from "./film-sets";
+import { doing } from "@/game/core/doing";
 import { doorOpenTarget, doorways, isStairway, stairLift, STREET_STAIRS, STATION_STAIRS } from "@/game/core/doors";
 import { buildCarriage, type Carriage } from "./carriage3d";
 import { CityBroadcast, useCityNews } from "./city-broadcast";
@@ -401,7 +404,8 @@ async function placeCar(g: THREE.Group, model: string) {
       mesh.updateMatrix();
       const split = splitGlass(mesh.geometry, mesh.matrix);
       if (!split) continue;
-      mesh.geometry = split.body;
+      const round = splitWheels(split.body); mesh.geometry = round?.body ?? split.body;
+      for (const w of round?.wheels ?? []) { const steer = new THREE.Group(), spin = new THREE.Mesh(w.geo, mesh.material); steer.position.copy(w.at); steer.userData.wheel = { axis: "y", r: 0.24 }; spin.castShadow = true; steer.add(spin); mesh.add(steer); }
       const glass = new THREE.Mesh(split.glass, GLASS); glass.renderOrder = 2; glass.userData.glass = true;
       mesh.add(glass);
     }
@@ -419,6 +423,7 @@ async function placeCar(g: THREE.Group, model: string) {
   fitted.position.set(-centre.x, -fitBounds.min.y, -centre.z);
   bendAll(fitted);
   g.add(fitted);
+  feelCar(g, fitted);
   return fitted;
 }
 
@@ -2868,6 +2873,12 @@ export function World3D({
       else void loadBody().catch(() => { /* Keep the shadow if an asset fails. */ });
       return b;
     };
+    // Whatever somebody is holding, in their right hand. Food goes down a bite at a time.
+    const inHand = new WeakMap<Body, { kind: string; o: THREE.Object3D }>();
+    const hold = (b: Body, kind: string | null, left = 1) => { let h = inHand.get(b); if (h && h.kind !== kind) { h.o.traverse((m) => { const q = m as THREE.Mesh; if (q.isMesh) { q.geometry.dispose(); (q.material as THREE.Material).dispose(); } }); h.o.removeFromParent(); inHand.delete(b); h = undefined; } if (!kind || !b.char) return; if (!h) { const hand = b.char.object.getObjectByName("right_hand"); if (!hand) return; const o = handProp(kind); o.position.set(0, -0.05, -0.06); o.rotation.y = Math.PI; bendAll(o); hand.add(o); h = { kind, o }; inHand.set(b, h); } h.o.scale.setScalar(Math.max(0.001, left)); };
+    const bites = (from: number, until: number, now: number) => { const k = (now - from) / Math.max(1, until - from); return k > 0.94 ? 0 : 1 - Math.floor(k * 4) * 0.17; };
+    // Getting into a car: round to the driver's side, door open, in, door shut.
+    const BOARD = 0.95, boarding = { at: -1, side: null as THREE.Group | null }, smoke = exhaust(scene);
     const setWalking = (b: Body, on: boolean) => {
       if (b.walking === on) return;
       b.walking = on;
@@ -3733,7 +3744,7 @@ export function World3D({
       let litDoor: (typeof doors)[number] | null = null;
       for (const door of doors) {
         const d = door.doorway;
-        door.update(doorOpenTarget(Math.hypot(mx - d.x, mz - d.z)), dt);
+        door.update(Math.hypot(mx - d.x, mz - d.z) < 1.6 && doing()?.anim === "open" ? 1 : doorOpenTarget(Math.hypot(mx - d.x, mz - d.z)), dt);
         if (door.open > (litDoor?.open ?? 0.01)) litDoor = door;
       }
       if (litDoor) {
@@ -3809,9 +3820,16 @@ export function World3D({
           const model = new THREE.Group();
           carHolder.add(model);
           void placeCar(model, want === "cab" ? "taxi" : want);
-        }
+          boarding.at = reduce ? -1 : now; boarding.side?.removeFromParent(); boarding.side = null;
+          if (!reduce) { const g = new THREE.Group(), leaf = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.42, 0.05), new THREE.MeshStandardMaterial({ color: "#4a4458", flatShading: true })), pane = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.24, 0.03), new THREE.MeshStandardMaterial({ color: "#a9d6ea", flatShading: true, transparent: true, opacity: 0.6 })); leaf.position.set(-0.31, 0.2, 0); pane.position.set(-0.33, 0.52, 0); g.add(leaf, pane); g.position.set(0.42, 0.28, 0.6); bendAll(g); carHolder.add(g); boarding.side = g; }
+        } else { boarding.at = -1; smoke.update(1, null, true); }
       }
       me.root.visible = !want;
+      if (want && boarding.at > 0) {
+        const t = (now - boarding.at) / 1000 / BOARD, h = carHolder.rotation.y, side = (d: number, along: number) => ({ x: mx + Math.cos(h) * along + Math.sin(h) * d, z: mz - Math.sin(h) * along + Math.cos(h) * d }), sm = (a: number, b: number) => { const k = Math.max(0, Math.min(1, (t - a) / (b - a))); return k * k * (3 - 2 * k); };
+        if (t >= 1) { boarding.at = -1; boarding.side?.removeFromParent(); boarding.side = null; dipCar(carHolder); }
+        else { const inn = sm(0.45, 0.78), at = side(1.35 - inn * 1.05, 0.1); me.root.visible = inn < 0.98; me.root.position.set(at.x, inn * 0.25 + Math.sin(inn * Math.PI) * 0.12, at.z); me.root.rotation.set(0, h + Math.PI - 0 + (inn > 0.4 ? -Math.PI / 2 : 0), 0); me.root.scale.setScalar(1 - inn * 0.35); me.char?.play(inn > 0.3 ? "drive" : "open"); if (boarding.side) boarding.side.rotation.y = -(sm(0.1, 0.42) - sm(0.8, 1)) * 1.15; if (t > 0.6 && t < 0.64) dipCar(carHolder); }
+      } else if (me.root.scale.x !== 1) me.root.scale.setScalar(1);
       // A crash: you stay in the wrecked car until the paramedics get you out (off a bike, you're on the ground).
       if (CRASH.current && CRASH.current.map === map.id) {
         const c = CRASH.current;
@@ -4021,6 +4039,7 @@ export function World3D({
           vehicle.root.rotation.y = -(o.heading ?? 0);
         }
         setWalking(b, o.walking || Math.hypot(ddx, ddz) > 0.05);
+        { const d = (o as { doing?: { a: string; prop: string | null; from: number; until: number } }).doing, on = !!d && d.until > now && !b.walking; if (on) { b.char?.play(d!.a); (b as Body & { busy?: boolean }).busy = true; } else if ((b as Body & { busy?: boolean }).busy) { (b as Body & { busy?: boolean }).busy = false; b.char?.play(b.walking ? "walk" : "idle"); } hold(b, on ? d!.prop : null, on && /eat|drink/.test(d!.a) ? bites(d!.from, d!.until, now) : 1); }
       }
       for (const [id, b] of others)
         if (!seen.has(id)) {
@@ -4461,7 +4480,7 @@ export function World3D({
       else if (me.char && !getHomeAction?.() && !p.walking && ((globalThis as { __kairosEmote?: { anim: string; until: number } }).__kairosEmote?.until ?? 0) > performance.now()) {
         // Sermon games: your character acts out the choice (pray, worship, read, walk…).
         const anim = (globalThis as { __kairosEmote?: { anim: string } }).__kairosEmote!.anim;
-        me.char.play(anim === "walk" ? "walk" : anim);
+        me.char.play(anim === "walk" ? "walk" : anim === "eat" && SEAT.seat ? "sit-eat" : anim);
         if (SEAT.seat) { me.root.position.set(SEAT.seat.x, 0.18, SEAT.seat.z); me.root.rotation.set(0, SEAT.seat.yaw, 0); }
       }
       else if (me.char && SEAT.seat && !getHomeAction?.()) {
@@ -4471,6 +4490,8 @@ export function World3D({
         me.root.rotation.set(0, SEAT.seat.yaw, 0);
       }
       else if (me.char && !getHomeAction?.()) me.char.play((p.jumpHeight ?? 0) > 0 ? "jump" : p.walking ? (p as { running?: boolean }).running ? "run" : "walk" : "idle");
+      { const d = doing(), shown = d && !p.walking && me.root.visible; hold(me, shown ? d.prop ?? null : null, shown && d.bites ? bites(d.from, d.until, now) : 1); }
+      driveCars(dt, reduce); smoke.update(dt, carRef.current && boarding.at < 0 ? carHolder : null, reduce);
       const homeAction = getHomeAction?.();
       playerRing.visible = !overview && !homeAction;
       for (const screen of homeScreens) {
@@ -4485,7 +4506,7 @@ export function World3D({
         const sleeping = a.animation === "sleep";
         const washing = a.animation === "shower" || a.animation === "wash";
         const seat = a.seat;
-        me.char?.play(seated ? "drive" : "idle");
+        me.char?.play(a.animation === "eat" ? "sit-eat" : a.animation === "read" ? "read" : seated ? "sit" : a.animation === "wash" ? "stir" : "idle"); if (a.animation === "eat") hold(me, "bowl", 1);
         me.root.position.set(a.x + a.w / 2, sleeping ? 1.0 : seated ? 0.3 : 0, a.y + (sleeping ? a.h * 0.45 : washing ? a.h * 0.55 : a.h + 0.25));
         if (a.animation === "sit" || seat) {
           const s = seat ?? a;
@@ -4494,13 +4515,13 @@ export function World3D({
         me.root.rotation.set(sleeping ? -Math.PI / 2 : 0, sleeping ? Math.PI / 2 : Math.PI, 0);
         homeProps.position.copy(me.root.position);
         homeProps.rotation.y = Math.PI;
-        held.visible = ["eat", "read", "play", "water"].includes(a.animation);
+        held.visible = ["read", "play", "water"].includes(a.animation);
         held.position.y = 0.9 + Math.sin(time * 4) * 0.12;
         for (const [i, drop] of droplets.entries()) {
           drop.visible = washing || sleeping || a.animation === "water";
           drop.position.set(Math.sin(i * 2.4) * 0.4, washing ? 2.1 - (time * 1.5 + i * 0.13) % 1.8 : 0.5 + (time * 0.3 + i * 0.1) % 0.8, Math.cos(i * 2.4) * 0.35);
         }
-        if (me.char && ["eat", "wash", "water", "play", "read"].includes(a.animation)) {
+        if (me.char && ["water", "play"].includes(a.animation)) {
           for (const name of ["left_arm_upper", "right_arm_upper"]) {
             const arm = me.char.object.getObjectByName(name);
             if (arm) arm.rotation.x = -0.7 + Math.sin(time * 4) * 0.3;
@@ -4508,7 +4529,7 @@ export function World3D({
         }
       }
       for (const c of cyclists) seatRider(c.body, c.bike, c.body.root.rotation.y, c.moving, secs * 8 + c.at * 10);
-      dressed(reduce ? 0 : secs, camera); scenery?.update(secs, reduce); wildlife?.update(secs, { x: PLAYER.x / TILE, z: PLAYER.y / TILE }, reduce);
+      dressed(reduce ? 0 : secs, camera); scenery?.update(secs, reduce, { x: PLAYER.x / TILE, z: PLAYER.y / TILE }); wildlife?.update(secs, { x: PLAYER.x / TILE, z: PLAYER.y / TILE }, reduce);
       presentation.render(dt * 1000);
       raf = requestAnimationFrame(frame);
     };
@@ -4583,7 +4604,7 @@ export function World3D({
       renderer.domElement.removeEventListener("click", onClick);
       renderer.domElement.removeEventListener("wheel", onWheel);
       renderer.domElement.removeEventListener("webglcontextlost",contextLost);
-      presentation.dispose(); wildlife?.dispose(); scenery?.dispose();
+      presentation.dispose(); wildlife?.dispose(); scenery?.dispose(); smoke.dispose();
       if (VEIL.take === takeVeil) VEIL.take = null;
       motionPreference.removeEventListener("change",motionChanged);
       sun.shadow.map?.dispose();

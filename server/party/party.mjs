@@ -26,7 +26,8 @@ export function createParty({ code, mode = 'flood', open = false, now = () => Da
   const say = () => tell(room());
   const goMessage = () => ({ t: 'go', mode, seed: game.seed, left: r2(game.left), at: list().map((p) => [p.id, r2(p.x), r2(p.y), r2(p.z), r2(p.h), p.team ?? null]), full: MODES[mode].full?.(game) ?? {}, v: MODES[mode].view(game) });
   const setBots = (n) => { const bots = [...players.values()].filter((p) => p.bot), want = Math.max(0, Math.min(n, (MODES[mode].max ?? MAX_PLAYERS) - people().length)); while (bots.length > want) players.delete(bots.pop().id); while (bots.length < want) { const used = new Set([...players.values()].map((p) => p.name)), name = BOT_NAMES.find((x) => !used.has(x)) ?? `Friend ${seq}`, b = { id: `b${++seq}`, name, avatar: { npc: seq * 7 + 3 }, bot: true, wins: 0, seed: random() }; players.set(b.id, b); bots.push(b); } };
-  const pickHost = () => { if (!players.get(host)?.send) host = people().find((p) => p.send)?.id ?? null; };
+  /** A host who blinks keeps the job; one who has been away for a while passes it on. */
+  const pickHost = () => { const h = players.get(host); if (h && (h.send || now() - h.gone < 8000)) return; host = people().find((p) => p.send)?.id ?? host; };
 
   const table = (seed, gone, arena = arenaFor(mode, seed)) => ({ mode, seed, arena, gone, world: solids(arena.boxes, gone), players, list, random: seeded((seed ^ 0x5bd1 ^ Math.floor(random() * 1e9)) >>> 0), t: 0, left: MODES[mode].secs, tell, over: false, finish() { game.over = true; }, put(p, to) { Object.assign(p, to, { vy: 0, hop: undefined }); p.base = to.y; p.slack = 1e9; send(p, { t: 'fix', x: to.x, y: to.y, z: to.z, h: to.h }); } });
   if (from) { const d = JSON.parse(from, full); ({ seq, host, phase, startAt, endAt, played, results, wantBots, open, mode } = d); for (const p of d.players) players.set(p.id, { ...p, send: null, gone: p.bot ? 0 : now(), moved: now(), said: 0 }); if (d.game) { game = table(d.game.seed, d.game.gone); game.t = d.game.t; game.left = d.game.left; game.s = d.game.s; } }
@@ -70,7 +71,7 @@ export function createParty({ code, mode = 'flood', open = false, now = () => Da
       else if (m.t === 'start' && phase !== 'play') begin();
     },
     tick() {
-      const t = now(), dt = Math.min(0.25, (t - last) / 1000); last = t; let changed = false; for (const p of people()) if (!p.send && t - p.gone > KEEP_MS) { players.delete(p.id); if (game) tell({ t: 'ev', k: 'left', id: p.id }); changed = true; } if (changed) { pickHost(); say(); }
+      const t = now(), dt = Math.min(0.25, (t - last) / 1000); last = t; let changed = false; for (const p of people()) if (!p.send && t - p.gone > KEEP_MS) { players.delete(p.id); if (game) tell({ t: 'ev', k: 'left', id: p.id }); changed = true; } const was = host; pickHost(); if (changed || host !== was) say();
       if (phase !== 'play') { if (startAt && t >= startAt) begin(); return; }
       const rules = MODES[mode]; game.t += dt; game.left -= dt; for (const p of list()) if (p.bot && p.alive && !p.safe) { rules.bot(game, p, dt); if (p.input) { for (let i = 0; i < 4; i++) { step(p, p.input, game.world, dt / 4); p.input.jump = false; } const v = Math.hypot(p.input.x, p.input.z); if (v > 0.1) p.h = Math.atan2(p.input.x, p.input.z); p.a = !p.ground ? 2 : v > 0.1 ? 1 : 0; } }
       // Nobody can hang in the air by going quiet: after a moment with nothing underfoot, they fall.

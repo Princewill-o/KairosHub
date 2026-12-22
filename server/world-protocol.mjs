@@ -18,7 +18,7 @@ const CHAT_GAP_MS = 900;
 const MOVE_GAP_MS = 40;
 const IDLE_KICK_MS = 300_000;
 /** What people can be seen doing. */
-const ACTIONS = new Set(["wave","dance","clap","cheer","spin","bow","love","worship","laugh","point","salute","shrug","sway","shuffle","leap","pray","eat","drink","read","open","sit","sleep","phone","give","pickup","highfive","kneel","fish","sweep"]);
+const ACTIONS = new Set(["wave","dance","clap","cheer","spin","bow","love","worship","laugh","point","salute","shrug","sway","shuffle","leap","pray","eat","drink","read","open","sit","sleep","phone","give","pickup","highfive","kneel","fish","sweep","stir","strum","paint","plant","fix","lift","jog","swim","photo","yawn","type"]);
 
 const clean = (s, n) => String(s ?? "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, n);
 const num = (v, lo, hi, d = 0) => (Number.isFinite(+v) ? Math.max(lo, Math.min(hi, +v)) : d);
@@ -91,7 +91,7 @@ export function createRoom({ capacity = ROOM_CAPACITY, now = () => Date.now() } 
       } else if (m.t === "do") {
         if (t - (c.lastDo ?? 0) < 400 || !ACTIONS.has(m.a)) return;
         c.lastDo = t;
-        broadcast({ t: "do", id, a: m.a, prop: clean(m.prop, 12) || null, secs: num(m.secs, 0.5, 12, 3) }, id);
+        broadcast({ t: "do", id, a: m.a, prop: (/^[a-z]{2,10}$/.test(m.prop) ? m.prop : null), secs: num(m.secs, 0.5, 12, 3) }, id);
       } else if (m.t === "avatar") {
         c.p.avatar = safeAvatar(m.avatar);
         broadcast({ t: "join", p: pub(c.p) }, id);

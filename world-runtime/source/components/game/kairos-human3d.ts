@@ -163,11 +163,11 @@ export async function buildCharacter(input: Avatar, height = 1.15, _logo: string
       for (const [o, r] of rest) o.quaternion.copy(r);
       mixer.update(reduced ? 0 : dt);
       // Layer the poses the clips don't cover, easing the limbs off the idle clip first.
-      const own = /wave|cheer|celebrate|dance|clap|spin|bow|love|laugh|point|salute|shrug|sway|shuffle|leap|sling|throw|give|cry|angry|sad|phone|eat|hug|shove|stagger|roar|carry|topple|reach|type|taunt|dread|think|read|pray|worship|^sit|drive|cuffed/.test(mode);
+      const own = /wave|cheer|celebrate|dance|clap|spin|bow|love|laugh|point|salute|shrug|sway|shuffle|leap|sling|throw|give|cry|angry|sad|phone|eat|hug|shove|stagger|roar|carry|topple|reach|type|taunt|dread|topple|drink|open|pickup|highfive|fish|stir|strum|paint|plant|fix|lift|jog|swim|yawn|sweep|think|read|pray|worship|^sit|drive|cuffed/.test(mode);
       hold = reduced ? (own ? 1 : 0) : hold + ((own ? 1 : 0) - hold) * (1 - Math.exp(-dt * 14));
       if (hold > 0.01) for (const o of [arm.r, arm.l, arm.rl, arm.ll, leg.r, leg.l, leg.rl, leg.ll]) o?.quaternion.slerp(still, hold);
       since += dt;
-      const moved: Motion | null = isMove(mode) ? moving(mode === "celebrate" ? "cheer" : mode, reduced ? 0.6 : since) : null;
+      const seatedDo = /^sit-(eat|drink|phone|type|strum)$/.test(mode), base = seatedDo ? mode.slice(4) : mode, moved: Motion | null = isMove(base) ? moving(base === "celebrate" ? "cheer" : base, reduced ? 0.6 : since) : null; if (seatedDo) seatLegs();
       if (moved) { /* applied below with everything else */ }
       else if (/emote-yes|talk|greet/.test(mode)) { turn(arm.r, -0.5 + Math.sin(time * 4) * 0.2); turn(arm.rl, -0.8); if (head) turn(head, Math.sin(time * 5) * 0.08); }
       else if (mode === "think") { turn(arm.r, -0.75, 0, -0.32); turn(arm.rl, -2.05); turn(arm.l, 0, 0, -0.05); if (head) turn(head, 0.08, 0, 0.08); }
@@ -181,7 +181,7 @@ export async function buildCharacter(input: Avatar, height = 1.15, _logo: string
       else if (mode === "arrest") { turn(arm.r, -1.2); turn(arm.rl, -0.4); }
       // Short arms swing out from the body, so there is always daylight under them.
       else if (!/jump|die|dead|death/.test(mode)) { turn(arm.r, spec.prop ? -0.12 : 0, 0, spec.prop ? -0.16 : 0.3); turn(arm.l, 0, 0, -0.3); }
-      const low = /^(sit|sit-worship|drive|pray)$/.test(mode) ? hipDrop : 0;
+      const low = /^(sit(-.*)?|drive|pray)$/.test(mode) ? hipDrop : 0;
       sink = reduced || sink === 0 && time < 0.2 ? low : sink + (low - sink) * (1 - Math.exp(-dt * 12));
       // Travel, turn and lean, measured from where the body really went.
       holder.getWorldPosition(now3); holder.getWorldDirection(aim); const face = Math.atan2(aim.x, aim.z);

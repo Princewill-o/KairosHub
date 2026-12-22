@@ -18,6 +18,7 @@ import { gameDateAt } from "@/game/core/game-clock";
 import { NEEDS, weatherAt } from "@/game/core/needs";
 import { boundKey } from "@/game/core/input-state";
 import { lowNeeds, nextGoal } from "@/game/core/hud-rules";
+import { perform } from "@/game/core/doing";
 import { MOVES, type MoveId } from "@/game/core/toy-motion";
 import { useNeeds } from "./use-needs";
 import { did } from "@/game/core/missions";
@@ -104,7 +105,7 @@ const MOVE_ICON: Record<MoveId, ReactNode> = { wave: <Hand />, dance: <Music2 />
 /** A ring of moves round the middle of the screen. Pick with a tap, a number key, or the controller. */
 function MoveWheel({ onClose, church = false }: { onClose: () => void; church?: boolean }) {
   const box = useRef<HTMLDivElement>(null), [ring, setRing] = useState(0), shown = MOVES.slice(ring * 8, ring * 8 + 8), ringNow = useRef(0); ringNow.current = ring;
-  const pick = (m: (typeof MOVES)[number]) => { buzz("medium"); (globalThis as { __kairosEmote?: { anim: string; until: number } }).__kairosEmote = { anim: m.id, until: performance.now() + m.secs * 1000 }; if (m.id === "worship" && church) did("worship"); onClose(); };
+  const pick = (m: (typeof MOVES)[number]) => { buzz("medium"); perform(m.id, { secs: m.secs }); if (m.id === "worship" && church) did("worship"); onClose(); };
   useEffect(() => {
     box.current?.querySelector<HTMLElement>(".kx-move")?.focus({ preventScroll: true });
     const k = (e: KeyboardEvent) => { const n = +e.key; if (n >= 1 && n <= 8) { e.preventDefault(); e.stopPropagation(); pick(MOVES[ringNow.current * 8 + n - 1]); } else if (e.key === "Tab" && !e.shiftKey) { e.preventDefault(); setRing((v) => 1 - v); } else if (e.key === "Escape" || e.key.toLowerCase() === boundKey("moves")) { e.preventDefault(); e.stopPropagation(); onClose(); } };

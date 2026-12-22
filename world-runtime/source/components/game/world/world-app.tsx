@@ -68,6 +68,7 @@ import { FilmPlayer } from "./film-player";
 import { CrashGuard } from "./crash-guard";
 import { MissionsPanel, useMissions } from "./missions";
 import { withHolyCorners } from "@/game/core/towns";
+import { act, perform, someFood, stopDoing } from "@/game/core/doing";
 import { BibleWalkPanel } from "./bible-walk";
 import { LandsPanel } from "./lands-panel";
 import { grandLobbyMap, landById, landMap, type Land } from "@/game/core/lands";
@@ -139,6 +140,7 @@ const STATIONS = tubeStations();
 const BUS_STOPS = busStops();
 
 let HOME: { style: number; layout: Placed[] } | null = null;
+const reducedMotion = () => { try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch { return false; } };
 /** Places that already had a map get chapels, prayer gardens and scripture stones on their open grass. */
 const CORNERS: Record<string, Parameters<typeof withHolyCorners>[1]> = { city: { chapels: 1, gardens: 2, stones: 5 }, "greater-london": { chapels: 3, gardens: 4, stones: 12 }, woodland: { chapels: 0, gardens: 1, stones: 3 }, "kharis-hub": { chapels: 0, gardens: 1, stones: 3 } };
 const dressed = new Map<string, WorldMap>();
@@ -359,11 +361,14 @@ export function WorldApp({
   const updateLifeRef = useRef(updateLife); updateLifeRef.current = updateLife;
   const chatRef = useRef<(index?: number) => void>(() => {});
   const { needs } = useNeeds();
+  // Other people see the phone in your hand and the Bible open in front of you.
+  useEffect(() => { if (phone) perform("phone", { prop: "phone", secs: 600 }); else stopDoing("phone"); }, [phone]);
   const [nearPerson, setNearPerson] = useState(false);
   const [nearPersonIndex, setNearPersonIndex] = useState(0);
   const [preaching, setPreaching] = useState(false);
   const [followUp, setFollowUp] = useState<string | null>(null);
   const [bibleOpen, setBibleOpen] = useState(false);
+  useEffect(() => { if (bibleOpen) perform("read", { prop: "bible", secs: 600 }); else stopDoing("read"); }, [bibleOpen]);
   const say = useCallback((text: string, big = false) => {
     setToast({ text, big });
     if (toastTimer.current) clearTimeout(toastTimer.current);
@@ -448,6 +453,8 @@ export function WorldApp({
     const at = q.get("leadAt")?.split(",").map(Number) as [number, number, number] | undefined;
     const lead = q.get("lead") === "preacher" ? ({ ...playerAvatar, graceAppearance: normalizeAvatar({ skin: "#6e4630", hair: "crop", hairColor: "#1c1412", top: "#f5c518", outfit: "hoodie", print: "kharis-church", trousers: "jeans", scarf: false }) } as typeof playerAvatar) : undefined;
     if (set) setCut({ set: set as Cutscene["set"], eyebrow: `Preview · ${set}`, caption: "A cutscene preview from the Kairos Life kit.", ms: 60000, lead, leadAt: at?.length === 3 ? at : undefined, pose: q.get("pose") ?? undefined, solo: q.has("solo") });
+    const ride = q.get("drive"); if (ride) setTimeout(() => setDriving(ride), 3000); // Preview: gets into a car.
+    const shows = q.get("do")?.split(","); if (shows) setTimeout(() => perform(shows[0], { prop: shows[1] || null, secs: 60 }), 2500);
     const film = q.get("film"); if (film && BIBLE_FILMS[film]) setPreviewFilm(BIBLE_FILMS[film]);
     if (id) { const l = lessonById(id); if (l) setLesson(l); }
     const vanTo = q.get("van");
@@ -911,7 +918,7 @@ export function WorldApp({
       if (portal.id === "branch-home") { setFlightTo({ mapId: "airport", label: "Kairos International, London", title: `Kairos Air KA8 · ${LIFE_WORLD.branch?.name ?? "Branch"} → London` }); }
       if(to.kind==='grace'){openGrace(to.route);return;}
       if (to.kind === "walk") { setWalkRef(to.ref); return; }
-      if (to.kind === "pray") { did("pray"); say(map.land?.hello ? `${map.land.hello} You stop, breathe, and talk to God.` : "You stop, breathe, and talk to God.", true); return; }
+      if (to.kind === "pray") { perform("pray", { secs: 5 }); did("pray"); say(map.land?.hello ? `${map.land.hello} You stop, breathe, and talk to God.` : "You stop, breathe, and talk to God.", true); return; }
       if (to.kind === "gate") {
         if (to.gate === "online" || to.gate === "offline") { enterMode(to.gate); return; }
         if (to.gate === "walk") { setWalkRef(""); return; }
@@ -974,6 +981,7 @@ export function WorldApp({
       else if (to.kind === "act") {
         play("door", soundOn());
         if (to.activity === "study") { setBibleOpen(true); return; }
+        if (to.activity === "eat") perform("eat", { prop: someFood(), secs: 5 }); else act(to.activity);
         doActivity(to.activity);
         void gainXp(to.activity);
         say({sleep:"Rested and recharged",eat:"Meal enjoyed",hike:"Fresh air break complete"}[to.activity]);
@@ -1032,15 +1040,17 @@ export function WorldApp({
           return;
         }
         // Fade to black, swap the map underneath, then fade back in.
-        play("door", soundOn());
-        setSceneName(to.label);
-        setFading(true);
+        // Reach for the handle, the door swings in, and only then does the screen fade.
+        play("door", soundOn()); perform("open", { secs: 1.1 }); const lead = driving || reducedMotion() ? 0 : 420;
         if (fadeTimer.current) clearTimeout(fadeTimer.current);
         fadeTimer.current = setTimeout(() => {
-          setArrive(spot);
-          setMapId(to.mapId);
-          fadeTimer.current = setTimeout(() => setFading(false), 550);
-        }, 430);
+          setSceneName(to.label); setFading(true);
+          fadeTimer.current = setTimeout(() => {
+            stopDoing(); setArrive(spot);
+            setMapId(to.mapId);
+            fadeTimer.current = setTimeout(() => setFading(false), 550);
+          }, 430);
+        }, lead);
       }
     },
     [router, mapId, map, me.id, updateLife, say, jailed, gainXp, goTo, adventure, boardTrain, alight, driving, training, endTraining],
@@ -1604,7 +1614,7 @@ export function WorldApp({
           clout={wallet}
           onBought={(item, left) => {
             if (left !== null) setWallet(left);
-            doActivity(item === "medicine" ? "medicine" : item);
+            act(item); doActivity(item === "medicine" ? "medicine" : item);
             if (item === "medicine") updateLife((l) => ({ ...l, sick: false }));
             say(item === "medicine" ? "Medicine taken. You feel better." : `${SHOP[item].name}: ${SHOP[item].blurb}`);
             setShop(null);
@@ -1736,7 +1746,7 @@ export function WorldApp({
       {ukJourney && <UkJourney {...ukJourney} />}
       {missionsOpen && !studyId && !cut && !lifeFilm && <CrashGuard name="missions" quiet onReset={() => setMissionsOpen(false)}><MissionsPanel missions={missions} onStudy={setStudyId} onClose={() => setMissionsOpen(false)} /></CrashGuard>}
       {(kharisOpen || studyId) && <KharisHub key={studyId ?? "hub"} open={studyId} tag={kharisTag} onTag={setKharisTag} onClose={() => { setKharisOpen(false); setStudyId(null); }}
-        onEmote={(anim) => { (globalThis as { __kairosEmote?: { anim: string; until: number } }).__kairosEmote = { anim, until: performance.now() + 2800 }; }}
+        onEmote={(anim) => perform(anim, { prop: anim === "read" ? "bible" : null, secs: 2.8 })}
         onAward={(id, grace, message) => { const [kind, ref] = id.split(":"); if (kind === "message") did("study", ref); else if (kind === "serve") did("serve"); else { did("game"); did("live"); } awardChallengeRef.current(id, grace, message); }} />}
       {lifeHub && <LifeHub
         // Offline it's your life's pounds; online, Grace coins convert at £20 each so the online economy doesn't inflate.

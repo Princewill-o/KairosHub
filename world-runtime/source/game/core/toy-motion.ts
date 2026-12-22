@@ -25,6 +25,7 @@ export const MOVES = [
   { id: "laugh", name: "Laugh", secs: 2.8, fx: null }, { id: "point", name: "Point", secs: 2.4, fx: null },
   { id: "salute", name: "Salute", secs: 2.2, fx: null }, { id: "shrug", name: "Shrug", secs: 1.9, fx: null },
   { id: "sway", name: "Sway", secs: 8, fx: "note" }, { id: "shuffle", name: "Two-step", secs: 8, fx: "note" },
+  { id: "highfive", name: "High five", secs: 1.5, fx: "star" }, { id: "jog", name: "Jog", secs: 6, fx: null },
   { id: "leap", name: "Leap", secs: 3.2, fx: "star" }, { id: "pray", name: "Pray", secs: 6, fx: "spark" },
 ] as const;
 export type MoveId = (typeof MOVES)[number]["id"];
@@ -86,6 +87,21 @@ export function move(id: string, t: number): Motion | null {
   else if (id === "angry") { const s = sin(t * 13); m.armR = [-1.5 + s * 0.16, 0, 0.32]; m.elbowR = -1.25; m.armL = [0.15, 0, -0.42]; m.elbowL = -0.4; m.lean = 0.12; m.head = [0.05, s * 0.03, 0]; m.y = abs(sin(t * 6.5)) * 0.012; }
   else if (id === "phone") { const k = smooth(t, 0, 0.3); m.armR = [-0.85 * k, 0, -0.12]; m.elbowR = -1.25 * k; m.armL = [-0.45 * k, 0, 0.12]; m.elbowL = -1.35 * k; m.head = [0.34 * k, 0, sin(t * 0.8) * 0.04]; }
   else if (id === "type") { const s = sin(t * 15); m.armR = [-0.8 + s * 0.05, 0, -0.05]; m.armL = [-0.8 - s * 0.05, 0, 0.05]; m.elbowR = m.elbowL = -0.75; m.head = [0.16, 0, 0]; }
+  else if (id === "drink") { const c = smooth(t % 1.8, 0.1, 0.5) - smooth(t % 1.8, 1.2, 1.6); m.armR = [-0.55 - c * 0.75, 0, -0.22]; m.elbowR = -1.05 - c * 0.85; m.armL = [0, 0, -0.2]; m.head = [0.06 - c * 0.36, 0, 0]; m.lean = -c * 0.06; m.stretch = 1 + c * 0.015; }
+  else if (id === "open") { const k = smooth(t, 0, 0.22), p = smooth(t, 0.25, 0.6), b = smooth(t, 0.75, 1); m.armR = [(-1.35 - p * 0.12) * k * (1 - b), 0, (0.02 - p * 0.3) * k]; m.elbowR = (-0.35 + p * 0.3) * k * (1 - b); m.lean = (0.05 + p * 0.13) * k * (1 - b); m.twist = p * 0.28 * (1 - b); m.legL = -p * 0.3 * (1 - b); m.head = [0.1 * k * (1 - b), 0, 0]; }
+  else if (id === "pickup") { const d = smooth(t, 0, 0.45) - smooth(t, 0.75, 1.25); m.lean = d * 0.95; m.armR = [-0.9 * d - 0.55 * smooth(t, 0.9, 1.3), 0, 0]; m.armL = [-0.75 * d, 0, 0]; m.elbowR = -0.9 * smooth(t, 0.9, 1.3); m.legR = -d * 0.18; m.legL = d * 0.12; m.head = [d * 0.2, 0, 0]; m.stretch = 1 - d * 0.05; }
+  else if (id === "highfive") { const k = smooth(t, 0, 0.3), s = hump(t, 0.35, 0.6); m.armR = [-0.5 - s * 0.7, 0, 2.2 * k * (1 - smooth(t, 0.9, 1.3))]; m.y = s * 0.09; m.lean = s * 0.12; m.stretch = 1 + s * 0.06; m.armL = [0, 0, -0.35]; }
+  else if (id === "fish") { const c = t % 6, cast = smooth(c, 0, 0.5) - smooth(c, 0.5, 0.72), tug = hump(c, 4.2, 5.4); m.armR = [-0.85 - cast * 1.3 - tug * 0.6 + sin(t * 3) * 0.02, 0, -0.05]; m.armL = [-0.8 - tug * 0.5, 0, 0.18]; m.elbowR = m.elbowL = -0.65; m.lean = -cast * 0.12 - tug * 0.2; m.head = [0.08, sin(t * 0.7) * 0.12, 0]; m.y = tug * abs(sin(t * 14)) * 0.012; }
+  else if (id === "stir") { const a = t * 5.4; m.armR = [-0.85 + cos(a) * 0.12, 0, sin(a) * 0.16]; m.elbowR = -0.75; m.armL = [-0.7, 0, 0.1]; m.elbowL = -0.95; m.head = [0.24, sin(a) * 0.05, 0]; m.roll = sin(a) * 0.025; }
+  else if (id === "strum") { const s = sin(t * 8); m.armR = [-0.55 + s * 0.16, 0, -0.3]; m.elbowR = -1.05; m.armL = [-0.75, 0, -0.35]; m.elbowL = -1; m.roll = sin(t * 2.6) * 0.07; m.head = [0.12, sin(t * 1.3) * 0.2, sin(t * 2.6) * 0.08]; m.y = abs(sin(t * 4)) * 0.01; }
+  else if (id === "paint") { const a = sin(t * 3.4); m.armR = [-1.25 + a * 0.24, 0, sin(t * 2.1) * 0.22]; m.elbowR = -0.4; m.armL = [-0.6, 0, 0.1]; m.elbowL = -1; m.head = [-0.02, 0, (Math.floor(t / 2.2) % 2 ? 1 : -1) * 0.14]; }
+  else if (id === "plant" || id === "fix") { const a = abs(sin(t * (id === "fix" ? 7 : 4))); m.lean = 0.62; m.armR = [-0.95 - a * 0.4, 0, 0]; m.elbowR = -0.35 - a * 0.3; m.armL = [-0.85, 0, 0.12]; m.elbowL = -0.3; m.legR = -0.3; m.legL = 0.2; m.head = [0.12, 0, 0]; m.stretch = 0.95; }
+  else if (id === "lift") { const c = (1 - cos(t * 2.6)) / 2; m.armR = [-0.35, 0, 0.12]; m.elbowR = -0.2 - c * 1.9; m.armL = [0, 0, -0.32]; m.lean = -c * 0.05; m.stretch = 1 + c * 0.025; m.head = [0.05 - c * 0.12, 0.15 * c, 0]; }
+  else if (id === "jog") { const p = t * 9, s = sin(p); m.y = abs(cos(p)) * 0.06; m.legR = -s * 0.85; m.legL = s * 0.85; m.armR = [s * 0.8, 0, 0.15]; m.armL = [-s * 0.8, 0, -0.15]; m.elbowR = m.elbowL = -1.3; m.lean = 0.1; m.twist = s * 0.09; m.stretch = 1 + (abs(cos(p)) - 0.5) * 0.05; }
+  else if (id === "swim") { const p = t * 3.6; m.lean = 1.1; m.armR = [-1.6 + cos(p) * 1.5, 0, 0.25 + sin(p) * 0.4]; m.armL = [-1.6 - cos(p) * 1.5, 0, -0.25 - sin(p) * 0.4]; m.legR = sin(t * 12) * 0.28; m.legL = -sin(t * 12) * 0.28; m.y = 0.2 + sin(p * 2) * 0.03; m.roll = sin(p) * 0.16; m.head = [-0.7, 0, 0]; }
+  else if (id === "photo") { const k = smooth(t, 0, 0.35), snap = hump(t % 2, 1.2, 1.35); m.armR = [-1.12 * k, 0, -0.16]; m.armL = [-1.12 * k, 0, 0.16]; m.elbowR = m.elbowL = -1.1 * k; m.head = [0.02 + snap * 0.06, 0, sin(t * 1.4) * 0.08]; m.legL = -0.22 * k; m.lean = 0.08 * k; }
+  else if (id === "yawn") { const k = smooth(t, 0.1, 0.8) - smooth(t, 2.2, 2.8); m.armR = [-0.2 * k, 0, 2.3 * k]; m.armL = [-0.2 * k, 0, -2.3 * k]; m.elbowR = m.elbowL = -0.7 * k; m.head = [-0.3 * k, 0, 0]; m.stretch = 1 + k * 0.06; m.lean = -k * 0.07; }
+  else if (id === "sweep") { const s = sin(t * 3.4); m.armR = [-0.7, 0, -0.1 + s * 0.3]; m.armL = [-0.95, 0, 0.2 + s * 0.3]; m.elbowR = m.elbowL = -0.5; m.twist = s * 0.28; m.lean = 0.2; m.head = [0.25, 0, 0]; }
   else if (id === "eat") { const c = abs(sin(t * 2.2)); m.armR = [-0.65 - c * 0.35, 0, -0.2]; m.elbowR = -1.1 - c * 0.75; m.armL = [-0.6, 0, 0]; m.elbowL = -0.9; m.head = [0.14 - c * 0.08, 0, 0]; }
   else if (id === "hug") { const k = smooth(t, 0, 0.4); m.armR = [-1.35 * k, 0, -0.28 * k]; m.armL = [-1.35 * k, 0, 0.28 * k]; m.elbowR = m.elbowL = -0.55 * k; m.lean = 0.14 * k; m.head = [0.02, 0, 0.24 * k]; m.roll = sin(t * 1.8) * 0.03; }
   else if (id === "shove") { const c = t % 1.4, k = smooth(c, 0, 0.12) - smooth(c, 0.35, 0.8); m.armR = [-0.6 - 0.95 * k, 0, 0.05]; m.armL = [-0.6 - 0.95 * k, 0, -0.05]; m.elbowR = m.elbowL = -1.1 * (1 - k); m.lean = 0.05 + 0.26 * k; m.legL = -0.4 * k; }
@@ -100,9 +116,10 @@ export function move(id: string, t: number): Motion | null {
   return m;
 }
 /** Moves that hold the whole body, so the arms and legs leave the walking clip. */
-export const isMove = (mode: string) => ["dance", "clap", "cheer", "celebrate", "spin", "bow", "love", "wave", "laugh", "point", "salute", "shrug", "sway", "shuffle", "leap", "sling", "throw", "give", "reach", "cry", "sad", "angry", "phone", "type", "eat", "hug", "shove", "stagger", "roar", "taunt", "carry", "dread", "topple"].includes(mode);
+export const isMove = (mode: string) => ["dance", "clap", "cheer", "celebrate", "spin", "bow", "love", "wave", "laugh", "point", "salute", "shrug", "sway", "shuffle", "leap", "sling", "throw", "give", "reach", "cry", "sad", "angry", "phone", "type", "eat", "hug", "shove", "stagger", "roar", "taunt", "carry", "dread", "topple", "drink", "open", "pickup", "highfive", "fish", "stir", "strum", "paint", "plant", "fix", "lift", "jog", "swim", "photo", "yawn", "sweep"].includes(mode);
 /** What floats up in each mode, how many a second. */
 export const EMITS: Record<string, { shape: "star" | "heart" | "note" | "spark" | "zed" | "dot"; rate: number }> = {
+  eat: { shape: "heart", rate: 0.5 }, "sit-eat": { shape: "heart", rate: 0.5 }, strum: { shape: "note", rate: 2.2 }, photo: { shape: "star", rate: 0.6 }, yawn: { shape: "zed", rate: 0.9 }, stir: { shape: "dot", rate: 1.2 }, highfive: { shape: "star", rate: 4 },
   dance: { shape: "note", rate: 2.6 }, clap: { shape: "spark", rate: 4 }, cheer: { shape: "star", rate: 5 }, celebrate: { shape: "star", rate: 5 }, spin: { shape: "star", rate: 7 }, love: { shape: "heart", rate: 3.2 },
   sway: { shape: "note", rate: 1.4 }, shuffle: { shape: "note", rate: 2.4 }, leap: { shape: "star", rate: 4 },
   worship: { shape: "spark", rate: 1.6 }, "sit-worship": { shape: "spark", rate: 0.9 }, pray: { shape: "spark", rate: 0.7 }, sleep: { shape: "zed", rate: 0.8 }, think: { shape: "dot", rate: 1.4 },

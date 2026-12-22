@@ -1,4 +1,5 @@
 "use client";
+import { act } from "@/game/core/doing";
 import { useCallback, useState } from "react";
 import { GAME_HOUR_MS } from "@/game/core/game-clock";
 import * as S from "@/game/core/sims";
@@ -50,7 +51,7 @@ export function LifeHub({ wallet, setWallet, onClose }: { wallet: number; setWal
               </div>
               <div className="lh-grid">
                 {S.ACTIVITIES.map((a) => { const locked = S.level(sims.skills[a.skill]) < a.min; return (
-                  <button key={a.id} className="lh-card" disabled={locked} data-activity={a.id} onClick={() => run(S.doActivity(sims, a.id, wallet))} style={{ ["--k" as string]: S.SKILLS.find((k) => k.id === a.skill)!.colour }}>
+                  <button key={a.id} className="lh-card" disabled={locked} data-activity={a.id} onClick={() => { act(a.id); run(S.doActivity(sims, a.id, wallet)); }} style={{ ["--k" as string]: S.SKILLS.find((k) => k.id === a.skill)!.colour }}>
                     <b>{a.name}</b><small>{locked ? `Needs level ${a.min}` : `${S.SKILLS.find((k) => k.id === a.skill)!.name}${a.cost ? ` · ${gbp(a.cost)}` : ""}${a.makes ? ` · makes ${a.makes}` : ""}`}</small>
                   </button>
                 ); })}

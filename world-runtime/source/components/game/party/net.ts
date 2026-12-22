@@ -14,7 +14,7 @@ export function openHere(want: Want, on: (m: Msg) => void, status: (s: Line) => 
 }
 const SWAP = 200_000;
 export function openLive(want: Want, on: (m: Msg) => void, status: (s: Line) => void, { Socket = WebSocket, address = liveAddress(), swap = SWAP } = {}): Link {
-  let main: WebSocket | null = null, seat: { code: string; token: string } | null = null, done = false, tries = 0, lostAt = 0, ping = 0, quick = false; const timers = new Set<any>(), later = (f: () => void, ms: number) => { const t = setTimeout(() => { timers.delete(t); f(); }, ms); timers.add(t); };
+  let main: WebSocket | null = null, seat: { code: string; token: string } | null = null, done = false, tries = 0, lostAt = 0, ping = 0, quick = false; const waiting: Msg[] = []; const timers = new Set<any>(), later = (f: () => void, ms: number) => { const t = setTimeout(() => { timers.delete(t); f(); }, ms); timers.add(t); };
   const beat = setInterval(() => { if (main?.readyState === 1) main.send(JSON.stringify({ t: "ping", at: Math.round(performance.now()) })); }, 4000);
   const give = (m: Msg) => { if (!done) on(m); };
   /** Opens a new line. While an old one is still up, it keeps playing until the new one is ready, so nobody notices. */
@@ -23,7 +23,7 @@ export function openLive(want: Want, on: (m: Msg) => void, status: (s: Line) => 
     const slow = setTimeout(() => s.close(), 9000); let in_ = false;
     s.onopen = () => s.send(JSON.stringify(seat ? { t: "hi", want: "resume", ...seat } : { t: "hi", ...want }));
     s.onmessage = (e) => { let m: Msg; try { m = JSON.parse(String(e.data)); } catch { return; }
-      if (m.t === "in") { clearTimeout(slow); in_ = true; tries = 0; lostAt = 0; seat = { code: m.code, token: m.token }; const old = main; main = s; if (old && old !== s) { old.onclose = null; old.onmessage = null; old.close(); } status("on"); later(dial, swap * (0.85 + Math.random() * 0.3)); give(m); return; }
+      if (m.t === "in") { clearTimeout(slow); in_ = true; tries = 0; lostAt = 0; seat = { code: m.code, token: m.token }; const old = main; main = s; if (old && old !== s) { old.onclose = null; old.onmessage = null; old.close(); } status("on"); waiting.splice(0).forEach((x) => s.send(JSON.stringify(x))); later(dial, swap * (0.85 + Math.random() * 0.3)); give(m); return; }
       // A big server can be several machines. A game made a moment ago may be on another one, so knock again.
       // Live play is several machines. If this one doesn't have the game, ask for the game to be brought over, and knock again.
       if (m.t === "no") { clearTimeout(slow); s.onclose = null; s.close(); if (m.code && want.want === "quick") { want = { ...want, want: "join", code: m.code }; quick = true; } if (m.retry && tries++ < 16) { if (tries === 2 && main?.readyState === 1) main.send(JSON.stringify({ t: "letgo" })); if (quick && tries > 9) { quick = false; want = { ...want, want: "quick", last: true } as Want; } later(dial, 200 + tries * 110); return; } if (main?.readyState === 1) { tries = 0; later(dial, 5000); return; } done = true; clearInterval(beat); on(m); return; }
@@ -33,5 +33,5 @@ export function openLive(want: Want, on: (m: Msg) => void, status: (s: Line) => 
     s.onerror = () => s.close();
   };
   status("opening"); dial();
-  return { send: (m) => { if (main?.readyState === 1) main.send(JSON.stringify(m)); }, close: () => { done = true; clearInterval(beat); timers.forEach(clearTimeout); try { main?.send(JSON.stringify({ t: "bye" })); main?.close(); } catch { /* closed already */ } }, ping: () => ping };
+  return { send: (m) => { if (main?.readyState === 1) main.send(JSON.stringify(m)); else if (m.t !== "m" && waiting.length < 20) waiting.push(m); }, close: () => { done = true; clearInterval(beat); timers.forEach(clearTimeout); try { main?.send(JSON.stringify({ t: "bye" })); main?.close(); } catch { /* closed already */ } }, ping: () => ping };
 }

@@ -35,9 +35,26 @@ export function filmCar(color: string) {
 }
 
 /** What people hold. Sized for the hand of a 1.8-unit body. */
+/** Hands are small, so what they hold is drawn a little larger than life. */
+const LARGER: Record<string, number> = { burger: 1.7, sandwich: 1.6, apple: 1.7, loaf: 1.6, bowl: 1.35, can: 1.6, cup: 1.6, brush: 1.9, trowel: 1.6, spanner: 1.6, hammer: 1.6, dumbbell: 1.5, bottle: 1.4, camera: 1.2 };
 export function handProp(kind: string) {
   const g = new THREE.Group(), { add, box } = maker(g), cyl = (c: string, r1: number, r2: number, h: number, x: number, y: number, z: number, o = {}) => add(new THREE.CylinderGeometry(r1, r2, h, 8), c, x, y, z, o);
   switch (kind) {
+    case "burger": cyl("#d9964a", 0.1, 0.1, 0.045, 0, -0.01, 0.07); cyl("#5fae4c", 0.115, 0.115, 0.018, 0, 0.025, 0.07); cyl("#6d3f2a", 0.105, 0.105, 0.035, 0, 0.05, 0.07); cyl("#f2c14a", 0.112, 0.112, 0.014, 0, 0.075, 0.07); add(new THREE.SphereGeometry(0.105, 8, 4, 0, 7, 0, Math.PI / 2), "#e0a052", 0, 0.08, 0.07); break;
+    case "sandwich": for (const [c, y] of [["#f0d6a4", 0], ["#5fae4c", 0.035], ["#ef8fa0", 0.055], ["#f0d6a4", 0.08]] as const) box(c, 0.22, y ? 0.028 : 0.032, 0.15, 0, y, 0.07); break;
+    case "apple": add(new THREE.IcosahedronGeometry(0.085, 1), "#d9402f", 0, 0.03, 0.05); box("#6d4a2c", 0.014, 0.06, 0.014, 0, 0.13, 0.05); box("#5fae4c", 0.06, 0.012, 0.03, 0.035, 0.14, 0.05); break;
+    case "loaf": add(new THREE.CapsuleGeometry(0.07, 0.17, 3, 8), "#d79a52", 0, 0.03, 0.07, { rz: 1.57 }); for (let i = 0; i < 3; i++) box("#f2d2a0", 0.014, 0.02, 0.09, -0.06 + i * 0.06, 0.1, 0.07, { ry: 0.5 }); break;
+    case "bowl": cyl("#4a9ad9", 0.14, 0.08, 0.085, 0, 0.01, 0.1); cyl("#f2a53e", 0.122, 0.122, 0.012, 0, 0.055, 0.1); for (let i = 0; i < 3; i++) add(new THREE.IcosahedronGeometry(0.025, 0), ["#5fae4c", "#fff4dc", "#d9402f"][i], Math.cos(i * 2) * 0.06, 0.065, 0.1 + Math.sin(i * 2) * 0.06); break;
+    case "can": cyl("#3f7fd9", 0.045, 0.045, 0.15, 0, 0.05, 0.03); cyl("#d9dce4", 0.04, 0.045, 0.02, 0, 0.135, 0.03); box("#f2c14a", 0.03, 0.09, 0.012, 0, 0.05, 0.075); break;
+    case "pan": cyl("#3a3548", 0.17, 0.14, 0.05, 0, 0, 0.26); box("#6d4a2c", 0.035, 0.03, 0.2, 0, 0, 0.02); cyl("#fffaf0", 0.075, 0.09, 0.015, -0.03, 0.03, 0.26); add(new THREE.IcosahedronGeometry(0.035, 0), "#f2b53e", -0.03, 0.045, 0.26); break;
+    case "mixing": cyl("#fff4dc", 0.17, 0.1, 0.13, 0.12, -0.06, 0.16); cyl("#e8c98f", 0.15, 0.15, 0.01, 0.12, 0, 0.16); cyl("#b57a45", 0.014, 0.014, 0.28, 0.06, 0.08, 0.13, { rz: 0.4 }); break;
+    case "brush": cyl("#b57a45", 0.012, 0.016, 0.24, 0, 0.1, 0.03); cyl("#d9dce4", 0.018, 0.014, 0.04, 0, 0.23, 0.03); add(new THREE.ConeGeometry(0.024, 0.07, 6), "#8f5bc9", 0, 0.28, 0.03); break;
+    case "rod": cyl("#6d4a2c", 0.016, 0.008, 1.5, 0, -0.62, 0.36, { rx: -0.52 }); cyl("#3a3548", 0.035, 0.035, 0.05, 0.03, -0.12, 0.05, { rz: 1.57 }); cyl("#eaf4fa", 0.004, 0.004, 1, 0, -1.26, 0.22, { rx: 1.57 }); add(new THREE.IcosahedronGeometry(0.045, 0), "#d9402f", 0, -1.26, -0.28); break;
+    case "dumbbell": cyl("#d9dce4", 0.018, 0.018, 0.26, 0, 0, 0.03, { rz: 1.57 }); for (const s of [-1, 1]) cyl("#3a3548", 0.075, 0.075, 0.07, s * 0.13, 0, 0.03, { rz: 1.57 }); break;
+    case "trowel": cyl("#b57a45", 0.02, 0.02, 0.12, 0, 0, 0.03); box("#b9c2cc", 0.09, 0.17, 0.02, 0, -0.14, 0.03); break;
+    case "spanner": box("#b9c2cc", 0.035, 0.26, 0.022, 0, 0.08, 0.03); for (const s of [-1, 1]) box("#b9c2cc", 0.03, 0.07, 0.024, s * 0.03, 0.23, 0.03); break;
+    case "hammer": cyl("#b57a45", 0.015, 0.018, 0.28, 0, 0.07, 0.03); box("#5f6673", 0.17, 0.065, 0.06, 0, 0.22, 0.03); break;
+    case "broom": cyl("#c98f55", 0.016, 0.016, 1.15, 0, -0.15, 0.06); add(tapered(0.1, 0.24, 0.24, 1.7), "#e8c24a", 0, -0.78, 0.06, { rx: Math.PI }); break;
     case "bag": box("#3b4a6b", 0.34, 0.26, 0.18, 0, -0.3, 0); add(new THREE.TorusGeometry(0.1, 0.014, 5, 10, Math.PI), "#26314a", 0, -0.04, 0); break;
     case "shopping": for (const [x, c] of [[-0.05, "#e8b04a"], [0.09, "#69a96b"]] as const) box(c, 0.2, 0.26, 0.13, x, -0.32, x); break;
     case "phone": box("#1d1b26", 0.1, 0.19, 0.022, 0, 0, 0.02); box("#8fd0ff", 0.082, 0.16, 0.006, 0, 0.015, 0.035, { glow: 0.9 }); break;
@@ -73,7 +90,7 @@ export function handProp(kind: string) {
     case "bread": add(new THREE.CapsuleGeometry(0.06, 0.16, 3, 7), "#d79a52", 0, 0.03, 0.08, { rz: 1.57 }); add(new THREE.CapsuleGeometry(0.055, 0.14, 3, 7), "#c78743", 0.02, 0.12, 0.08, { rz: 1.4 }); break;
     case "lamb": { const c = "#fff7e8"; add(new THREE.IcosahedronGeometry(0.14, 1), c, 0.16, -0.12, 0.12).scale.set(1.35, 1, 1); add(new THREE.IcosahedronGeometry(0.075, 1), "#3a3240", 0.34, -0.02, 0.16); for (const x of [0.08, 0.16, 0.24]) cyl("#3a3240", 0.018, 0.018, 0.12, x, -0.28, 0.14); break; }
   }
-  return g;
+  const b = LARGER[kind]; if (b) { const w = new THREE.Group(); g.scale.setScalar(b); g.position.y = -0.05 * b; w.add(g); return w; } return g;
 }
 
 const KIT: Partial<Record<Place, string>> = { hospital: "hospital", home: "home", bedroom: "home", school: "classroom", office: "office", park: "park", alley: "alley", cafe: "cafe", church: "church", nursery: "nursery" };
