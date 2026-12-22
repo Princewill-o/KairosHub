@@ -25,7 +25,7 @@ Vercel closes each connection at 300 s and spreads players over several machines
 No free typing: players use set phrases. Names are cleaned. Joining is by code, link or "Find a game now".
 
 ## Checking
-`node --test party.test.mjs` plays every game locally. The GitHub workflow "Live play check" puts six players on the real site for over five minutes and fails if anyone disagrees on a result.
+`node --test party.test.mjs` plays every game locally. The GitHub workflow "Live play check" puts six players on the real site for over five minutes and fails if anyone disagrees on a result. Start it by hand with `stay` = 420, and push something while it runs to check that a new version going live doesn't end games.
 
 ## Limits
 Free-plan hosting has a monthly allowance and live games use it while anyone is connected. Quiet world connections are dropped after five minutes.
