@@ -30,9 +30,9 @@ function closeSoon() {
 async function take(avatar: Avatar) {
   const person = await buildCharacter(avatar, 1.8), { renderer, scene, camera } = open();
   try {
-    person.object.rotation.y = 0.32; scene.add(person.object); person.update(0.03, true); person.object.updateMatrixWorld(true);
+    person.object.rotation.y = 0.26; scene.add(person.object); person.update(0.03, true); person.object.updateMatrixWorld(true);
     const head = person.object.getObjectByName("head")!, at = head.getWorldPosition(new THREE.Vector3()), k = head.getWorldScale(new THREE.Vector3()).y;
-    camera.position.set(0, at.y + 0.1 * k, 1.75 * k); camera.lookAt(0, at.y + 0.055 * k, 0); renderer.render(scene, camera);
+    camera.position.set(0, at.y + 0.42 * k, 3.3 * k); camera.lookAt(0, at.y + 0.36 * k, 0); renderer.render(scene, camera);
     const c = document.createElement("canvas"); c.width = c.height = SIZE; c.getContext("2d")!.drawImage(renderer.domElement, 0, 0); return c;
   } finally { person.dispose(); closeSoon(); }
 }

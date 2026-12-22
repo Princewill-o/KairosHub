@@ -10,12 +10,13 @@ export const ACTIONS = [
   { id: "run", name: "Run", key: "shift", group: "Move", pad: 7 }, { id: "jump", name: "Jump, or brake in a car", key: " ", group: "Move", pad: 0 },
   { id: "interact", name: "Use what's in front of you", key: "e", group: "Do", pad: 2 }, { id: "talk", name: "Talk, or raise your fists", key: "f", group: "Do", pad: 3 },
   { id: "push", name: "Push", key: "g", group: "Do", pad: 1 }, { id: "sit", name: "Sit or stand", key: "c", group: "Do", pad: 5 }, { id: "hands", name: "Pray or raise hands (seated)", key: "h", group: "Do", pad: 4 },
+  { id: "moves", name: "Moves: wave, dance, clap…", key: "x", group: "Do", pad: 10, open: true },
   { id: "view", name: "Change view", key: "v", group: "Open", pad: 11 }, { id: "phone", name: "Phone", key: "p", group: "Open", pad: 12, open: true },
   { id: "bible", name: "Bible", key: "b", group: "Open", pad: 13, open: true }, { id: "map", name: "Map", key: "m", group: "Open", pad: 8, open: true }, { id: "menu", name: "Menu", key: "escape", group: "Open", pad: 9, open: true },
 ];
 export const PAD_ACTIONS = ACTIONS.filter((a) => a.pad !== undefined);
 const byId = new Map(ACTIONS.map((a) => [a.id, a]));
-export const TOUCH_ITEMS = ["stick", "jump", "push", "sit", "view", "phone", "gas", "brake"];
+export const TOUCH_ITEMS = ["stick", "jump", "push", "sit", "view", "moves", "phone", "gas", "brake"];
 export const DEFAULTS = { hand: "right", stick: "floating", follow: true, look: 1, size: 1, fade: 0.92, haptics: true, turn: "auto", keys: {}, pad: {}, layout: { portrait: {}, landscape: {} } };
 
 const num = (v, lo, hi, d) => (Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d);

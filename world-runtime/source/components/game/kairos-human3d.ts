@@ -2,8 +2,8 @@
 /**
  * The Kairos human: every person in Kairos World.
  *
- * An original low-poly person with natural proportions, sculpted in code
- * (kairos-body.ts) as one skinned, vertex-coloured mesh. The walk / run / idle
+ * An original low-poly toy person with a big painted head, sculpted in code
+ * (kairos-body.ts), painted in code (kairos-paint.ts), and drawn as one skinned mesh. The walk / run / idle
  * clips come from public/world3d/kairos-human.glb, retimed onto the longer
  * limbs; everything else is posed here.
  */
@@ -14,6 +14,9 @@ import { type Avatar, look } from "@/game/core/cosmetics";
 import { outfitColours } from "@/game/core/outfits";
 import { normalizeAvatar } from "../../../../public/avatar.mjs";
 import { BODY_HEIGHT, BONES, JOINT, buildSkeleton, sculptExpressions, sculptPerson, type PersonSpec } from "./kairos-body";
+import { personTexture } from "./kairos-paint";
+import { personFx } from "./person-fx3d";
+import { EMITS, idle as idling, isMove, move as moving, spring, stride, type Motion } from "@/game/core/toy-motion";
 import { PACK, personSpec, sampleSkin } from "./person-spec";
 
 export interface Character3D {
@@ -71,7 +74,8 @@ export async function buildCharacter(input: Avatar, height = 1.15, _logo: string
   const [animations, made] = await Promise.all([load(), specFor(input)]);
   const ageBody = made.body, spec: PersonSpec = costume ? { ...made.spec, ...costume } : made.spec;
   const geometry = sculptPerson(spec, style === "felt" ? 0 : 1);
-  const base = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, metalness: 0, side: THREE.DoubleSide });
+  const painted = personTexture(spec, style === "felt" ? 256 : height > 1.5 ? 512 : 384);
+  const base = new THREE.MeshStandardMaterial({ map: painted.texture, flatShading: true, vertexColors: true, roughness: 0.88, metalness: 0, side: THREE.DoubleSide });
 
   const bones = buildSkeleton();
   const model = new THREE.Group(); model.name = "Kairos body"; model.add(bones[0]);
@@ -101,6 +105,9 @@ export async function buildCharacter(input: Avatar, height = 1.15, _logo: string
   const mixer = new THREE.AnimationMixer(model);
   const actions = new Map(animations.map((c) => [c.name, mixer.clipAction(c)]));
   for (const a of ["punch_basic", "hit_take", "death", "jump"]) { const act = actions.get(a); if (act) { act.setLoop(a === "death" ? THREE.LoopOnce : THREE.LoopRepeat, Infinity); act.clampWhenFinished = a === "death"; } }
+  const fx = personFx(holder, height * ageBody.height, style === "felt" ? 5 : 12);
+  // What the body did last frame: how fast it travels and turns decides the lean, the dust and the stride.
+  const seedOf = [...(spec.skin + spec.top + spec.hair)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 997, 3) / 97, was = new THREE.Vector3(), now3 = new THREE.Vector3(); let speed = 0, turnRate = 0, heading = NaN, since = 0, stepAt = 0, floatAt = 0;
   let mode = "idle", current: THREE.AnimationAction | null = null, time = 0, dead = false;
   let reaction = { kind: "", at: -10 };
   const fade = (name: string, d = 0.22) => {
@@ -110,7 +117,7 @@ export async function buildCharacter(input: Avatar, height = 1.15, _logo: string
     current?.fadeOut(d);
     current = next;
   };
-  fade("idle", 0);
+  fade("idle", 0); let hadFrame = false;
 
   // Procedural poses layered on the clips for things the rig has no clip for.
   const arm = { r: node("right_arm_upper"), l: node("left_arm_upper"), rl: node("right_arm_lower"), ll: node("left_arm_lower") };
@@ -124,7 +131,7 @@ export async function buildCharacter(input: Avatar, height = 1.15, _logo: string
   // Poses are written as if facing you (+Z): negative x swings a limb forward. The rig faces -Z, so x flips here.
   const turn = (o: THREE.Object3D | null, x: number, y = 0, z = 0) => { if (!o) return; q.setFromEuler(e.set(-x, y, z)); o.quaternion.multiply(q); };
 
-  const still = new THREE.Quaternion(); let hold = 0;
+  const still = new THREE.Quaternion(), aim = new THREE.Vector3(); let hold = 0, ease = 0, last: Motion = idling(0, 0);
   let nextBlink = 1 + Math.random() * 3, sink = 0;
   /** Sitting: thighs forward, shins down, feet flat. */
   const seatLegs = () => { turn(leg.r, -1.45); turn(leg.l, -1.45); turn(leg.rl, 1.48); turn(leg.ll, 1.48); };
@@ -136,14 +143,14 @@ export async function buildCharacter(input: Avatar, height = 1.15, _logo: string
     mixer,
     play(name) {
       if (name === mode) return;
-      if (mode === "jump" && name !== "jump") reaction = { kind: "land", at: time };
-      mode = name;
+      if (mode === "jump" && name !== "jump") { reaction = { kind: "land", at: time }; if (hadFrame) fx.land(); }
+      mode = name; since = 0; floatAt = 0.15; if (hadFrame && name === "spin") fx.burst("star", 5);
       fade(CLIP[name] ?? "idle");
     },
     react(kind) {
       if (time - reaction.at < 0.4 && reaction.kind === kind) return;
       reaction = { kind, at: time };
-      if (kind === "bump") { const hit = actions.get("hit_take"); if (hit) { hit.reset().setLoop(THREE.LoopOnce, 1).setEffectiveWeight(1).fadeIn(0.08).play(); setTimeout(() => hit.fadeOut(0.25), 450); } }
+      if (kind === "bump") { fx.burst("star", 4); const hit = actions.get("hit_take"); if (hit) { hit.reset().setLoop(THREE.LoopOnce, 1).setEffectiveWeight(1).fadeIn(0.08).play(); setTimeout(() => hit.fadeOut(0.25), 450); } }
     },
     update(dt, reduced = false) {
       if (dead) return;
@@ -152,30 +159,48 @@ export async function buildCharacter(input: Avatar, height = 1.15, _logo: string
       for (const [o, r] of rest) o.quaternion.copy(r);
       mixer.update(reduced ? 0 : dt);
       // Layer the poses the clips don't cover, easing the limbs off the idle clip first.
-      const own = /wave|cheer|celebrate|think|read|pray|worship|^sit|drive|cuffed/.test(mode);
+      const own = /wave|cheer|celebrate|dance|clap|spin|bow|love|think|read|pray|worship|^sit|drive|cuffed/.test(mode);
       hold = reduced ? (own ? 1 : 0) : hold + ((own ? 1 : 0) - hold) * (1 - Math.exp(-dt * 14));
       if (hold > 0.01) for (const o of [arm.r, arm.l, arm.rl, arm.ll, leg.r, leg.l, leg.rl, leg.ll]) o?.quaternion.slerp(still, hold);
-      if (/wave|cheer|celebrate/.test(mode)) { turn(arm.r, 0, 0, 2.35 + Math.sin(time * 7) * 0.18); turn(arm.rl, 0, 0, 0.35); if (mode !== "wave") turn(arm.l, 0, 0, -2.4); else turn(arm.l, 0, 0, -0.05); }
+      since += dt;
+      const moved: Motion | null = isMove(mode) ? moving(mode === "celebrate" ? "cheer" : mode, reduced ? 0.6 : since) : null;
+      if (moved) { /* applied below with everything else */ }
       else if (/emote-yes|talk|greet/.test(mode)) { turn(arm.r, -0.5 + Math.sin(time * 4) * 0.2); turn(arm.rl, -0.8); if (head) turn(head, Math.sin(time * 5) * 0.08); }
       else if (mode === "think") { turn(arm.r, -0.75, 0, -0.32); turn(arm.rl, -2.05); turn(arm.l, 0, 0, -0.05); if (head) turn(head, 0.08, 0, 0.08); }
       else if (mode === "read") { turn(arm.r, -0.6, 0, -0.1); turn(arm.l, -0.6, 0, 0.1); turn(arm.rl, -1.35, 0, -0.3); turn(arm.ll, -1.35, 0, 0.3); if (head) turn(head, 0.28); }
       else if (mode === "pray") { turn(leg.r, 0.02); turn(leg.l, 0.02); turn(leg.rl, 1.5); turn(leg.ll, 1.5); for (const f of feet) turn(f, 0.9); turn(arm.r, -0.5, 0, -0.16); turn(arm.l, -0.5, 0, 0.16); turn(arm.rl, -1.7, 0, -0.5); turn(arm.ll, -1.7, 0, 0.5); if (head) turn(head, 0.35); }
-      else if (mode === "worship" || mode === "sit-worship") { if (mode === "sit-worship") { seatLegs(); } const sway = reduced ? 0 : Math.sin(time * 1.6) * 0.08; turn(arm.r, -2.6, 0, 0.42 + sway); turn(arm.l, -2.6, 0, -0.42 + sway); if (head) turn(head, -0.2); }
+      else if (mode === "worship" || mode === "sit-worship") { if (mode === "sit-worship") { seatLegs(); } const sway = reduced ? 0 : Math.sin(time * 1.6) * 0.08; turn(arm.r, -0.35, 0, 2.5 + sway); turn(arm.l, -0.35, 0, -2.5 + sway); turn(arm.rl, 0, 0, 0.3); turn(arm.ll, 0, 0, -0.3); if (head) turn(head, -0.2); }
       else if (mode === "sit") { seatLegs(); turn(arm.r, -0.42, 0, 0.04); turn(arm.l, -0.42, 0, -0.04); turn(arm.rl, -0.75, 0, -0.3); turn(arm.ll, -0.75, 0, 0.3); }
       else if (mode === "drive") { seatLegs(); turn(arm.r, -0.75, 0, -0.02); turn(arm.l, -0.75, 0, 0.02); turn(arm.rl, -0.45); turn(arm.ll, -0.45); }
       else if (mode === "sleep") { turn(arm.r, 0, 0, -0.1); }
       else if (mode === "cuffed") { turn(arm.r, 0.5, 0, -0.42); turn(arm.l, 0.5, 0, 0.42); turn(arm.rl, 0, 0, -0.6); turn(arm.ll, 0, 0, 0.6); if (head) turn(head, 0.25); }
       else if (mode === "arrest") { turn(arm.r, -1.2); turn(arm.rl, -0.4); }
-      // The clips hold the arms wide for a boxy body; ours hang naturally.
-      else if (!/jump|die|dead|death/.test(mode)) { turn(arm.r, 0, 0, -0.21); turn(arm.l, 0, 0, 0.21); }
+      // Short arms swing out from the body, so there is always daylight under them.
+      else if (!/jump|die|dead|death/.test(mode)) { turn(arm.r, spec.prop ? -0.12 : 0, 0, spec.prop ? -0.16 : 0.3); turn(arm.l, 0, 0, -0.3); }
       const low = /^(sit|sit-worship|drive|pray)$/.test(mode) ? hipDrop : 0;
       sink = reduced || sink === 0 && time < 0.2 ? low : sink + (low - sink) * (1 - Math.exp(-dt * 12));
-      model.position.y = -sink;
+      // Travel, turn and lean, measured from where the body really went.
+      holder.getWorldPosition(now3); holder.getWorldDirection(aim); const face = Math.atan2(aim.x, aim.z);
+      if (dt > 0 && hadFrame) { const v = Math.hypot(now3.x - was.x, now3.z - was.z) / dt; if (v < 14) speed += (v - speed) * Math.min(1, dt * 9); let d = face - heading; d = Math.atan2(Math.sin(d), Math.cos(d)); turnRate += (d / dt - turnRate) * Math.min(1, dt * 7); }
+      was.copy(now3); heading = face; hadFrame = true;
+      const walks = /^(walk|run|sprint)$/.test(mode), runs = mode === "run" || mode === "sprint", phase = current ? (current.time / current.getClip().duration) * Math.PI * 2 : 0;
+      const live: Motion | null = reduced ? moved : moved ?? (walks ? stride(phase, runs, turnRate) : mode === "idle" ? idling(time, seedOf) : null);
+      const bounce = reduced ? 0 : reaction.kind === "land" ? spring(time - reaction.at) : reaction.kind === "bump" ? spring(time - reaction.at, 0.09) : mode === "jump" ? 0.07 : 0;
+      ease += (((live ? 1 : 0)) - ease) * (1 - Math.exp(-dt * 12)); if (live) last = live;
+      const e1 = reduced ? (live ? 1 : 0) : ease, u = 1 + (last.stretch - 1) * e1 + bounce, w = 1 / Math.sqrt(Math.max(0.6, u));
+      model.scale.set(k * w, k * u, k * w); model.rotation.set(-last.lean * e1, last.twist * (mode === "spin" || Math.abs(last.twist) < 1 ? e1 : 0), last.roll * e1);
+      if (live) { turn(head, ...live.head); turn(arm.r, ...live.armR); turn(arm.l, ...live.armL); turn(arm.rl, live.elbowR); turn(arm.ll, live.elbowL); turn(leg.r, live.legR); turn(leg.l, live.legL); }
+      model.position.y = -sink + last.y * e1 * BODY_HEIGHT * k;
+      if (!reduced) {
+        if (runs || walks && speed > 3.4) { const beat = Math.floor(phase / Math.PI); if (beat !== stepAt) { stepAt = beat; fx.dust(beat % 2 ? 1 : -1, -0.25); } }
+        const out = EMITS[mode]; if (out && (floatAt -= dt) <= 0) { floatAt = 1 / out.rate; fx.float(out.shape); }
+      }
+      fx.update(dt);
       if (chest && ageBody.stoop) turn(chest, ageBody.stoop);
       mouth.visible = !reduced && /talk|greet/.test(mode);
+      if (!reduced && mode === "dance") mouth.visible = true;
       if (mouth.visible) mouth.scale.y = 0.45 + 0.75 * Math.abs(Math.sin(time * 9) * Math.sin(time * 3.7 + 1));
       if (reaction.kind === "nod" && time - reaction.at < 0.6 && head) turn(head, Math.sin((time - reaction.at) * 14) * 0.25);
-      if (neck && !/sit|drive|sleep|pray|worship/.test(mode) && !reduced) turn(neck, 0, Math.sin(time * 0.35) * 0.12);
       lids.visible = mode === "sleep" || mode === "pray" || /worship|die|dead/.test(mode) || (!reduced && time > nextBlink);
       if (time > nextBlink + 0.12) nextBlink = time + 2.4 + Math.random() * 3.5;
     },
@@ -183,7 +208,7 @@ export async function buildCharacter(input: Avatar, height = 1.15, _logo: string
       dead = true;
       mixer.stopAllAction();
       holder.removeFromParent();
-      geometry.dispose(); face.lids.dispose(); face.mouth.dispose(); skeleton.dispose(); base.dispose();
+      geometry.dispose(); face.lids.dispose(); face.mouth.dispose(); skeleton.dispose(); base.dispose(); painted.release();
     },
   };
 }

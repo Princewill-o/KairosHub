@@ -9,7 +9,7 @@
  * lines up above the action buttons instead of floating over the game.
  */
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as Press, type ReactNode } from "react";
-import { ArrowUp, Book, BookOpen, Brain, Camera, Check, Droplets, Expand, Flag, HeartPulse, Map as MapIcon, Smile, Utensils, Zap, ChevronsUp, CircleHelp, Eye, Globe2, Hand, House, Menu, Settings2, Smartphone, Users, X } from "lucide-react";
+import { ArrowUp, Book, BookOpen, Brain, Camera, Check, Droplets, Expand, Flag, HeartPulse, Map as MapIcon, Hand as Clap, Heart, Music2, PartyPopper, RotateCw, Smile, Sparkles, Utensils, Zap, ChevronsUp, CircleHelp, Eye, Globe2, Hand, House, Menu, Settings2, Smartphone, Users, X } from "lucide-react";
 import type { Avatar } from "@/game/core/cosmetics";
 import { SEAT } from "@/game/core/camera-view";
 import { INPUT, act, buzz, openPanel, saveControls, setMode, stopInput, tapKey } from "@/game/core/input-state";
@@ -18,6 +18,7 @@ import { gameDateAt } from "@/game/core/game-clock";
 import { NEEDS, weatherAt } from "@/game/core/needs";
 import { boundKey } from "@/game/core/input-state";
 import { lowNeeds, nextGoal } from "@/game/core/hud-rules";
+import { MOVES, type MoveId } from "@/game/core/toy-motion";
 import { useNeeds } from "./use-needs";
 import { useQuestDone, type Quest } from "./life-hud";
 import { keyLabel, stickFrom } from "../../../../../public/controls.mjs";
@@ -98,6 +99,27 @@ function Clock() {
   const w = weatherAt(new Date(now));
   return <span className="kx-clock" title={w.kind}>{gameDateAt(now).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" })}<i>{w.temp}°</i></span>;
 }
+const MOVE_ICON: Record<MoveId, ReactNode> = { wave: <Hand />, dance: <Music2 />, clap: <Clap />, cheer: <PartyPopper />, spin: <RotateCw />, bow: <Smile />, love: <Heart />, worship: <Sparkles /> };
+/** A ring of moves round the middle of the screen. Pick with a tap, a number key, or the controller. */
+function MoveWheel({ onClose }: { onClose: () => void }) {
+  const box = useRef<HTMLDivElement>(null);
+  const pick = (m: (typeof MOVES)[number]) => { buzz("medium"); (globalThis as { __kairosEmote?: { anim: string; until: number } }).__kairosEmote = { anim: m.id, until: performance.now() + m.secs * 1000 }; onClose(); };
+  useEffect(() => {
+    box.current?.querySelector<HTMLElement>(".kx-move")?.focus({ preventScroll: true });
+    const k = (e: KeyboardEvent) => { const n = +e.key; if (n >= 1 && n <= MOVES.length) { e.preventDefault(); e.stopPropagation(); pick(MOVES[n - 1]); } else if (e.key === "Escape" || e.key.toLowerCase() === boundKey("moves")) { e.preventDefault(); e.stopPropagation(); onClose(); } };
+    addEventListener("keydown", k, true); return () => removeEventListener("keydown", k, true);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  return <div className="kx-shade kx-wheelback" onClick={onClose}><div ref={box} className="kx-wheel" role="dialog" aria-modal="true" aria-label="Moves" onClick={(e) => e.stopPropagation()}>
+    {MOVES.map((m, i) => <button key={m.id} type="button" className="kx-move" style={{ ["--a" as string]: `${i * 45 - 90}deg`, ["--i" as string]: i }} onClick={() => pick(m)}><span aria-hidden>{MOVE_ICON[m.id]}</span>{m.name}</button>)}
+    <button type="button" className="kx-round" aria-label="Close" onClick={onClose}><X aria-hidden /></button>
+  </div></div>;
+}
+/** Your money, with what you just earned or spent floating off it. */
+function Money({ text }: { text: string }) {
+  const value = Number(text.replace(/[^0-9.-]/g, "")), was = useRef(value), [pop, setPop] = useState<{ n: number; id: number } | null>(null);
+  useEffect(() => { const d = value - was.current; was.current = value; if (!d || !Number.isFinite(d)) return; setPop({ n: d, id: Date.now() }); const t = setTimeout(() => setPop(null), 1700); return () => clearTimeout(t); }, [value]);
+  return <small data-touch="wallet" className={pop ? "is-pop" : ""}>{text}{pop && <em key={pop.id} aria-hidden className={pop.n > 0 ? "" : "is-less"}>{pop.n > 0 ? "+" : "−"}{Math.abs(pop.n).toLocaleString()}</em>}</small>;
+}
 /** Where you just arrived: a title that leaves on its own. */
 function PlaceTitle({ place }: { place: string }) {
   const [on, setOn] = useState(true);
@@ -107,10 +129,11 @@ function PlaceTitle({ place }: { place: string }) {
 
 export function TouchHud({ avatar, name, money, xp = 0, car = false, bike = false, seats, onMenu, onGrace, story = false, place = "", quests = [], onLocate }: { avatar: Avatar; name: string; money?: string; xp?: number; car?: boolean; bike?: boolean; seats: boolean; onMenu: () => void; onGrace: (route?: string) => void; story?: boolean; place?: string; quests?: Quest[]; onLocate?: (q: Quest) => boolean }) {
   const touch = useTouchLayout(), mode = useInputMode(), s = useControls(), turn = useTurn();
-  const [sheet, setSheet] = useState<null | "you" | "menu">(null), [busy, setBusy] = useState(false), [seated, setSeated] = useState(!!SEAT.seat), [editing, setEditing] = useState(false);
+  const [sheet, setSheet] = useState<null | "you" | "menu">(null), [busy, setBusy] = useState(false), [seated, setSeated] = useState(!!SEAT.seat), [editing, setEditing] = useState(false), [wheel, setWheel] = useState(false);
   const box = useRef<HTMLElement>(null);
   useEffect(() => { const t = setInterval(() => { const p = openPanel(); setBusy(!!p && !p.closest(".kx")); }, 200); return () => clearInterval(t); }, []);
-  useEffect(() => { if (busy) { stopInput(); setSheet(null); } }, [busy]);
+  useEffect(() => { if (busy) { stopInput(); setSheet(null); setWheel(false); } }, [busy]);
+  useEffect(() => { const f = (e: Event) => { if ((e as CustomEvent<string>).detail === "moves" && !car && !bike && !story) setWheel((v) => !v); }; addEventListener("kairos-act", f); return () => removeEventListener("kairos-act", f); }, [car, bike, story]);
   useEffect(() => { const f = (e: Event) => { const d = (e as CustomEvent<string>).detail; if (d === "sit" || d === "stand") setSeated(d === "sit"); }; addEventListener("kairos-seat", f); return () => removeEventListener("kairos-seat", f); }, []);
   useEffect(() => { const f = () => { setSheet(null); setEditing(true); }; addEventListener("kairos-edit-touch", f); return () => removeEventListener("kairos-edit-touch", f); }, []);
   useEffect(() => { if (sheet) box.current?.querySelector<HTMLElement>("button")?.focus({ preventScroll: true }); if (!sheet) return; const k = (e: KeyboardEvent) => { if (e.key === "Escape") { e.stopPropagation(); e.preventDefault(); setSheet(null); } }; addEventListener("keydown", k, true); return () => removeEventListener("keydown", k, true); }, [sheet]);
@@ -124,7 +147,7 @@ export function TouchHud({ avatar, name, money, xp = 0, car = false, bike = fals
       <div className="kx-tl">
         <button type="button" className="kx-you" data-touch="life" aria-label={`${name}, level ${lp.level}${money ? `, ${money}` : ""}. Open your status`} onClick={() => { buzz(); setSheet("you"); }}>
           <span className="kx-face"><SkinBust avatar={avatar} size={42} /></span>
-          <span className="kx-who"><b>{name}</b>{money ? <small data-touch="wallet">{money}</small> : <small>Bible story</small>}<i aria-hidden><u style={{ width: `${Math.round(lp.fraction * 100)}%` }} /></i></span>
+          <span className="kx-who"><b>{name}</b>{money ? <Money text={money} /> : <small>Bible story</small>}<i aria-hidden><u style={{ width: `${Math.round(lp.fraction * 100)}%` }} /></i></span>
         </button>
         <SlotHost name="life" className="kx-life" />
         {!story && <div className="kx-now"><LowNeeds onOpen={() => setSheet("you")} />{!car && <Goal quests={quests} onLocate={onLocate} onOpen={() => setSheet("you")} />}</div>}
@@ -145,6 +168,7 @@ export function TouchHud({ avatar, name, money, xp = 0, car = false, bike = fals
             <Key id="jump" label="Jump" className="kx-jump" onDown={() => tapKey(" ")} {...edit}><ArrowUp aria-hidden /><b>Jump</b></Key>
             {!bike && !story && <Key id="push" label={seated ? "Change your hands: rest, pray, raise" : "Push"} onDown={() => tapKey(seated ? "h" : "g")} {...edit}><Hand aria-hidden /><b>{seated ? "Hands" : "Push"}</b></Key>}
             {(seats || seated || editing) && <Key id="sit" label={seated ? "Stand up" : "Sit down"} onDown={() => tapKey("c")} {...edit}><SeatIcon up={seated} /><b>{seated ? "Stand" : "Sit"}</b></Key>}
+            {!story && !bike && <Key id="moves" label="Moves: wave, dance, clap" className="kx-moves" onDown={() => {}} onUp={() => setTimeout(() => act("moves"), 60)} {...edit}><PartyPopper aria-hidden /><b>Moves</b></Key>}
             <Key id="view" label="Change view" onDown={() => tapKey("v")} {...edit}><Eye aria-hidden /><b>View</b></Key>
           </>}
           {!story && <Key id="phone" label="Open your phone" className="kx-phone" onDown={() => {}} onUp={() => { /* On release, a beat later: the same tap must not land on whatever opens. */ setTimeout(() => act("phone"), 60); }} {...edit}><Smartphone aria-hidden /><b>Phone</b></Key>}
@@ -152,6 +176,7 @@ export function TouchHud({ avatar, name, money, xp = 0, car = false, bike = fals
       </div>
     </>}
     {!touch && !hidden && !sheet && !story && <nav className="kx-dock" aria-label="Quick actions">
+      {!car && !bike && <Dock id="moves" label="Moves" icon={<PartyPopper aria-hidden />} on={() => act("moves")} />}
       <Dock id="phone" label="Phone" icon={<Smartphone aria-hidden />} on={() => act("phone")} />
       <Dock id="bible" label="Bible" icon={<BookOpen aria-hidden />} on={() => act("bible")} />
       <Dock id="map" label="Map" icon={<MapIcon aria-hidden />} on={() => act("map")} />
@@ -178,6 +203,7 @@ export function TouchHud({ avatar, name, money, xp = 0, car = false, bike = fals
         </div>
       </section>
     </div>}
+    {wheel && !hidden && !sheet && !editing && <MoveWheel onClose={() => setWheel(false)} />}
     {editing && <div className="kx-edit" role="dialog" aria-label="Arrange your buttons">
       <p><b>Drag any button to where your thumb wants it.</b> This saves for {turn}. Turn your phone to arrange the other way.</p>
       <label>Size <input type="range" min="0.75" max="1.4" step="0.05" value={s.size} onChange={(e) => saveControls({ ...s, size: +e.target.value })} /></label>

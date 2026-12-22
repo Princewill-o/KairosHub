@@ -31,3 +31,20 @@ Studied for ideas only; no art, code or characters were copied from these games.
 ## Licences
 - Props and their `.bbmodel` files are original Kairos work, modelled in [Blockbench](https://github.com/JannisX11/blockbench) (GPL-3.0 tool; its licence does not cover what you make with it). Blockbench itself is not shipped.
 - Polyworld and Claude Code Game Studios are MIT. Ideas and method were used, not files, so no notice has to ship; they are credited here all the same.
+
+## People
+
+Original chunky low-poly toys, sculpted in `kairos-body.ts` and painted in `kairos-paint.ts`.
+
+- Large tapered head in one of five shapes (square, round, pear, tall, wide), pill eyes, wedge nose, short body, arms held slightly out.
+- Clothes are painted on; anything that changes the outline (hats, hair, beards, belts, cloaks, bags) is modelled.
+- Up to about 9,500 triangles. Never blocky pixels, and never a likeness of a known character.
+
+## Movement
+
+`toy-motion.ts` holds the numbers (tested); `person-fx3d.ts` draws the effects.
+
+- Walks bounce and lean, the head follows a beat late, landings squash. People standing still have small habits.
+- Effects pop past full size and then shrink away. Nothing is created while the game runs.
+- With reduced motion on, bounce, habits and effects are off and a move becomes a held pose.
+- Moves: X on a keyboard, press the left stick on a controller, or the Moves button on touch.

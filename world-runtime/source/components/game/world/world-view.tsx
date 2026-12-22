@@ -490,6 +490,7 @@ export function WorldView({
       }
       if (SEAT.seat && !driving) { dx = 0; dy = 0; }
       const running = (k.has("shift") || INPUT.run) && !driving && !bikeRef.current ? 1.65 : 1;
+      (p as { running?: boolean }).running = running > 1;
       let next = driven ?? (SEAT.seat ? { x: p.x, y: p.y } : step(map, p, dx, dy, dt, speedRef.current * running));
       if (map.kind === "station") {
         const elapsed = now - TRAIN_CALL.at;

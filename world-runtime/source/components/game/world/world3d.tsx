@@ -34,6 +34,7 @@ import { type Character3D, buildCharacter, npcLook, officerLook } from "../char3
 import { ARREST_SCENE } from "@/game/core/pursuit";
 import { homeFurniture } from "./home-furniture";
 import { PROP_GLOW, PROP_SOLID, prop, propsReady } from "./props3d";
+import { FX_MATERIALS } from "../person-fx3d";
 import { LIGHT, SUN_OFFSET, toonFragment, type Phase } from "@/game/core/world-light";
 import { makeNameplate, updateNameplateSpeech } from "./nameplate";
 import { PASSENGERS, RIDE, TRAIN_CALL } from "./train-state";
@@ -140,7 +141,7 @@ function inkOutline(root: THREE.Object3D) {
   });
   for (const m of targets) { const hull = new THREE.Mesh(m.geometry, INK_HULL); hull.userData.ink = true; hull.renderOrder = -1; m.add(hull); }
 }
-bend(CURVED_DEPTH); bend(PROP_SOLID); bend(PROP_GLOW);
+bend(CURVED_DEPTH); bend(PROP_SOLID); bend(PROP_GLOW); FX_MATERIALS.forEach(bend);
 const bendAll = (o: THREE.Object3D) =>
   o.traverse((c) => {
     const mesh = c as THREE.Mesh;
@@ -178,6 +179,13 @@ function speechMark() {
   sprite.position.set(0, 1.85, 0);
   sprite.visible = false;
   return sprite;
+}
+
+/** Keeps a chat bubble the same readable size near the camera instead of filling the screen. */
+const speechAt = new THREE.Vector3();
+function sizeSpeech(sprite: THREE.Sprite, camera: THREE.Camera) {
+  const near = sprite.getWorldPosition(speechAt).distanceTo(camera.position), k = Math.min(1, near / 8);
+  sprite.scale.set(0.88 * k, 0.6 * k, 1); sprite.material.opacity = Math.max(0, Math.min(1, (near - 1.6) / 0.8));
 }
 
 // ── Shared materials (soft, matte, Animal Crossing-ish) ──
@@ -2246,7 +2254,12 @@ export function World3D({
     const signals = london ? streetSignals(world) : [];
     if (!indoors && !map.story) {
       // A landscaped apron keeps the following camera above scenery at the edge.
-      box(world, "#63765b", -160, -0.7, -160, map.cols + 160, -0.35, map.rows + 160);
+      const apron = (x0: number, z0: number, x1: number, z1: number) => box(world, "#63765b", x0, -0.7, z0, x1, -0.35, z1);
+      if (map.island) {
+        // Left open over the station stairwell, so the steps really go down.
+        const S = STREET_STAIRS, z0 = S.y - 0.6, z1 = S.y + S.h + 0.2;
+        apron(-160, -160, map.cols + 160, z0); apron(-160, z1, map.cols + 160, map.rows + 160); apron(-160, z0, S.x - 0.1, z1); apron(S.x + S.w + 0.1, z0, map.cols + 160, z1);
+      } else apron(-160, -160, map.cols + 160, map.rows + 160);
       // Around the map the land carries on at ground level, so nothing looks like it's floating on a ledge.
       const C = map.cols, R = map.rows, land = map.island ? "#8fae6e" : "#7f9a66";
       box(world, land, -160, -0.3, -160, C + 160, -0.02, 0);
@@ -2369,7 +2382,7 @@ export function World3D({
             if (kind) jobs.push(place(g, `/world3d/forest/${kind}.glb`, x + .5 - size / 2, y + .5 - size / 2, size, size));
           }
           else if (ch === "L") jobs.push(place(g, "/world3d/roads/light-square.glb", x, y, 1, 1, 0.12));
-          else if (ch === "-") {
+          else if (ch === "-" && !stationHoles.has(`${x},${y}`)) {
             const path = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat("#cdbb94"));
             path.rotation.x = -Math.PI / 2; path.position.set(x + 0.5, 0.025, y + 0.5); path.receiveShadow = true; world.add(path);
           } else if (ch === "B") {
@@ -3919,7 +3932,7 @@ export function World3D({
         playerRing.visible = false;
         rings.forEach(ring => { ring.visible = false; });
       }
-      playerRing.position.set(mx, 0.18, mz);
+      playerRing.position.set(mx, 0.18 + stairLift(map, mx, mz), mz);
       playerRing.scale.setScalar(want ? 2.6 : 1);
       camera.updateMatrixWorld();
       const screen = projectedPoint.set(mx, want ? 2.3 : 1.5, mz).project(camera);
@@ -4107,7 +4120,7 @@ export function World3D({
           n.speech.visible = true;
           const frame = Math.floor(now / 300) % 3;
           n.speech.material.map = speechTextures?.[frame] ?? null;
-          n.speech.position.y = 1.85 + Math.sin(secs * 5 + i) * 0.035;
+          n.speech.position.y = 1.85 + Math.sin(secs * 5 + i) * 0.035; sizeSpeech(n.speech, camera);
           setWalking(n.body, false);
           if (!n.greeting) { n.greeting = true; n.body.char?.play("emote-yes"); }
           return;
@@ -4126,7 +4139,7 @@ export function World3D({
           n.speech.visible = true;
           const frame = Math.floor(now / 300) % 3;
           n.speech.material.map = speechTextures?.[frame] ?? null;
-          n.speech.position.y = 1.85 + Math.sin(secs * 5 + i) * 0.035;
+          n.speech.position.y = 1.85 + Math.sin(secs * 5 + i) * 0.035; sizeSpeech(n.speech, camera);
           setWalking(n.body, false);
           const gesture = Math.floor(now / 1150 + i) % 3 === 0;
           if (gesture !== n.talkingAnimation) {
@@ -4429,7 +4442,7 @@ export function World3D({
         me.root.position.set(SEAT.seat.x, 0.18, SEAT.seat.z);
         me.root.rotation.set(0, SEAT.seat.yaw, 0);
       }
-      else if (me.char && !getHomeAction?.()) me.char.play((p.jumpHeight ?? 0) > 0 ? "jump" : p.walking ? "walk" : "idle");
+      else if (me.char && !getHomeAction?.()) me.char.play((p.jumpHeight ?? 0) > 0 ? "jump" : p.walking ? (p as { running?: boolean }).running ? "run" : "walk" : "idle");
       const homeAction = getHomeAction?.();
       playerRing.visible = !overview && !homeAction;
       for (const screen of homeScreens) {

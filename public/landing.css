@@ -6,3 +6,5 @@
 @media(min-width:651px){.lp-preview-grid{row-gap:28px}}
 .lp-kids img { width: 100%; height: auto; border-radius: 24px; display: block; }
 @media (max-width: 800px) { .lp-nav nav { gap: 14px; } .lp-nav nav a { white-space: nowrap; min-height: 44px; display: inline-flex; align-items: center; } .lp-nav nav [href="#character"] { display: none; } .lp-nav .lp-brand { font-size: 0; gap: 0; } .lp-nav { gap: 12px; } }
+
+.lp-cast{position:relative;aspect-ratio:1/.92;border-radius:46% 46% 34px 34px/56% 56% 34px 34px;overflow:hidden;background:radial-gradient(circle at 74% 24%,#ffd978 0 8%,#ffd97800 8.5%),radial-gradient(120% 60% at 22% 104%,#7a4fc4 0 58%,#7a4fc400 58.5%),radial-gradient(120% 62% at 86% 106%,#8ccc63 0 58%,#8ccc6300 58.5%),linear-gradient(#a9def2,#e3f4e6 70%)}.lp-cast img{position:absolute;left:50%;bottom:-1%;width:122%;height:auto;transform:translateX(-50%)}
