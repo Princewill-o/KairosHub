@@ -23,3 +23,9 @@ test('both stores get the same app id, and no signing secret is in the project',
   assert.ok(gradle.includes(`applicationId "${appId}"`)); assert.ok(xcode.includes(`PRODUCT_BUNDLE_IDENTIFIER = ${appId};`)); assert.doesNotMatch(gradle, /storePassword\s+["']/); await fs.access('public/privacy.html');
 });
 test('fonts ship with the site instead of being fetched from another company', async () => { for (const f of ['styles.css', 'audience.css', 'theme.css']) { const css = await fs.readFile('public/' + f, 'utf8'); assert.doesNotMatch(css, /googleapis/); for (const [, u] of css.matchAll(/url\("(\/fonts\/[^"]+)"\)/g)) await fs.access('public' + u); } });
+
+test('the iOS shell only overrides what Capacitor leaves open',async()=>{
+ const {readFileSync}=await import('node:fs');
+ assert.doesNotMatch(readFileSync('ios/App/App/CapacitorView.swift','utf8'),/override var prefersHomeIndicatorAutoHidden/);
+ assert.match(readFileSync('native/native.js','utf8'),/SystemBars\.hide\(\{ bar: 'NavigationBar' \}\)/);
+});

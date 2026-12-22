@@ -2,10 +2,9 @@ import SwiftUI
 import UIKit
 import Capacitor
 
-/// Full-screen game: the home bar fades away, and swipes from the screen edges
+/// Full-screen game (native.js asks SystemBars to fade the home bar): swipes from the screen edges
 /// need a second go, so a thumb on the stick never leaves the app by accident.
 final class GameViewController: CAPBridgeViewController {
-    override var prefersHomeIndicatorAutoHidden: Bool { true }
     override var preferredScreenEdgesDeferringSystemGestures: UIRectEdge { [.bottom, .left, .right] }
     override func viewDidLoad() {
         super.viewDidLoad()

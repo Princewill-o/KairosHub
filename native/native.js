@@ -36,6 +36,8 @@
   });
   // Pause sound and motion while the app is in the background.
   P.App && P.App.addListener("appStateChange", ({ isActive }) => { document.querySelectorAll("audio,video").forEach((m) => { if (!isActive) m.pause(); }); if (!isActive && window.speechSynthesis) speechSynthesis.cancel(); });
+  // iOS: let the home bar fade while you play. Android does its own full screen in MainActivity.
+  try { if (window.Capacitor.getPlatform() === 'ios' && P.SystemBars) P.SystemBars.hide({ bar: 'NavigationBar' }); } catch { /* cosmetic only */ }
   const ready = () => setTimeout(() => P.SplashScreen && P.SplashScreen.hide({ fadeOutDuration: 300 }), 250);
   document.readyState === "complete" ? ready() : addEventListener("load", ready);
   setTimeout(ready, 6000);
