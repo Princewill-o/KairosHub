@@ -9,7 +9,7 @@
  * lines up above the action buttons instead of floating over the game.
  */
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as Press, type ReactNode } from "react";
-import { ArrowUp, Book, BookOpen, Brain, Camera, Check, Droplets, Expand, Flag, HeartPulse, Map as MapIcon, Hand as Clap, Heart, Music2, PartyPopper, RotateCw, Smile, Sparkles, Utensils, Zap, ChevronsUp, CircleHelp, Eye, Globe2, Hand, House, Menu, Settings2, Smartphone, Users, X } from "lucide-react";
+import { ArrowUp, Book, BookOpen, Brain, Camera, Check, Droplets, Expand, Flag, HeartPulse, Map as MapIcon, Hand as Clap, Laugh, Pointer, Shield, HelpCircle, Waves, Footprints, Star, Flame, Heart, Music2, PartyPopper, RotateCw, Smile, Sparkles, Utensils, Zap, ChevronsUp, CircleHelp, Eye, Globe2, Hand, House, Menu, Settings2, Smartphone, Users, X } from "lucide-react";
 import type { Avatar } from "@/game/core/cosmetics";
 import { SEAT } from "@/game/core/camera-view";
 import { INPUT, act, buzz, openPanel, saveControls, setMode, stopInput, tapKey } from "@/game/core/input-state";
@@ -99,19 +99,19 @@ function Clock() {
   const w = weatherAt(new Date(now));
   return <span className="kx-clock" title={w.kind}>{gameDateAt(now).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" })}<i>{w.temp}°</i></span>;
 }
-const MOVE_ICON: Record<MoveId, ReactNode> = { wave: <Hand />, dance: <Music2 />, clap: <Clap />, cheer: <PartyPopper />, spin: <RotateCw />, bow: <Smile />, love: <Heart />, worship: <Sparkles /> };
+const MOVE_ICON: Record<MoveId, ReactNode> = { wave: <Hand />, dance: <Music2 />, clap: <Clap />, cheer: <PartyPopper />, spin: <RotateCw />, bow: <Smile />, love: <Heart />, worship: <Sparkles />, laugh: <Laugh />, point: <Pointer />, salute: <Shield />, shrug: <HelpCircle />, sway: <Waves />, shuffle: <Footprints />, leap: <Star />, pray: <Flame /> };
 /** A ring of moves round the middle of the screen. Pick with a tap, a number key, or the controller. */
 function MoveWheel({ onClose }: { onClose: () => void }) {
-  const box = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLDivElement>(null), [ring, setRing] = useState(0), shown = MOVES.slice(ring * 8, ring * 8 + 8), ringNow = useRef(0); ringNow.current = ring;
   const pick = (m: (typeof MOVES)[number]) => { buzz("medium"); (globalThis as { __kairosEmote?: { anim: string; until: number } }).__kairosEmote = { anim: m.id, until: performance.now() + m.secs * 1000 }; onClose(); };
   useEffect(() => {
     box.current?.querySelector<HTMLElement>(".kx-move")?.focus({ preventScroll: true });
-    const k = (e: KeyboardEvent) => { const n = +e.key; if (n >= 1 && n <= MOVES.length) { e.preventDefault(); e.stopPropagation(); pick(MOVES[n - 1]); } else if (e.key === "Escape" || e.key.toLowerCase() === boundKey("moves")) { e.preventDefault(); e.stopPropagation(); onClose(); } };
+    const k = (e: KeyboardEvent) => { const n = +e.key; if (n >= 1 && n <= 8) { e.preventDefault(); e.stopPropagation(); pick(MOVES[ringNow.current * 8 + n - 1]); } else if (e.key === "Tab" && !e.shiftKey) { e.preventDefault(); setRing((v) => 1 - v); } else if (e.key === "Escape" || e.key.toLowerCase() === boundKey("moves")) { e.preventDefault(); e.stopPropagation(); onClose(); } };
     addEventListener("keydown", k, true); return () => removeEventListener("keydown", k, true);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return <div className="kx-shade kx-wheelback" onClick={onClose}><div ref={box} className="kx-wheel" role="dialog" aria-modal="true" aria-label="Moves" onClick={(e) => e.stopPropagation()}>
-    {MOVES.map((m, i) => <button key={m.id} type="button" className="kx-move" style={{ ["--a" as string]: `${i * 45 - 90}deg`, ["--i" as string]: i }} onClick={() => pick(m)}><span aria-hidden>{MOVE_ICON[m.id]}</span>{m.name}</button>)}
-    <button type="button" className="kx-round" aria-label="Close" onClick={onClose}><X aria-hidden /></button>
+    {shown.map((m, i) => <button key={m.id} type="button" className="kx-move" style={{ ["--a" as string]: `${i * 45 - 90}deg`, ["--i" as string]: i }} onClick={() => pick(m)}><span aria-hidden>{MOVE_ICON[m.id]}</span>{m.name}</button>)}
+    <div className="kx-wheelmid"><button type="button" onClick={() => setRing(1 - ring)}>{ring ? "Moves 1" : "More"}</button><button type="button" className="kx-round" aria-label="Close" onClick={onClose}><X aria-hidden /></button></div>
   </div></div>;
 }
 /** Your money, with what you just earned or spent floating off it. */

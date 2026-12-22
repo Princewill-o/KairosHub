@@ -70,11 +70,46 @@ export const PACK: Record<string, Pack> = {
   detective: { skin: "#87583b", hair: "crop", hairColor: "#d8d5cc", beard: "short", outfit: "coat", top: "#97754b", under: "#f1eee5", accent: "#5a4632", legs: "#383841", shoe: "#3a2a20", hat: "fedora", hatColor: "#5a4733" },
   prisoner: { skin: "#6e4630", hair: "crop", hairColor: K, outfit: "jumpsuit", top: "#e4871e", legs: "#e4871e", shoe: "#d6d3ca" },
   pyjamas: { skin: "#5a3c2f", hair: "puffs", hairColor: K, outfit: "stripes", top: "#a1b7ff", under: "#ffffff", legs: "#a1b7ff", shoe: "#fcfcfc" },
+  // ── December 2026: church life, city jobs, culture and the Christmas story ──
+  "kp2-host": { skin: "#6e4631", hair: "locs", hairColor: K, frame: "fem", outfit: "tshirt", top: "#1d1d22", accent: "#ffd45c", cross: true, legs: JEAN, shoe: "#ece7dc" },
+  "camera-operator": { skin: "#8a5b3d", hair: "flattop", hairColor: K, outfit: "polo", top: "#26262b", legs: "#1d1d20", hat: "headset", hatColor: "#ff9b3d" },
+  drummer: { skin: "#5a3c2f", hair: "cornrows", hairColor: K, outfit: "check", top: "#367c73", accent: "#f0d9a0", legs: BLACK, shoe: "#ece7dc" },
+  "gospel-singer": { skin: "#482e25", hair: "bun", hairColor: K, frame: "fem", outfit: "gown", top: "#5b2f96", accent: "#ffd45c", under: "#f4f1ea", legs: "#4a2680", shoe: "#2b1a40" },
+  "kids-teacher": { skin: "#c08b62", hair: "ponytail", hairColor: "#4e3025", frame: "fem", outfit: "overalls", top: "#ffd45c", under: "#ffd45c", legs: "#3f8fb0", shoe: "#ece7dc" },
+  "church-elder": { skin: "#6e4630", hair: "crop", hairColor: "#d8d5cb", beard: "full", outfit: "coat", top: "#3b3f55", under: "#f4f1ea", accent: "#8a3440", legs: "#2a2d3c", glasses: true },
+  "church-mother": { skin: "#4a3128", hair: "crop", hairColor: "#d8d5cb", frame: "fem", build: "broad", outfit: "dress", top: "#2f7fa0", accent: "#ffd45c", legs: "#2f7fa0", shoe: "#f0ead8", hat: "turban", hatColor: "#2f7fa0" },
+  "tube-driver": { skin: "#d4a375", hair: "crop", hairColor: "#4b2e23", outfit: "uniform", top: "#2b3f73", accent: "#d63b3b", legs: "#1c2340", hat: "cap", hatColor: "#22305c" },
+  "market-trader": { skin: "#e6be98", hair: "swoop", hairColor: "#8c512e", beard: "short", outfit: "apron", top: "#2f7a4f", under: "#e7e0d0", legs: "#3b3b44", hat: "beanie", hatColor: "#c4553d" },
+  electrician: { skin: "#87583a", hair: "locs", hairColor: K, outfit: "hivis", top: "#ff8a2a", legs: "#2c3550", hat: "hardhat", hatColor: "#ffffff", shoe: "#7d5734" },
+  gardener: { skin: "#f1c6a4", hair: "ponytail", hairColor: "#b8964e", frame: "fem", outfit: "overalls", top: "#7fb069", under: "#f4ead2", legs: "#4a6b4f", shoe: "#5a3a22", hat: "straw", hatColor: "#e6c98a" },
+  librarian: { skin: "#a3714b", hair: "bun", hairColor: "#3a231b", frame: "fem", outfit: "check", top: "#8a5a3c", accent: "#e8d7b0", legs: "#3a3444", shoe: "#5a3a2a", glasses: true },
+  photographer: { skin: "#c18d65", hair: "curly", hairColor: "#4e3025", outfit: "jacket", top: "#a8794a", under: "#22232a", legs: "#38495e", backpack: true },
+  skater: { skin: "#e8bf9a", hair: "long", hairColor: "#b8964e", outfit: "stripes", top: "#e2556b", under: "#ffffff", legs: "#3b3b44", shoe: "#f4f1ea", hat: "helmet", hatColor: "#3f8fd0" },
+  dancer: { skin: "#7a4e34", hair: "puffs", hairColor: K, frame: "fem", build: "slim", outfit: "vest", top: "#58c7bd", accent: "#ffffff", legs: "#2a2440", shoe: "#ff8fa8" },
+  boxer: { skin: "#4c322a", hair: "flattop", hairColor: K, build: "broad", outfit: "vest", top: "#c0392b", accent: "#ffd45c", legs: "#ffd45c", shorts: true, hat: "band", hatColor: "#c0392b" },
+  "ankara-dress": { skin: "#5a3c2f", hair: "bun", hairColor: K, frame: "fem", outfit: "dress", top: "#e2722e", accent: "#2f6fb0", legs: "#e2722e", shoe: "#5a3a22" },
+  agbada: { skin: "#482e25", hair: "crop", hairColor: K, outfit: "robe", top: "#f4efe2", trim: "#d2a03c", mantle: "#e9dfc6", sash: "#d2a03c", legs: "#f4efe2", shoe: "#5a3a22", hat: "scrubcap", hatColor: "#d2a03c" },
+  "turban-smart": { skin: "#b98660", hair: "bald", hairColor: K, beard: "full", outfit: "suit", top: "#3a4a66", accent: "#e2822e", legs: "#2c3a52", hat: "turban", hatColor: "#e2822e" },
+  "hijab-student": { skin: "#d9a778", hair: "long", hairColor: K, frame: "fem", outfit: "varsity", top: "#2ea289", under: "#f2efe6", legs: "#33405a", shoe: "#ece7dc", hat: "hijab", hatColor: "#f0e6d2", backpack: true },
+  "tartan-skirt": { skin: "#f2c7a6", hair: "braids", hairColor: "#bf5a30", frame: "fem", outfit: "skirt", top: "#2f5f4a", legs: "#a4312b", shoe: "#22222a" },
+  "tech-founder": { skin: "#a6734d", hair: "locs", hairColor: K, outfit: "hoodie", top: "#5d6b7a", legs: "#262a36", shoe: "#ffffff", glasses: true },
+  "carol-singer": { skin: "#edc3a1", hair: "bob", hairColor: "#5d3521", frame: "fem", outfit: "coat", top: "#a02c38", under: "#f4efe2", accent: "#2f6a4a", legs: "#33303a", shoe: "#4a3226", hat: "beanie", hatColor: "#f4efe2", scarf: true },
+  "winter-walker": { skin: "#8a5a3c", hair: "afro", hairColor: K, outfit: "puffer", top: "#2f7fd0", legs: "#2a2d3c", shoe: "#b0763c", scarf: true },
+  mary: { skin: "#b98660", hair: "long", hairColor: "#3a231b", frame: "fem", outfit: "robe", top: "#e9e2d2", mantle: "#3f6fb5", trim: "#c9d8ee", sash: "#3f6fb5", legs: "#e9e2d2", shoe: "#7a5232", hat: "veil", hatColor: "#3f6fb5", sandals: true },
+  joseph: { skin: "#a4724c", hair: "curly", hairColor: "#3a231b", beard: "short", outfit: "robe", top: "#8f6a45", mantle: "#5f7a55", sash: "#5a3f28", legs: "#8f6a45", shoe: "#6a4a30", sandals: true, prop: "staff" },
+  angel: { skin: "#8a5a3c", hair: "curly", hairColor: "#4e3025", frame: "fem", outfit: "gown", top: "#fdf9ee", under: "#fff3c9", accent: "#f0c04a", legs: "#fdf9ee", shoe: "#f0c04a", hat: "halo" },
+  "wise-man-gold": { skin: "#6e4630", hair: "curly", hairColor: K, beard: "full", outfit: "robe", top: "#e0ab3c", mantle: "#7a2340", trim: "#ffe08a", sash: "#7a2340", legs: "#e0ab3c", shoe: "#5a3a22", hat: "crown", prop: "jar" },
+  "wise-man-myrrh": { skin: "#c08d65", hair: "long", hairColor: "#d8d5cb", beard: "full", outfit: "robe", top: "#2f6f78", mantle: "#c9a24a", trim: "#ffe08a", sash: "#c9a24a", legs: "#2f6f78", shoe: "#5a3a22", hat: "turban", hatColor: "#f0e6d2", prop: "jar" },
+  "shepherd-girl": { skin: "#d6a476", hair: "braids", hairColor: "#4e3025", frame: "fem", outfit: "tunic", top: "#c98d5a", accent: "#7a4a2a", legs: "#8a6a4a", shoe: "#7a5232", sandals: true, prop: "staff" },
+  "young-david": { skin: "#a4724c", hair: "curly", hairColor: "#6a3d24", build: "slim", outfit: "tunic", top: "#d8c08a", accent: "#8a4a2a", legs: "#a07a4a", shoe: "#6a4a30", sandals: true, prop: "sling" },
+  esther: { skin: "#b98660", hair: "long", hairColor: K, frame: "fem", outfit: "robe", top: "#a83c78", mantle: "#5b2f96", trim: "#ffd45c", sash: "#ffd45c", legs: "#a83c78", shoe: "#7a5232", hat: "veil-crown", hatColor: "#e9d8f4", sandals: true },
 };
 
 /** Avatar outfit names to sculpted garments. */
-const GARMENT: Record<string, Outfit> = { hoodie: "hoodie", jacket: "jacket", tunic: "tunic", tshirt: "tshirt", overalls: "overalls", suit: "suit", scrubs: "scrubs", hivis: "hivis", uniform: "uniform", labcoat: "labcoat", dress: "dress", skirt: "skirt", abaya: "abaya", stripes: "stripes", tracksuit: "tracksuit", polo: "polo", jumpsuit: "jumpsuit" };
-const HATS: Record<string, Hat> = { cap: "cap", beanie: "beanie", hijab: "hijab", hardhat: "hardhat", scrubcap: "scrubcap", police: "police" };
+const GARMENT: Record<string, Outfit> = { hoodie: "hoodie", jacket: "jacket", tunic: "tunic", tshirt: "tshirt", overalls: "overalls", suit: "suit", scrubs: "scrubs", hivis: "hivis", uniform: "uniform", labcoat: "labcoat", dress: "dress", skirt: "skirt", abaya: "abaya", stripes: "stripes", tracksuit: "tracksuit", polo: "polo", jumpsuit: "jumpsuit", varsity: "varsity", puffer: "puffer", raincoat: "raincoat", coat: "coat", jersey: "jersey", check: "check", vest: "vest", shirt: "shirt", robe: "robe" };
+const HATS: Record<string, Hat> = { cap: "cap", beanie: "beanie", hijab: "hijab", hardhat: "hardhat", scrubcap: "scrubcap", police: "police", fedora: "fedora", headset: "headset", helmet: "helmet", band: "band", turban: "turban", straw: "straw" };
+const HAT_COLOUR: Record<string, string> = { hardhat: "#f2c62b", police: "#1b2540", fedora: "#5a4733", headset: "#46d9f0", helmet: "#2f7fd0", straw: "#e6c98a", band: "#f7f0df" };
+const UNDER: Record<string, string> = { varsity: "#f2efe6", stripes: "#f1eee5", coat: "#f1eee5", jersey: "#ffffff", jacket: "#f1eee5" };
 
 const greyed = (hex: string, t: number) => { if (t <= 0) return hex; const p = (h: string) => { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }; const a = p(hex), b = p("#d8d5cb"); return "#" + a.map((v, i) => Math.round(v + (b[i] - v) * t).toString(16).padStart(2, "0")).join(""); };
 
@@ -83,16 +118,16 @@ export function personSpec(s: SkinLook, grey = 0, sampled: Partial<PersonSpec> =
   const a = s as SkinLook & Record<string, string | boolean | undefined>;
   const outfit = GARMENT[String(a.outfit)] ?? "tshirt", hat = HATS[String(a.hat)] ?? "none";
   const base: PersonSpec = {
-    skin: String(a.skin), hair: String(a.hair), hairColor: String(a.hairColor), eyes: String(a.eyes ?? "round"), beard: a.face === "beard" ? "short" : "none", freckles: a.face === "freckles",
+    skin: String(a.skin), hair: String(a.hair), hairColor: String(a.hairColor), eyes: String(a.eyes ?? "round"), beard: a.face === "beard" ? "short" : a.face === "fullbeard" ? "full" : "none", head: a.head && a.head !== "auto" ? a.head as PersonSpec["head"] : undefined, freckles: a.face === "freckles", jaw: a.face === "angular", pants: a.trousers === "cargo" || a.trousers === "chinos" ? a.trousers : undefined,
     outfit, top: String(a.top), legs: String(a.legs), shoe: String(a.shoe), shorts: a.trousers === "shorts" && !["dress", "skirt", "abaya", "jumpsuit"].includes(outfit),
-    hat, hatColor: hat === "hardhat" ? "#f2c62b" : hat === "police" ? "#1b2540" : hat === "hijab" ? (outfit === "abaya" ? "#4b4f5e" : "#e9dfc7") : String(a.top),
+    hat, hatColor: a.hatColor ? String(a.hatColor) : HAT_COLOUR[hat] ?? (hat === "hijab" ? (outfit === "abaya" ? "#4b4f5e" : "#e9dfc7") : String(a.top)),
     glasses: !!a.glasses, scarf: !!a.scarf, backpack: !!a.backpack, frame: a.frame === "fem" ? "fem" : "masc", build: (a.build as PersonSpec["build"]) ?? "standard",
-    accent: a.print && a.print !== "none" ? "#f4f1ea" : outfit === "suit" ? "#a44760" : undefined, cross: !!a.print && a.print !== "none", under: outfit === "overalls" ? String(a.top) : undefined,
+    accent: a.print && a.print !== "none" ? "#f4f1ea" : outfit === "suit" ? "#a44760" : undefined, cross: !!a.print && a.print !== "none", under: outfit === "overalls" ? String(a.top) : UNDER[outfit],
   };
   const id = /^\/skins\/([a-z0-9-]+)\.png$/.exec(s.skin64 ?? "")?.[1];
   const pack = id ? PACK[id] : undefined;
   // Clothes from the wardrobe go on the person wearing them; their face, hair and build stay their own.
-  const own = pack && !s.model ? { skin: base.skin, hair: base.hair, hairColor: base.hairColor, eyes: base.eyes, beard: base.beard, freckles: base.freckles, frame: base.frame, build: base.build, glasses: base.glasses } : {};
+  const own = pack && !s.model ? { head: base.head, skin: base.skin, hair: base.hair, hairColor: base.hairColor, eyes: base.eyes, beard: base.beard, freckles: base.freckles, frame: base.frame, build: base.build, glasses: base.glasses } : {};
   const spec: PersonSpec = pack ? { ...base, beard: "none", freckles: false, glasses: false, scarf: false, backpack: false, hat: "none", hatColor: undefined, accent: undefined, under: undefined, shorts: false, frame: "masc", shoe: SHOE, ...pack, ...own } as PersonSpec : { ...base, ...sampled };
   return { ...spec, hairColor: greyed(spec.hairColor, grey) };
 }

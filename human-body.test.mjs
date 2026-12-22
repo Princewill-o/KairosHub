@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import { build } from 'esbuild';
 import { pathToFileURL } from 'node:url';
-async function load(entry) { const out = await build({ entryPoints: [entry], bundle: true, write: false, format: 'esm', platform: 'node', logLevel: 'silent', tsconfigRaw: {} }); const file = `/tmp/kairos-body-${Math.random().toString(36).slice(2)}.mjs`; await fs.writeFile(file, out.outputFiles[0].text); return import(pathToFileURL(file).href); }
+async function load(entry) { const out = await build({ entryPoints: [entry], bundle: true, write: false, format: 'esm', platform: 'node', logLevel: 'silent', tsconfigRaw: {}, alias: { '@': process.cwd() + '/world-runtime/source' } }); const file = `/tmp/kairos-body-${Math.random().toString(36).slice(2)}.mjs`; await fs.writeFile(file, out.outputFiles[0].text); return import(pathToFileURL(file).href); }
 const body = await load('./world-runtime/source/components/game/kairos-body.ts'), { PACK, personSpec, sampleSkin } = await load('./world-runtime/source/components/game/person-spec.ts');
 const { normalizeAvatar, avatarOptions } = await import('./public/avatar.mjs');
 const sound = (g, name) => {
@@ -33,7 +33,7 @@ test('people move with bounce and habits, never break a pose, and every move has
   const motion = await load('./world-runtime/source/game/core/toy-motion.ts');
   const nums = (m) => [m.y, m.roll, m.lean, m.twist, m.stretch, ...m.head, ...m.armR, ...m.armL, m.elbowR, m.elbowL, m.legR, m.legL];
   for (const { id, secs } of motion.MOVES) for (let t = 0; t <= secs; t += 0.05) {
-    const m = motion.move(id, t); if (id === 'worship') { assert.equal(m, null); break; }
+    const m = motion.move(id, t); if (id === 'worship' || id === 'pray') { assert.equal(m, null); break; }
     assert.ok(m, id); assert.ok(nums(m).every(Number.isFinite), id); assert.ok(m.stretch > 0.8 && m.stretch < 1.25 && m.y >= -0.02 && m.y < 0.2, `${id} at ${t}`);
   }
   for (let t = 0; t < 120; t += 0.1) { const m = motion.idle(t, 3.7); assert.ok(nums(m).every(Number.isFinite)); assert.ok(m.stretch > 0.88 && m.stretch < 1.12); }
@@ -42,4 +42,19 @@ test('people move with bounce and habits, never break a pose, and every move has
   assert.equal(new Set(motion.MOVES.map((m) => m.id)).size, motion.MOVES.length);
   const hud = await fs.readFile('world-runtime/source/components/game/world/touch-hud.tsx', 'utf8'); for (const { id } of motion.MOVES) assert.match(hud, new RegExp(`\\b${id}: <`));
   const rig = await fs.readFile('world-runtime/source/components/game/kairos-human3d.ts', 'utf8'); assert.match(rig, /if \(!reduced\)/);
+});
+
+test('the character studio: every option has a picture, any clothes colour is kept, and saved looks survive bad storage', async () => {
+  const S = await import('./public/character-studio.mjs'), opt = avatarOptions;
+  for (const t of S.STUDIO_TABS) for (const [key] of t.parts) { if (key === 'extras') continue; const list = opt[key]; if (key === 'hatColor' || list[0].value.startsWith('#')) continue; for (const o of list) await fs.access(`public/studio/${key}-${o.value}.webp`); }
+  assert.equal(normalizeAvatar({ top: '#12ab9f' }).top, '#12ab9f'); assert.notEqual(normalizeAvatar({ top: 'red;x' }).top, 'red;x'); assert.notEqual(normalizeAvatar({ skin: '#00ff00' }).skin, '#00ff00');
+  for (let i = 0; i < 60; i++) { const a = S.shuffleLook(normalizeAvatar({ skin64: '/skins/chef.png' })); assert.equal(a.skin64, undefined); assert.deepEqual(normalizeAvatar(a), a); sound(body.sculptPerson(personSpec(a)), 'shuffle'); }
+  const box = new Map(), store = { getItem: (k) => box.get(k) ?? null, setItem: (k, v) => box.set(k, v) }, looks = S.savedLooks('g', store); assert.ok(looks.write(1, normalizeAvatar({ hair: 'locs' }))); assert.equal(looks.read()[1].hair, 'locs'); assert.equal(looks.read()[0], null);
+  assert.equal(S.savedLooks('g', { getItem: () => { throw Error(); }, setItem: () => { throw Error(); } }).write(0, {}), false);
+  assert.notDeepEqual(personSpec(normalizeAvatar({ trousers: 'cargo' })), personSpec(normalizeAvatar({ trousers: 'jeans' })));
+});
+test('ground dressing keeps doors clear and rugs fit the floor', async () => {
+  const D = await load('./world-runtime/source/components/game/world/world-dress.ts'); const tiles = ['gggggggg', 'gg##gggg', 'gggg--gg', 'gggggggg'], plan = D.groundPlan({ tiles, rows: 4, cols: 8, portals: [{ rect: { x: 0, y: 0, w: 32, h: 32 } }] });
+  assert.ok(plan.length > 5); for (const p of plan) { assert.ok(!(p.x < 1 && p.z < 1), 'door'); assert.equal(tiles[Math.floor(p.z)][Math.floor(p.x)], 'g'); }
+  assert.deepEqual(D.openFloor(['####', '#..#', '#..#', '####'], (x, y) => x > 0 && x < 3 && y > 0 && y < 3), { x: 1, y: 1, w: 2, h: 2 });
 });

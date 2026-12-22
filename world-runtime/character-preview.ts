@@ -24,7 +24,8 @@ try {
   let character: Character3D | null = null,
     request = 0,
     rotation = 0.23,
-    pose = "wave";
+    pose = "wave", focus = "full";
+  const FRAME: Record<string, [number, number, number]> = { full: [1.05, 3.15, 0.66], top: [1.0, 2.35, 0.72], face: [1.06, 2.05, 0.95], legs: [0.6, 2.2, 0.36] }, eye = new THREE.Vector3(0, 1.05, 3.15), look = new THREE.Vector3(0, 0.66, 0);
   async function update(raw: unknown) {
     const ticket = ++request;
     try {
@@ -53,6 +54,7 @@ try {
     )
       return;
     pose = String(event.data.pose || "idle");
+    if (FRAME[event.data.focus]) focus = event.data.focus;
     if (event.data.appearance) void update(event.data.appearance);
   };
   window.addEventListener("message", receive);
@@ -80,6 +82,7 @@ try {
     if (e.key === "ArrowLeft") rotation -= 0.3;
     if (e.key === "ArrowRight") rotation += 0.3;
   };
+  const aim = new THREE.Vector3();
   let last = performance.now();
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   function render(now: number) {
@@ -88,6 +91,7 @@ try {
     character?.play(pose);
     character?.update(dt, reduced);
     turntable.rotation.y = rotation;
+    const f = FRAME[focus], ease = reduced ? 1 : 1 - Math.exp(-dt * 7), wide = Math.max(1, 0.72 / Math.max(0.2, camera.aspect)); eye.lerp(aim.set(0, f[0], f[1] * wide), ease); look.lerp(aim.set(0, f[2], 0), ease); camera.position.copy(eye); camera.lookAt(look);
     renderer.render(scene, camera);
     requestAnimationFrame(render);
   }

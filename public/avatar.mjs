@@ -3,14 +3,18 @@ const choices = (rows) => rows.map(([value, label]) => ({ value, label }));
 const colors = (rows) => choices(rows);
 export const avatarOptions = {
   skin: colors([
+    ["#f6d6bd", "Fair"],
     ["#f2c7a5", "Porcelain"],
     ["#e9c09a", "Warm ivory"],
     ["#d9a778", "Sand"],
     ["#c08b62", "Honey"],
+    ["#b98660", "Amber"],
     ["#a6734d", "Bronze"],
     ["#8a5a3c", "Chestnut"],
     ["#6e4630", "Umber"],
+    ["#5a3c2f", "Cocoa"],
     ["#482e25", "Espresso"],
+    ["#38221b", "Deep espresso"],
   ]),
   hair: choices([
     ["crop", "Cropped"],
@@ -21,6 +25,11 @@ export const avatarOptions = {
     ["bob", "Bob"],
     ["puffs", "Twin puffs"],
     ["long", "Long layers"],
+    ["locs", "Locs"],
+    ["cornrows", "Cornrows"],
+    ["bun", "Top bun"],
+    ["ponytail", "Ponytail"],
+    ["flattop", "Flat top"],
     ["bald", "Shaved"],
   ]),
   hairColor: colors([
@@ -45,6 +54,15 @@ export const avatarOptions = {
     ["angular", "Angular"],
     ["freckles", "Freckles"],
     ["beard", "Short beard"],
+    ["fullbeard", "Full beard"],
+  ]),
+  head: choices([
+    ["auto", "Natural"],
+    ["square", "Square"],
+    ["round", "Round"],
+    ["pear", "Pear"],
+    ["tall", "Tall"],
+    ["wide", "Wide"],
   ]),
   frame: choices([
     ["masc", "Masculine"],
@@ -69,6 +87,17 @@ export const avatarOptions = {
     ["dress", "Dress"],
     ["skirt", "Long skirt"],
     ["abaya", "Abaya"],
+    ["varsity", "Varsity jacket"],
+    ["puffer", "Puffer jacket"],
+    ["raincoat", "Raincoat"],
+    ["coat", "Long coat"],
+    ["polo", "Polo shirt"],
+    ["stripes", "Striped top"],
+    ["check", "Checked shirt"],
+    ["jersey", "Sports shirt"],
+    ["vest", "Vest"],
+    ["tracksuit", "Tracksuit"],
+    ["robe", "Bible-times robe"],
   ]),
   top: colors([
     ["#6b3fa0", "Kairos purple"],
@@ -116,6 +145,12 @@ export const avatarOptions = {
     ["hijab", "Hijab"],
     ["hardhat", "Hard hat"],
     ["scrubcap", "Scrub cap"],
+    ["fedora", "Fedora"],
+    ["straw", "Straw hat"],
+    ["turban", "Turban"],
+    ["band", "Headband"],
+    ["helmet", "Cycle helmet"],
+    ["headset", "Headset"],
     ["police", "Peaked cap"],
   ]),
 };
@@ -125,6 +160,7 @@ export const avatarDefaults = {
   hairColor: "#241a18",
   eyes: "round",
   face: "soft",
+  head: "auto",
   frame: "masc",
   build: "standard",
   outfit: "hoodie",
@@ -145,6 +181,9 @@ export function normalizeAvatar(raw = {}) {
   for (const key of Object.keys(avatarOptions))
     if (avatarOptions[key].some((o) => o.value === raw?.[key]))
       a[key] = raw[key];
+  // Clothes and hair can be any colour; skin tones stay a natural set.
+  for (const key of ["hairColor", "top", "legs", "shoe", "hatColor"])
+    if (typeof raw?.[key] === "string" && /^#[0-9a-f]{6}$/.test(raw[key])) a[key] = raw[key];
   for (const k of ["glasses", "scarf", "backpack"])
     if (typeof raw?.[k] === "boolean") a[k] = raw[k];
   if (AVATAR_PRINTS.includes(raw?.print)) a.print = raw.print;
@@ -238,7 +277,9 @@ export function avatarSvg(
   pose = "wave",
   { bust = false, cls = "", label = "" } = {},
 ) {
-  const a = normalizeAvatar(raw),
+  // The flat drawing has fewer shapes than the 3D person, so close cousins stand in.
+  const real = normalizeAvatar(raw), cousin = { locs: "braids", cornrows: "crop", bun: "crop", ponytail: "crop", flattop: "crop", varsity: "jacket", puffer: "jacket", raincoat: "jacket", coat: "jacket", check: "tshirt", polo: "tshirt", stripes: "tshirt", jersey: "tshirt", vest: "tshirt", tracksuit: "tshirt", robe: "tunic", fullbeard: "beard", turban: "none", helmet: "none", band: "none", headset: "none", straw: "none", fedora: "none" },
+    a = { ...real, hair: cousin[real.hair] ?? real.hair, outfit: cousin[real.outfit] ?? real.outfit, face: cousin[real.face] ?? real.face, hat: cousin[real.hat] ?? real.hat },
     skin = a.skin,
     skinDark = shade(skin, -30),
     skinLight = shade(skin, 20),
@@ -446,6 +487,15 @@ export function avatarSvg(
           : "65,56 68,31 90,14 119,18 140,37 142,59",
         top,
       ) + poly("65,50 85,39 111,42 145,55 133,63 95,55 65,61", dark);
+  // What makes each newer choice its own, drawn over its stand-in.
+  const light2 = "#fff3de", mark = {
+    locs: path("M70 60V128 M78 58V120 M132 58V120 M140 60V128", hair, 7), cornrows: path("M84 40V54 M95 34V50 M108 33V50 M121 37V52", hairLight, 3), bun: poly("90,26 104,15 119,19 123,32 111,40 94,38", hair), ponytail: poly("138,46 156,58 160,96 148,120 141,92", hair), flattop: poly("70,50 73,24 137,24 142,50 120,42 90,42", hair),
+    fullbeard: poly("70,88 86,98 104,94 124,98 138,86 132,120 106,138 80,122", hair),
+    square: poly("66,92 74,112 86,115 78,96", skinDark), round: poly("63,72 68,96 74,90 70,72", skinLight), pear: poly("62,92 80,116 90,118 72,92", skinLight), tall: poly("90,34 104,25 120,35 106,40", skinLight), wide: poly("60,66 68,58 66,92 58,84", skinLight) + poly("141,60 149,70 147,90 140,92", skinDark),
+    varsity: poly("74,140 92,140 92,199 70,199", light2) + path("M104 128V199", light2, 3), puffer: path("M72 146H138 M71 162H139 M70 178H140", dark, 4), raincoat: path("M100 130V199", light2, 2) + poly("108,150 114,150 114,156 108,156", light2) + poly("108,172 114,172 114,178 108,178", light2), coat: poly("70,196 140,196 146,232 108,236 104,200 100,236 64,232", top), polo: poly("94,124 105,136 117,124 114,148 98,148", light), stripes: path("M72 140H137 M71 156H138 M70 172H139 M70 188H140", light2, 6), check: path("M72 150H138 M70 175H140 M88 128V199 M122 128V199", dark, 3), jersey: path("M96 150H114L103 178", light2, 5), vest: poly("70,130 80,128 82,156 68,158", skin) + poly("130,128 139,132 141,158 128,156", skin), tracksuit: path("M75 130 71 199 M134 130 139 199", light2, 5) + path("M104 128V199", light2, 2), robe: poly("68,196 142,196 152,268 58,268", top) + path("M66 176H142", dark, 7),
+    fedora: poly("70,44 76,16 104,20 134,16 140,44", real.hatColor ?? "#5a4733") + poly("46,46 164,46 156,56 54,56", shade(real.hatColor ?? "#5a4733", -20)), straw: poly("72,42 80,20 130,20 138,42", real.hatColor ?? "#e6c98a") + path("M73 41H137", "#a9443c", 6) + poly("40,46 170,46 158,56 52,56", shade(real.hatColor ?? "#e6c98a", -14)), turban: poly("62,54 70,26 104,14 140,26 148,54 104,40", real.hatColor ?? top) + path("M66 48 140 24 M72 30 146 50", dark, 3), band: poly("66,48 142,48 143,58 65,58", real.hatColor ?? "#f7f0df"), helmet: poly("62,54 70,24 104,12 140,24 148,54", real.hatColor ?? "#2f7fd0") + path("M88 18V50 M104 14V50 M120 18V50", "#22232a", 4), headset: path("M66 74Q66 18 105 18Q144 18 144 74", "#22232a", 6) + poly("58,66 70,66 70,90 58,90", real.hatColor ?? "#46d9f0") + poly("140,66 152,66 152,90 140,90", real.hatColor ?? "#46d9f0"),
+  };
+  hairFront += (mark[real.hair] ?? "") + (mark[real.hat] ?? ""); head += mark[real.head] ?? ""; if (mark[real.face]) head += mark[real.face]; body += mark[real.outfit] ?? "";
   const armPose = {
     wave: [73, 137, 52, 153, 41, 123, 131, 137, 153, 111, 146, 80],
     cheer: [73, 137, 49, 108, 41, 77, 131, 137, 154, 106, 165, 77],

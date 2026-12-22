@@ -159,7 +159,7 @@ export async function buildCharacter(input: Avatar, height = 1.15, _logo: string
       for (const [o, r] of rest) o.quaternion.copy(r);
       mixer.update(reduced ? 0 : dt);
       // Layer the poses the clips don't cover, easing the limbs off the idle clip first.
-      const own = /wave|cheer|celebrate|dance|clap|spin|bow|love|think|read|pray|worship|^sit|drive|cuffed/.test(mode);
+      const own = /wave|cheer|celebrate|dance|clap|spin|bow|love|laugh|point|salute|shrug|sway|shuffle|leap|think|read|pray|worship|^sit|drive|cuffed/.test(mode);
       hold = reduced ? (own ? 1 : 0) : hold + ((own ? 1 : 0) - hold) * (1 - Math.exp(-dt * 14));
       if (hold > 0.01) for (const o of [arm.r, arm.l, arm.rl, arm.ll, leg.r, leg.l, leg.rl, leg.ll]) o?.quaternion.slerp(still, hold);
       since += dt;
@@ -221,8 +221,8 @@ export function officerLook(i: number): Avatar {
 
 /** Residents: a mixed city of every age, frame and job. */
 /** The Kairos skin pack (public/skins): residents wear these as well as painted outfits. */
-export const SKIN_PACK = ["police-officer","firefighter","paramedic","nurse","doctor","surgeon","chef","builder","pilot","barista","teacher","scientist","postie","bus-driver","judge","businessman","businesswoman","wedding-suit","wedding-dress","sunday-best","gold-dress","plum-dress","pastor","choir","usher","worship-leader","youth-worker","shepherd","king","queen","fisherman","roman-soldier","prophet","footballer-red","footballer-blue","footballer-green","basketball","runner","gym","cyclist","swimmer","hoodie-purple","hoodie-black","camo","checked-shirt","stripy-tee","denim","varsity","raincoat","puffer","summer","gamer","artist","student","graduate","abaya","kente","sari","farmer","astronaut","ninja","detective","prisoner","pyjamas"];
-const EVERYDAY = SKIN_PACK.filter((id) => !["judge","wedding-dress","wedding-suit","king","queen","shepherd","prophet","roman-soldier","astronaut","ninja","prisoner","pyjamas","choir","graduate","police-officer","firefighter"].includes(id));
+export const SKIN_PACK = ["police-officer","firefighter","paramedic","nurse","doctor","surgeon","chef","builder","pilot","barista","teacher","scientist","postie","bus-driver","judge","businessman","businesswoman","wedding-suit","wedding-dress","sunday-best","gold-dress","plum-dress","pastor","choir","usher","worship-leader","youth-worker","shepherd","king","queen","fisherman","roman-soldier","prophet","footballer-red","footballer-blue","footballer-green","basketball","runner","gym","cyclist","swimmer","hoodie-purple","hoodie-black","camo","checked-shirt","stripy-tee","denim","varsity","raincoat","puffer","summer","gamer","artist","student","graduate","abaya","kente","sari","farmer","astronaut","ninja","detective","prisoner","pyjamas","kp2-host","camera-operator","drummer","gospel-singer","kids-teacher","church-elder","church-mother","tube-driver","market-trader","electrician","gardener","librarian","photographer","skater","dancer","boxer","ankara-dress","agbada","turban-smart","hijab-student","tartan-skirt","tech-founder","carol-singer","winter-walker","mary","joseph","angel","wise-man-gold","wise-man-myrrh","shepherd-girl","young-david","esther"];
+const EVERYDAY = SKIN_PACK.filter((id) => !["judge","wedding-dress","wedding-suit","king","queen","shepherd","prophet","roman-soldier","astronaut","ninja","prisoner","pyjamas","choir","graduate","police-officer","firefighter","gospel-singer","mary","joseph","angel","wise-man-gold","wise-man-myrrh","shepherd-girl","young-david","esther","boxer"].includes(id));
 export function npcLook(i: number): Avatar {
   const base = npcLookPainted(i), n = Math.abs(i);
   // Two in three residents wear a skin from the pack; the rest keep painted outfits.

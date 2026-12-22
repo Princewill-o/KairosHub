@@ -34,6 +34,8 @@ import { type Character3D, buildCharacter, npcLook, officerLook } from "../char3
 import { ARREST_SCENE } from "@/game/core/pursuit";
 import { homeFurniture } from "./home-furniture";
 import { PROP_GLOW, PROP_SOLID, prop, propsReady } from "./props3d";
+import { backdropFor, dressWorld } from "./world-dress";
+import { newestMessage } from "../../../../../public/kharis-messages.mjs";
 import { FX_MATERIALS } from "../person-fx3d";
 import { LIGHT, SUN_OFFSET, toonFragment, type Phase } from "@/game/core/world-light";
 import { makeNameplate, updateNameplateSpeech } from "./nameplate";
@@ -181,6 +183,11 @@ function speechMark() {
   return sprite;
 }
 
+/** What somebody standing about does: mostly nothing much, now and then a move of their own. */
+export function townMove(i: number, secs: number) {
+  const beat = Math.floor((secs + i * 3.7) / 5.5), at = (secs + i * 3.7) % 5.5, r = Math.sin((beat + 1) * 12.9 + i * 78.2) * 43758.5, k = r - Math.floor(r);
+  return at > 2.6 || k > 0.34 ? "idle" : (["laugh", "point", "shrug", "clap", "sway", "think", "read", "talk"] as const)[Math.floor((k / 0.34) * 8)];
+}
 /** Keeps a chat bubble the same readable size near the camera instead of filling the screen. */
 const speechAt = new THREE.Vector3();
 function sizeSpeech(sprite: THREE.Sprite, camera: THREE.Camera) {
@@ -414,13 +421,13 @@ const GROUND: Record<string, [string, number]> = {
   g: ["#97cc70", 0.05],
   f: ["#86bf66", 0.05],
   T: ["#97cc70", 0.05],
-  "-": ["#ecdfc6", 0.12],
+  "-": ["#d9d5cf", 0.12],
   _: ["#ecd8a4", 0.08],
   "=": ["#586171", 0],
   ":": ["#586171", 0],
   "|": ["#cbbfa8", 0.3],
-  X: ["#e9e1d0", 0.12],
-  L: ["#e9e1d0", 0.12],
+  X: ["#d6d3d2", 0.12],
+  L: ["#d6d3d2", 0.12],
   B: ["#ecd8a4", 0.08],
   k: ["#8fd16f", 0.05],
 };
@@ -442,10 +449,10 @@ function groundMesh(tiles: string[], highland: boolean, holes = new Set<string>(
   tiles.forEach((row, y) =>
     [...row].forEach((ch, x) => {
       if (ch === "w" || holes.has(`${x},${y}`)) return;
-      const [hex0, h] = GROUND[ch] ?? (highland ? GROUND.g : ["#e9e1d0", 0.12]);
+      const [hex0, h] = GROUND[ch] ?? (highland ? GROUND.g : ["#d6d3d2", 0.12]);
       let hex = hex0;
       // A soft checker on grass and paving, like hand-laid tiles.
-      if ((x + y) % 2 && (ch === "-" || ch === "X" || ch === "L")) hex = "#e2d9c6";
+      if ((x + y) % 2 && (ch === "-" || ch === "X" || ch === "L")) hex = "#cfcbc8";
       if ((x * 7 + y * 3) % 5 === 0 && (ch === "g" || ch === "T" || ch === "k")) hex = "#8ccb62";
       // Kharis Forest: bright faceted greens and a winding dirt trail.
       const n = ((x * 73856093) ^ (y * 19349663)) >>> 0;
@@ -455,7 +462,7 @@ function groundMesh(tiles: string[], highland: boolean, holes = new Set<string>(
       quad(x, y, x + 1, y + 1, h, hex);
       if (!highland && !(forest && ch === "-" && y < 33) && ["-", "X", "L"].includes(ch)) {
         // Staggered sandstone flags, baked into the existing ground mesh.
-        const joint = "#c6bba7";
+        const joint = "#b3aeac";
         quad(x, y + 0.49, x + 1, y + 0.51, h + 0.002, joint);
         const seam = x + (y % 2 ? 0.3 : 0.7);
         quad(seam, y, seam + 0.018, y + 0.49, h + 0.002, joint);
@@ -2222,7 +2229,7 @@ export function World3D({
       scene.fog = new THREE.Fog(atmosphere, 38, 80);
     }
     if (indoors) {
-      scene.background = new THREE.Color(map.kind === "home" ? "#e7dfd0" : "#1d1a2b");
+      scene.background = new THREE.Color(backdropFor(map));
       scene.fog = null;
       // Electric indoor lighting stays warm and legible after sunset.
     }
@@ -2251,6 +2258,7 @@ export function World3D({
       disposeGroundStyle=()=>{disposeTexture();ground.material.dispose();};
       world.add(ground);
     }
+    const dressed = map.story ? () => {} : dressWorld(scene, world, map, { bend, holes: stationHoles, indoors, outdoors: !indoors, built: isChurchMap(map.id) || map.id === "workplace-pizzazz", tall: isChurchMap(map.id), plant: (x, z) => prop(world, "house-plant", x, z) });
     const signals = london ? streetSignals(world) : [];
     if (!indoors && !map.story) {
       // A landscaped apron keeps the following camera above scenery at the edge.
@@ -2383,7 +2391,7 @@ export function World3D({
           }
           else if (ch === "L") jobs.push(place(g, "/world3d/roads/light-square.glb", x, y, 1, 1, 0.12));
           else if (ch === "-" && !stationHoles.has(`${x},${y}`)) {
-            const path = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat("#cdbb94"));
+            const path = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat((x + y) % 2 ? "#d9d5cf" : "#cfcbc8"));
             path.rotation.x = -Math.PI / 2; path.position.set(x + 0.5, 0.025, y + 0.5); path.receiveShadow = true; world.add(path);
           } else if (ch === "B") {
             box(g, "#775237", x + 0.1, 0.42, y + 0.16, x + 0.9, 0.54, y + 0.84);
@@ -2445,7 +2453,10 @@ export function World3D({
           box(g, "#0d0c12", S.x + 0.2, -1.95, S.y - 0.6, S.x + S.w - 0.2, -0.2, S.y - 0.55);
           box(g, "#fff1c9", S.x + 0.2, -0.35, S.y - 0.55, S.x + S.w - 0.2, -0.25, S.y - 0.5);
           for (const [x0, x1] of [[st.x, S.x - 0.2], [S.x + S.w + 0.2, st.x + st.w]]) {
-            box(g, "#e8dfcc", x0, 0, st.y, x1, 2.6, st.y + st.h);
+            box(g, "#a9443c", x0, 0, st.y, x1, 2.6, st.y + st.h);
+            box(g, "#7d2f2b", x0 - 0.04, 0, st.y - 0.04, x1 + 0.04, 0.42, st.y + st.h + 0.04);
+            for (const h of [0.42, 1.78]) box(g, "#f1e6d0", x0 - 0.05, h, st.y - 0.05, x1 + 0.05, h + 0.08, st.y + st.h + 0.05);
+            for (let z = st.y + 0.7; z < st.y + st.h - 0.9; z += 1.7) for (const x of [x0 - 0.03, x1 - 0.02]) { box(g, "#f1e6d0", x, 0.7, z, x + 0.05, 1.7, z + 0.9); box(g, "#8fc3d6", x - 0.012, 0.78, z + 0.08, x + 0.062, 1.62, z + 0.82); }
             box(g, "#253e3c", x0 - 0.05, 2.6, st.y - 0.05, x1 + 0.05, 2.9, st.y + st.h + 0.05);
             box(g, "#2b5fd9", x0, 1.9, st.y + st.h, x1, 2.1, st.y + st.h + 0.04);
             facadeWindow(g, x0 + 0.35, 0.9, st.y + st.h, 0.9, 0.8);
@@ -2482,7 +2493,7 @@ export function World3D({
           continue;
         }
         const front = st.y + st.h;
-        const stone = ["#e8dfcc", "#d4ddd7", "#ddd5c9"][index % 3];
+        const stone = ["#d98f6c", "#a9c2a4", "#efdfc0", "#9fbcd2", "#d9a9a0"][index % 5];
         box(g, stone, st.x, 0, st.y, st.x + st.w, 3.2, front);
         box(g, ARCH.ink, st.x, 0.12, front - 0.05, st.x + st.w, 0.38, front + 0.03);
         box(g, "#253e3c", st.x - 0.05, 2.6, front - 0.05, st.x + st.w + 0.05, 3.3, front + 0.05);
@@ -2490,6 +2501,11 @@ export function World3D({
         box(g, ARCH.stone, st.x - 0.08, 3.3, st.y - 0.08, st.x + st.w + 0.08, 3.46, front + 0.08);
         box(g, st.accent, st.x + 0.3, 3.47, front - 0.18, st.x + 2.1, 3.55, front + 0.04);
         for (let i = 0; i < st.w - 1; i += 1.5) facadeWindow(g, st.x + 0.4 + i, 1.2, front, 0.7, 1.0);
+        // The sides and back are finished too: a plinth, a string course and framed windows.
+        box(g, "#6d6470", st.x - 0.05, 0, st.y - 0.05, st.x + st.w + 0.05, 0.4, front - 0.06);
+        box(g, "#fff3de", st.x - 0.05, 2.36, st.y - 0.05, st.x + st.w + 0.05, 2.46, front - 0.06);
+        for (let z = st.y + 0.6; z < front - 1.1; z += 1.7) for (const x of [st.x - 0.05, st.x + st.w - 0.01]) { box(g, "#fff3de", x, 0.85, z, x + 0.06, 2.05, z + 0.95); box(g, "#7fb4cc", x - 0.012, 0.95, z + 0.09, x + 0.072, 1.95, z + 0.86); }
+        for (let i = 0.6; i < st.w - 1.1; i += 1.7) { box(g, "#fff3de", st.x + i, 0.85, st.y - 0.05, st.x + i + 0.95, 2.05, st.y + 0.01); box(g, "#7fb4cc", st.x + i + 0.09, 0.95, st.y - 0.062, st.x + i + 0.86, 1.95, st.y); }
         entrance(g, st.x + st.w / 2, front + 0.04, "#253e3c", 1.3);
         architecturalPlanter(g, st.x + 0.55, front - 0.25);
         if (index % 2 === 0) artFrontage(g, st.x, front + 0.09, st.w, index % 3);
@@ -2826,7 +2842,7 @@ export function World3D({
         if (b.char) { b.char.dispose(); b.char = null; }
         shadow.geometry.dispose(); shadow.material.dispose(); root.clear();
       } };
-      const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.32, 20), new THREE.MeshBasicMaterial({ color: "#000", transparent: true, opacity: 0.18 }));
+      const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.32, 20), new THREE.MeshBasicMaterial({ color: "#2a1c42", transparent: true, opacity: 0.2, depthWrite: false }));
       bend(shadow.material);
       shadow.rotation.x = -Math.PI / 2;
       shadow.position.y = 0.14;
@@ -3044,9 +3060,11 @@ export function World3D({
         ctx.fillStyle = "#f5b83d"; ctx.font = "900 92px system-ui, sans-serif";
         ctx.fillText(map.id.startsWith("branch-") ? map.name.toUpperCase() : map.id === "branch" ? `KHARIS ${(LIFE_WORLD.branch?.name ?? "").toUpperCase()}` : "KHARIS CHURCH", W / 2, H / 2 - 70);
         ctx.fillStyle = "#ffffff"; ctx.font = "600 44px system-ui, sans-serif";
-        ctx.fillText("Sunday Service · 2:00pm", W / 2, H / 2 + 20);
+        ctx.fillText("Sunday Service · 2:00pm", W / 2, H / 2 + 6);
+        ctx.fillStyle = "#ffe08a"; ctx.font = "700 36px system-ui, sans-serif";
+        ctx.fillText(`Latest message: ${newestMessage().title} · ${newestMessage().ref}`, W / 2, H / 2 + 66, W - 80);
         ctx.fillStyle = "#c7b8ea"; ctx.font = "600 32px system-ui, sans-serif";
-        ctx.fillText("Establishing believers · Strengthening churches", W / 2, H / 2 + 90);
+        ctx.fillText("Establishing believers · Strengthening churches", W / 2, H / 2 + 128);
       }
       tex.needsUpdate = true;
     };
@@ -4127,7 +4145,7 @@ export function World3D({
         }
         if (n.greeting) {
           n.greeting = false;
-          n.body.char?.play("idle");
+          n.body.char?.play(townMove(i, secs));
         }
         n.speech.visible = false;
         n.body.root.position.set(pose.x, 0, pose.z);
@@ -4337,7 +4355,7 @@ export function World3D({
           const pool = FAMILY_CHAT[rel] ?? ["Alright?"];
           f.bubble.textContent = pool[Math.floor(Math.random() * pool.length)];
           f.sayUntil = nowMs + 3200; f.nextSay = nowMs + 9000 + Math.random() * 12000;
-          if (f.b.char && Math.random() < 0.5) f.b.char.play("wave");
+          if (f.b.char && Math.random() < 0.6) f.b.char.play(["wave", "laugh", "love", "leap", "shrug"][Math.floor(Math.random() * 5)]);
         }
         const lp = projectedPoint.set(nx, 1.5, nz).project(camera);
         const lx = (lp.x + 1) * viewportWidth / 2, ly = (1 - lp.y) * viewportHeight / 2;
@@ -4367,9 +4385,9 @@ export function World3D({
       if (trainingPad) { trainingPad.rotation.y += dt * 0.8; (trainingPad.material as THREE.MeshBasicMaterial).opacity = 0.35 + Math.sin(secs * 3) * 0.2; }
       if (congregation.length) {
         // Seated, with some praying and, during the service, hands raised in worship.
-        congregation.forEach((b, i) => b.char?.play(CHURCH_SCREEN.active && i % 5 === 0 ? "sit-worship" : i % 9 === 4 ? "pray" : "sit"));
+        congregation.forEach((b, i) => { const turn = (Math.floor(now / 7000) + i) % 11; b.char?.play(turn === 0 || (CHURCH_SCREEN.active && i % 5 === 0) ? "sit-worship" : turn === 4 ? "pray" : "sit"); });
         if (churchScreen && churchScreen.version !== CHURCH_SCREEN.version) drawChurchScreen();
-        if (preacher?.char) preacher.char.play(CHURCH_SCREEN.active ? "wave" : "idle");
+        if (preacher?.char) preacher.char.play(CHURCH_SCREEN.active ? (["talk", "point", "talk", "worship", "talk", "wave"] as const)[Math.floor(now / 3200) % 6] : "idle");
       }
       if (trainRiders.length) {
         const tx = stationTrain!.position.x;
@@ -4480,6 +4498,7 @@ export function World3D({
         }
       }
       for (const c of cyclists) seatRider(c.body, c.bike, c.body.root.rotation.y, c.moving, secs * 8 + c.at * 10);
+      dressed(reduce ? 0 : secs, camera);
       presentation.render(dt * 1000);
       raf = requestAnimationFrame(frame);
     };

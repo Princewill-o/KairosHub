@@ -48,3 +48,19 @@ Original chunky low-poly toys, sculpted in `kairos-body.ts` and painted in `kair
 - Effects pop past full size and then shrink away. Nothing is created while the game runs.
 - With reduced motion on, bounce, habits and effects are off and a move becomes a held pose.
 - Moves: X on a keyboard, press the left stick on a controller, or the Moves button on touch.
+
+## Worlds
+
+`world-dress.ts` finishes every map, so a new map gets this without extra work.
+
+- Outdoors: a graded sky, low-poly clouds, grass, flowers, pebbles and shrubs. Doors and paths stay clear. Ground cover is drawn in 14-tile patches, and only near the viewer.
+- Indoors: a ceiling with lamps, panelled walls, pictures, a rug, plants and real doors, coloured by the kind of room. Ceilings and the front wall face one way, so the overhead camera still sees in.
+- Pavement is cool grey so warm buildings and people stand out from it.
+
+## Pictures of people
+
+`scripts/capture-people.mjs` draws the wardrobe portraits and the character studio's buttons from the game's own models. Run it after changing bodies, clothes or options.
+
+## Kharis messages
+
+`public/kharis-messages.mjs` holds the study breakdowns. Titles, dates and passages come from the church's podcast listing; the study notes are ours and must stay labelled as not the preacher's words. Never add a quotation from a sermon without checking the recording.

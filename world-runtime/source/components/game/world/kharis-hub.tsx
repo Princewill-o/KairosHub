@@ -6,6 +6,8 @@
  * Kairos backend (Supabase); otherwise everything is kept on this device.
  */
 import { useCallback, useEffect, useState } from "react";
+import { messageById } from "../../../../../public/kharis-messages.mjs";
+import { MessageList, MessageStudy } from "./message-study";
 import { BRANCHES, DEPARTMENTS, SERMON_GAMES, SERVING, KHARIS_SOURCE, branchById, departmentById, nameTagLabel } from "../../../../../public/kharis-data.mjs";
 
 export type KharisTag = { branch: string; department: string | null };
@@ -21,9 +23,10 @@ async function api(path: string, body?: object): Promise<{ status: number; data:
   return { status: r.status, data: await r.json().catch(() => ({ error: "Offline" })) };
 }
 
-type Tab = "church" | "serve" | "sermons" | "board";
+type Tab = "messages" | "church" | "serve" | "sermons" | "board";
 export function KharisHub({ tag, onTag, onClose, onEmote, onAward }: { tag: KharisTag | null; onTag: (t: KharisTag) => void; onClose: () => void; onEmote: (anim: string) => void; onAward: (id: string, grace: number, message: string) => void }) {
-  const [tab, setTab] = useState<Tab>(tag ? "serve" : "church");
+  const [tab, setTab] = useState<Tab>(tag ? "messages" : "church");
+  const [reading, setReading] = useState<string | null>(null);
   const [remote, setRemote] = useState<Remote | null>(null);
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
   const [scenario, setScenario] = useState<string | null>(null);
@@ -37,9 +40,9 @@ export function KharisHub({ tag, onTag, onClose, onEmote, onAward }: { tag: Khar
   }, [tag, onTag]);
   useEffect(() => { void refresh(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    const k = (e: KeyboardEvent) => { if (e.key === "Escape") { e.stopPropagation(); if (scenario || sermon) { setScenario(null); setSermon(null); } else onClose(); } };
+    const k = (e: KeyboardEvent) => { if (e.key === "Escape") { e.stopPropagation(); if (scenario || sermon || reading) { setScenario(null); setSermon(null); setReading(null); } else onClose(); } };
     window.addEventListener("keydown", k, true); return () => window.removeEventListener("keydown", k, true);
-  }, [scenario, sermon, onClose]);
+  }, [scenario, sermon, reading, onClose]);
 
   const save = async (t: KharisTag) => {
     writeKharisTag(t); onTag(t);
@@ -52,18 +55,22 @@ export function KharisHub({ tag, onTag, onClose, onEmote, onAward }: { tag: Khar
   const dept = tag?.department ? departmentById(tag.department) : null;
   const sc = SERVING.find((s) => s.id === scenario);
   const sg = SERMON_GAMES.find((s) => s.id === sermon);
+  const msg = !sc && !sg && reading ? messageById(reading) : null;
+  const gameFor = (id: string) => SERMON_GAMES.find((g) => g.id === ({ "spirit-and-truth": "spirit-truth", instruction: "hear-instruction" } as Record<string, string>)[id] || g.id === id);
   return (
     <div className="kh-backdrop" role="dialog" aria-modal="true" aria-label="Kharis Church">
-      <section className={sg ? "kh-panel kh-panel-low" : "kh-panel"}>
+      <section className={sg ? "kh-panel kh-panel-low" : msg ? "kh-panel kh-panel-study" : "kh-panel"}>
         <header className="kh-head">
           <img src="/brand/kharis-mark.png" alt="" width={44} height={44} />
-          <div><small>KHARIS CHURCH · ESTABLISHING BELIEVERS, STRENGTHENING CHURCHES</small><h2>{tag ? nameTagLabel(tag.branch, tag.department) : "Find your branch"}</h2></div>
+          <div><small>KHARIS CHURCH · ESTABLISHING BELIEVERS, STRENGTHENING CHURCHES</small><h2>{msg || tab === "messages" ? "Messages" : tag ? nameTagLabel(tag.branch, tag.department) : "Find your branch"}</h2></div>
           <button className="kh-x" onClick={onClose} aria-label="Close">×</button>
         </header>
-        {!sc && !sg && <nav className="kh-tabs" role="tablist">{([["church", "My church"], ["serve", "Serve"], ["sermons", "Sermon games"], ["board", "Branches"]] as const).map(([id, label]) => <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>{label}</button>)}</nav>}
+        {!sc && !sg && !msg && <nav className="kh-tabs" role="tablist">{([["messages", "Messages"], ["church", "My church"], ["serve", "Serve"], ["sermons", "Sermon games"], ["board", "Branches"]] as const).map(([id, label]) => <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>{label}</button>)}</nav>}
         <div className="kh-body">
           {sc ? <Scenario s={sc} onDone={(score, grace, msg) => { onAward(`serve:${sc.id}`, grace, msg); void record("serve", sc.id, score); }} onBack={() => setScenario(null)} />
             : sg ? <SermonGame g={sg} onEmote={onEmote} onDone={(score) => { onAward(`sermon:${sg.id}`, Math.round(score / 5), `Sermon game complete · ${sg.title}`); void record("sermon", sg.id, score); }} onBack={() => setSermon(null)} />
+            : msg ? <MessageStudy key={msg.id} message={msg as never} onEmote={onEmote} onBack={() => setReading(null)} game={gameFor(msg.id) ? () => { setSermon(gameFor(msg.id)!.id); setReading(null); } : undefined} onDone={() => onAward(`message:${msg.id}`, 25, `Message studied · ${msg.title}`)} />
+            : tab === "messages" ? <MessageList onOpen={setReading} />
             : tab === "church" ? <>
               <NameTag tag={tag} name={remote?.name ?? null} />
               <h3>1 · Your branch</h3>

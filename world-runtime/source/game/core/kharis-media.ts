@@ -12,6 +12,8 @@ export const KHARIS_CHANNEL = {
 /** YouTube's automatic "uploads" playlist: always the channel's newest messages. */
 export const LATEST_UPLOADS = "UU" + KHARIS_CHANNEL.id.slice(2);
 
+import { MESSAGES, messageDate } from "../../../../public/kharis-messages.mjs";
+
 export type Sermon = { id: string; title: string; minutes: number };
 export const SERMONS: Sermon[] = [
   { id: "I4cQ6D2ERuo", title: "Faith In Prayer", minutes: 77 },
@@ -33,9 +35,12 @@ export const latestEmbedUrl = (muted = false) =>
 export const thumbnailUrl = (id: string) => `https://i.ytimg.com/vi/${encodeURIComponent(id)}/hqdefault.jpg`;
 
 export type Announcement = { title: string; detail: string; href?: string };
+const newest = MESSAGES[0], kp2 = MESSAGES.find((m) => m.service === "kp2")!;
 export const ANNOUNCEMENTS: Announcement[] = [
+  { title: newest.title, detail: `${newest.speaker}, ${messageDate(newest)}. ${newest.idea} Study it in the Kharis app.`, href: newest.link },
+  { title: `KP2: ${kp2.title}`, detail: `${kp2.speaker}. ${kp2.idea} Study it in the Kharis app.`, href: kp2.link },
   { title: "Our new home", detail: "Kharis has acquired the former Spurgeon's College to restore it as a home for advancing the gospel.", href: "https://kharis.org" },
-  { title: "Kharis Phase Two", detail: "KP2 — find your local branch and get involved.", href: "https://kharis.org" },
+  { title: "Kharis Phase Two", detail: "KP2 meets in London, Romford, Birmingham, Barking, Southampton and Peterborough.", href: "https://kharis.org/kp2/" },
   { title: "Share your testimony", detail: "What has God done for you? Share it with the church family.", href: "https://kharis.org" },
   { title: "Sunday worship", detail: "Join a Kharis branch this Sunday. Times on kharis.org.", href: "https://kharis.org" },
   { title: "Watch online", detail: "New messages from Kharis Church every week on YouTube.", href: KHARIS_CHANNEL.url },

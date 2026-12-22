@@ -51,6 +51,7 @@ function paintFace(b: Brush, p: PersonSpec) {
   if (p.eyes === "smile") b.lines([[0.24, Y(FACE.eye - 0.022)], [0.33, Y(FACE.eye - 0.05)], [0.42, Y(FACE.eye - 0.022)]], dark, 0.024);
   const wide = p.eyes === "smile" || p.eyes === "wide" ? 0.15 : 0.1, m = FACE.mouth;
   b.line([[-wide, Y(m + 0.012)], [-wide * 0.45, Y(m - 0.006)], [wide * 0.45, Y(m - 0.006)], [wide, Y(m + 0.012)]], fem ? mix(p.skin, "#b0304a", 0.6) : mix(p.skin, "#5a1a26", 0.55), fem ? 0.05 : 0.04);
+  if (p.jaw) for (const s of [1, -1]) b.poly([[s * 0.62, Y(0.32)], [s * 1.04, Y(0.42)], [s * 1.04, Y(0.02)], [s * 0.5, Y(0.02)]], mix(p.skin, "#5a2a1c", 0.2));
   if (p.freckles) for (let i = 0; i < 12; i++) { const s = i % 2 ? 1 : -1; b.dot(s * (0.42 + ((i * 37) % 30) / 100), Y(0.3 + ((i * 53) % 10) / 100), 0.02, mix(p.skin, "#8a3a1e", 0.42)); }
   if (p.beard === "short") b.poly([[-1.05, Y(0.34)], [-0.4, Y(0.14)], [0.4, Y(0.14)], [1.05, Y(0.34)], [1.05, 1], [-1.05, 1]], mix(p.skin, p.hairColor, 0.5));
 }
@@ -125,7 +126,9 @@ function paintClothes(ctx: Ctx, t: Brush, arm: Brush, leg: Brush, p: PersonSpec)
   else if (["dress", "skirt"].includes(o)) { leg.band(0.7, 1, "#fff8ee"); leg.band(0.7, 0.75, shade(c, 0.05)); }
   else {
     const jean = new THREE.Color(L).getHSL({ h: 0, s: 0, l: 0 }), blue = jean.h > 0.52 && jean.h < 0.66 && jean.s > 0.12 && o !== "suit" && o !== "uniform" && o !== "scrubs";
-    if (blue) { leg.lines([[1.0, 0], [1.0, 1]], shade(L, -0.1), 0.06); leg.stitch([[0.88, 0], [0.88, 1]], "#e0a860", 0.05); leg.glow(0, 0.5, 0.9, shade(L, 0.2), 0.5); leg.band(0.86, 1, shade(L, 0.13)); }
+    if (p.pants === "cargo" && !["suit", "uniform", "hivis", "scrubs", "tracksuit"].includes(o)) { leg.both([[0.62, 0.34], [1.34, 0.34], [1.34, 0.72], [0.62, 0.72]], shade(L, -0.05)); leg.both([[0.58, 0.3], [1.38, 0.3], [1.38, 0.42], [0.58, 0.42]], shade(L, 0.07)); leg.lines([[0.98, 0.37], [0.98, 0.38]], "#e9dcbf", 0.09); leg.band(0.88, 1, shade(L, -0.09)); }
+    else if (p.pants === "chinos" && !["suit", "uniform", "hivis", "scrubs", "tracksuit"].includes(o)) { leg.line([[0, 0], [0, 1]], shade(L, 0.12), 0.05); leg.band(0.83, 0.86, shade(L, -0.12)); leg.band(0.86, 1, shade(L, 0.17)); }
+    else if (blue) { leg.lines([[1.0, 0], [1.0, 1]], shade(L, -0.1), 0.06); leg.stitch([[0.88, 0], [0.88, 1]], "#e0a860", 0.05); leg.glow(0, 0.5, 0.9, shade(L, 0.2), 0.5); leg.band(0.86, 1, shade(L, 0.13)); }
     else if (o === "tracksuit") leg.both([[0.75, 0], [1.2, 0], [1.2, 1], [0.75, 1]], under);
     else if (["suit", "uniform"].includes(o)) leg.line([[0, 0], [0, 1]], shade(L, 0.08), 0.06);
     else if (o === "hivis") { leg.band(0.52, 0.72, "#e4ea6a"); leg.band(0.58, 0.66, "#c3c9cf"); }
