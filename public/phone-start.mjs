@@ -12,6 +12,7 @@ export function mountPhoneStart(root, { name = '' } = {}) {
     <img class="ps-cast" src="assets/previews/kairos-cast.webp" width="1200" height="720" alt="" fetchpriority="high">
     <section class="ps-menu"><h1><img src="assets/brand/dove-badge.svg" alt="" width="52" height="52"><span>Kairos<br>World</span></h1>
       <a class="ps-go" href="#quickplay"><b>Play</b><span>Step into the Grand Lobby</span></a>
+      <a class="ps-life" href="#party"><b>Party games</b><span>Live, with friends</span></a>
       <a class="ps-life" href="#life"><b>Kairos Life</b><span>Live a whole life, offline</span></a></section>
     <nav class="ps-foot" aria-label="More"><a href="#kids">${svg('book')}Bible walk</a><a href="#character">${svg('person')}Character</a><button type="button" class="ps-who">${svg('key')}<span></span></button><button type="button" aria-expanded="false">${svg('more')}More</button></nav>
     <dialog class="ps-more" aria-label="More"><h2>More</h2><a href="https://kharis.org" target="_blank" rel="noopener">Kharis Church</a><a href="support.html" target="_blank" rel="noopener">Help and support</a><a href="privacy.html" target="_blank" rel="noopener">Privacy</a><button type="button" class="ps-save">Your save</button><p>Progress saves on this device. You don't need an account to play.</p><form method="dialog"><button>Close</button></form></dialog></main>`;

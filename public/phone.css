@@ -46,3 +46,4 @@
 .pl label { display: grid; gap: 4px; margin: 0 0 12px; } .pl input { min-height: 48px; padding: 0 14px; border: 2px solid #b9a5d0; border-radius: 14px; background: #fff; color: inherit; font: 600 18px Fredoka, system-ui; }
 .pl-row { display: flex; flex-wrap: wrap; gap: 8px; } .pl-row button { min-height: 46px; padding: 0 16px; border: 0; border-radius: 14px; background: #e6d5b6; color: inherit; font: inherit; cursor: pointer; } .pl-row .pl-go { background: #6b3fa0; color: #fff; }
 .pl button:focus-visible, .pl input:focus-visible { outline: 3px solid #e8a02e; outline-offset: 2px; }
+.ps-menu:has(a:nth-child(3)) { gap: 7px; } .ps-menu:has(a:nth-child(3)) a { padding-block: clamp(5px, 1.6vh, 13px); } .ps-menu:has(a:nth-child(3)) a b { font-size: clamp(19px, 5.6vh, 29px); } .ps-menu:has(a:nth-child(3)) :is(.ps-go, .ps-life) { border-bottom-width: 5px; }

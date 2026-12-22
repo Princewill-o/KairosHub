@@ -1,0 +1,31 @@
+# Party games
+
+Eight live games for up to 12 players, with computer players filling in. All rules, arenas and models are our own.
+
+| Game | From | What you do |
+| --- | --- | --- |
+| Bible Build Battle | many stories | Build the scene you are given, tour everyone's, give stars |
+| Higher Ground | Genesis 7 | Climb to the ark before the water reaches you |
+| Walls of Jericho | Joshua 6 | Stay up while the wall falls away |
+| The Lost Sheep | Luke 15 | Two teams bring sheep home |
+| Armour of God | Ephesians 6 | Collect all the pieces |
+| Through the Sea | Exodus 14 | Cross before the water closes |
+| Manna Rush | Exodus 16 | Gather what falls |
+| The Narrow Way | Matthew 7 | Stand on the right answer |
+
+## Parts
+- `server/party/`: rules, physics and content. The browser runs the same files for offline practice.
+- `server/live.mjs`: parties and the shared world on one server. `api/live.js` is the Vercel entry; `npm run world-server` runs it anywhere else.
+- `world-runtime/source/components/game/party/`: connection, 3D stage and screens.
+
+## How it stays up
+Vercel closes each connection at 300 s and may send players in one game to different machines. A player's connection is replaced before it closes, and the whole game is packed into the shared cache and handed to the machine players are arriving at. The host keeps the job through an 8 s blink. The server decides positions, scores and results; the browser only asks.
+
+## Safety
+No free typing: players use set phrases. Names are cleaned. Joining is by code, link or "Find a game now".
+
+## Checking
+`node --test party.test.mjs` plays every game locally. The GitHub workflow "Live play check" puts six players on the real site for over five minutes and fails if anyone disagrees on a result.
+
+## Limits
+Free-plan hosting has a monthly allowance and live games use it while anyone is connected. Quiet world connections are dropped after five minutes.

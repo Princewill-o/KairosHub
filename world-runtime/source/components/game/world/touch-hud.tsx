@@ -101,7 +101,7 @@ function Clock() {
   const w = weatherAt(new Date(now));
   return <span className="kx-clock" title={w.kind}>{gameDateAt(now).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" })}<i>{w.temp}°</i></span>;
 }
-const MOVE_ICON: Record<MoveId, ReactNode> = { wave: <Hand />, dance: <Music2 />, clap: <Clap />, cheer: <PartyPopper />, spin: <RotateCw />, bow: <Smile />, love: <Heart />, worship: <Sparkles />, laugh: <Laugh />, point: <Pointer />, salute: <Shield />, shrug: <HelpCircle />, sway: <Waves />, shuffle: <Footprints />, leap: <Star />, pray: <Flame /> };
+const MOVE_ICON: Record<MoveId, ReactNode> = { wave: <Hand />, dance: <Music2 />, clap: <Clap />, cheer: <PartyPopper />, spin: <RotateCw />, bow: <Smile />, love: <Heart />, worship: <Sparkles />, laugh: <Laugh />, point: <Pointer />, salute: <Shield />, shrug: <HelpCircle />, sway: <Waves />, shuffle: <Footprints />, highfive: <Hand />, jog: <Footprints />, leap: <Star />, pray: <Flame /> };
 /** A ring of moves round the middle of the screen. Pick with a tap, a number key, or the controller. */
 function MoveWheel({ onClose, church = false }: { onClose: () => void; church?: boolean }) {
   const box = useRef<HTMLDivElement>(null), [ring, setRing] = useState(0), shown = MOVES.slice(ring * 8, ring * 8 + 8), ringNow = useRef(0); ringNow.current = ring;

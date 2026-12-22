@@ -1,0 +1,7 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import { build } from 'esbuild';
+const root = process.cwd(), S = './world-runtime/source/';
+const load = async (code) => { const r = await build({ stdin: { contents: code, resolveDir: root }, bundle: true, write: false, format: 'esm', platform: 'node', alias: { '@': `${root}/world-runtime/source` } }); return import(`data:text/javascript;base64,${Buffer.from(r.outputFiles[0].text).toString('base64')}`); };
+const D = await load(`export * from '${S}game/core/doing'`), P = await import('./server/world-protocol.mjs'), C = await import('./server/party/content.mjs');
+test('an action starts, can be stopped, and ends by itself', () => { D.perform('eat', { prop: 'burger', secs: 2 }); assert.equal(D.doing().anim, 'eat'); D.stopDoing('open'); assert.ok(D.doing()); D.stopDoing('eat'); assert.equal(D.doing(), null); });
+test('every everyday action names a move and a length', () => { for (const [id, [anim, , secs]] of Object.entries(D.DOES)) { assert.ok(anim, id); assert.ok(secs > 0 && secs < 30, id); assert.equal(D.act(id), true); } assert.equal(D.act('nothing'), false); for (const n of [0, .5, .999]) assert.ok(D.someFood(n)); });
+test('every sample build fits its plot and uses real pieces', () => { for (const [name, rows] of Object.entries(C.SAMPLES)) for (const [x, y, z, piece, colour] of rows) assert.ok(x >= 0 && x < 12 && z >= 0 && z < 12 && y >= 0 && C.PIECES[piece] && C.COLOURS[colour], `${name}: ${[x, y, z, piece, colour]}`); });

@@ -13,4 +13,4 @@ Everyone on the same map and server (e.g. `city` · `lse-1`) shares one realtime
 - **Client:** `world-runtime/bridge/platform.tsx` `useWorld`: hello, moves, chat, ping, reconnect with backoff.
   Kairos Life (offline), story mode and your home stay solo.
 
-Vercel can't hold WebSockets; on Vercel use the Node server elsewhere and set `kairos-world-server`.
+On the live site `api/live.js` holds the WebSockets (world and party games) on Vercel. See `docs/design/party-games.md`. To run it yourself use `npm run world-server` and set `kairos-live-server`.
