@@ -19,7 +19,7 @@ Eight live games for up to 12 players, with computer players filling in. All rul
 - `world-runtime/source/components/game/party/`: connection, 3D stage and screens.
 
 ## How it stays up
-Vercel closes each connection at 300 s and may send players in one game to different machines. A player's connection is replaced before it closes, and the whole game is packed into the shared cache and handed to the machine players are arriving at. The host keeps the job through an 8 s blink. If a machine disappears without warning (a new version going live, say), another takes the game from its last copy after 18 s, and players keep their seats for 43 s while they find it. `party-loss.test.mjs` checks this. The server decides positions, scores and results; the browser only asks.
+Vercel closes each connection at 300 s and spreads players over several machines. A player's connection is replaced before it closes. Somebody who lands on the wrong machine knocks again until they reach the game; the game itself only moves (through the shared cache) when its machine has stopped receiving new connections. Whoever takes a game checks nobody else took it at the same moment, and if two copies ever run, one steps down. The host keeps the job through an 8 s blink. If a machine disappears without warning (a new version going live, say), another takes the game from its last copy after 18 s, and players keep their seats for 43 s while they find it. `party-loss.test.mjs` checks this. The server decides positions, scores and results; the browser only asks.
 
 ## Safety
 No free typing: players use set phrases. Names are cleaned. Joining is by code, link or "Find a game now".

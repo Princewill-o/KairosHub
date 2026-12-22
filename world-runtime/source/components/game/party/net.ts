@@ -30,7 +30,10 @@ export function openLive(want: Want, on: (m: Msg) => void, status: (s: Line) => 
         // The game is there but doesn't know this seat: sit down again as a new player.
         if (m.stranger && seat) { want = { ...want, want: "join", code: seat.code } as Want; seat = null; }
         const held = !!(seat || lostAt) && main?.readyState !== 1; if (held) lostAt ||= Date.now();
-        if (m.retry && (held ? Date.now() - lostAt < 43_000 : tries < 16)) { tries++; if (tries === 2 && main?.readyState === 1) main.send(JSON.stringify({ t: "letgo" })); if (quick && tries > 9) { quick = false; want = { ...want, want: "quick", last: true } as Want; } later(dial, Math.min(2000, 200 + tries * 110)); return; } if (main?.readyState === 1) { tries = 0; later(dial, 5000); return; } done = true; clearInterval(beat); on(m); return; }
+        if (m.retry && (held ? Date.now() - lostAt < 43_000 : tries < (m.there ? 40 : 5) || (quick && tries < 16))) { tries++;
+          // Still playing on the old line, and the new one never lands beside the game: ask for the game to be let go.
+          if (tries > 8 && main?.readyState === 1) main.send(JSON.stringify({ t: "letgo" })); if (quick && tries > 9 && !m.there) { quick = false; want = { ...want, want: "quick", last: true } as Want; }
+          later(dial, Math.min(700, 120 + tries * 50) + Math.random() * 120); return; } if (main?.readyState === 1) { tries = 0; later(dial, 5000); return; } done = true; clearInterval(beat); on(m); return; }
       if (m.t === "move") { if (main === s) { s.onclose = null; main = null; s.close(); lostAt ||= Date.now(); tries = 0; dial(); } return; }
       if (m.t === "pong") { ping = Math.round(performance.now() - m.at); return; } if (main === s) give(m); };
     s.onclose = () => { clearTimeout(slow); if (done || (main !== s && main?.readyState === 1)) return; if (in_ || seat) { main = null; status("lost"); lostAt ||= Date.now(); if (Date.now() - lostAt > 43_000) { done = true; clearInterval(beat); on({ t: "no", why: "The connection was lost for too long." }); return; } later(dial, Math.min(4000, 400 * ++tries)); } else if (tries++ < 3) later(dial, 700 * tries); else { done = true; clearInterval(beat); on({ t: "no", why: "Can't reach the game server. Check your internet, or play here with computer players." }); } };

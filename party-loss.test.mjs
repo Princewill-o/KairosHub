@@ -14,7 +14,7 @@ test('when a machine dies without a word, everyone gets back into the same game 
 const slowStore = () => { const m = memoryStore(), lag = () => new Promise((r) => setTimeout(r, 10 + Math.random() * 40)); return { async get(k) { await lag(); const v = await m.get(k); return v && structuredClone(v); }, async set(k, v) { const c = structuredClone(v); await lag(); await m.set(k, c); }, async delete(k) { await lag(); await m.delete(k); } }; };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms)), talk = (hub) => { const box = [], c = hub.connect((s) => box.push(JSON.parse(s))); return { box, say: (m) => c.message(JSON.stringify(m)), in: () => box.findLast((m) => m.t === 'in'), close: c.close }; };
 test('two machines reaching for one party at the same moment: only one gets it', async () => {
-  for (let n = 0; n < 6; n++) { const store = slowStore(), [a, b, c] = ['a', 'b', 'c'].map((name) => createHub({ store, name })), host = talk(a); host.say({ t: 'hi', want: 'create', name: 'Ruth' }); await wait(120); const { code } = host.in(); host.say({ t: 'letgo' }); await wait(120);
+  for (let n = 0; n < 6; n++) { const store = slowStore(), [a, b, c] = ['a', 'b', 'c'].map((name) => createHub({ store, name })), host = talk(a); host.say({ t: 'hi', want: 'create', name: 'Ruth' }); await wait(120); const { code } = host.in(); for (let k = 0; k < 6; k++) host.say({ t: 'letgo' }); await wait(120);
     const x = talk(b), y = talk(c); x.say({ t: 'hi', want: 'join', code, name: 'Boaz' }); y.say({ t: 'hi', want: 'join', code, name: 'Naomi' }); await wait(700); assert.equal([a, b, c].filter((h) => h.parties.has(code)).length, 1, `try ${n}`); assert.equal(Number(!!x.in()) + Number(!!y.in()), 1); }
 });
 test('if two copies ever run, one steps down and sends its players to the other', async () => {
@@ -23,3 +23,22 @@ test('if two copies ever run, one steps down and sends its players to the other'
   for (let i = 0; i < 8; i++) { shift += 4100; a.tick(); await wait(15); b.tick(); await wait(15); } assert.ok(a.parties.has(code)); assert.ok(!b.parties.has(code)); assert.ok(guest.box.some((m) => m.t === 'move')); assert.ok(!host.box.some((m) => m.t === 'move'));
   const again = talk(a); again.say({ t: 'hi', want: 'resume', code, token: guest.in().token }); await wait(30); assert.ok(again.box.find((m) => m.t === 'no').stranger, 'told to sit down again'); 
 });
+
+/** Six real clients, with every new connection landing on whichever machine `pick` says. */
+const crowd = async (pick, act) => {
+  const store = slowStore(), hubs = ['a', 'b', 'c', 'd'].map((name) => createHub({ store, name })), timer = setInterval(() => hubs.forEach((h) => h.tick()), 100), lines = []; let opened = 0;
+  class Line { constructor() { this.readyState = 0; opened++; lines.push(this); const h = hubs[pick()]; setTimeout(() => { if (this.readyState) return; this.readyState = 1; this.c = h.connect((s) => setTimeout(() => this.readyState === 1 && this.onmessage?.({ data: s }), 15), () => this.close()); this.onopen?.(); }, 40); } send(s) { setTimeout(() => this.c?.message(s), 15); } close() { if (this.readyState === 3) return; this.readyState = 3; this.c?.close(); setTimeout(() => this.onclose?.(), 1); } }
+  const player = (want, swap) => { const p = { ins: 0, no: null, states: 0 }; p.link = openLive({ avatar: {}, mode: 'manna', ...want }, (m) => { if (m.t === 'in') { p.ins++; p.id = m.id; p.code = m.code; } if (m.t === 'no') p.no = m.why; if (m.t === 'room') p.room = m; if (m.t === 's') p.states++; }, () => {}, { Socket: Line, address: 'x', swap }); return p; }, until = async (f, ms) => { const end = Date.now() + ms; while (!f()) { if (Date.now() > end) return false; await wait(40); } return true; };
+  const all = []; try { await act({ player: (w, swap) => { const p = player(w, swap); all.push(p); return p; }, until, hubs, opened: () => opened }); } finally { all.forEach((p) => p.link.close()); clearInterval(timer); lines.forEach((l) => l.close()); }
+};
+test('players spread over four machines all find the game, and it stays put while they do', { timeout: 60_000 }, () => crowd(() => Math.floor(Math.random() * 4), async ({ player, until, hubs }) => {
+  const host = player({ want: 'create', name: 'Ruth' }); assert.ok(await until(() => host.ins, 3000)); const at = hubs.findIndex((h) => h.parties.has(host.code)), guests = [1, 2, 3, 4, 5].map((i) => player({ want: 'join', code: host.code, name: `Guest ${i}` })); assert.ok(await until(() => guests.every((g) => g.ins), 20_000), 'everyone in');
+  assert.equal(hubs.findIndex((h) => h.parties.has(host.code)), at, 'never moved'); assert.equal(host.ins, 1); host.link.send({ t: 'start' }); await wait(5500); const n = [host, ...guests].map((p) => p.states); await wait(2000); [host, ...guests].forEach((p, i) => assert.ok(p.states - n[i] >= 14, `updates ${p.states - n[i]}`));
+}));
+test('when new connections stop reaching the game’s machine, the game goes to where they land', { timeout: 60_000 }, () => { let to = 0; return crowd(() => to, async ({ player, until, hubs }) => {
+  const host = player({ want: 'create', name: 'Ruth' }); assert.ok(await until(() => host.ins, 3000)); to = 2; const late = player({ want: 'join', code: host.code, name: 'Boaz' }); assert.ok(await until(() => late.ins && host.ins > 1, 20_000), 'both in'); assert.ok(hubs[2].parties.has(host.code)); assert.equal(hubs.filter((h) => h.parties.has(host.code)).length, 1);
+}); });
+test('a line being replaced lands elsewhere: play goes on until the game has followed', { timeout: 60_000 }, () => { let to = 0; return crowd(() => to, async ({ player, until, hubs }) => {
+  const host = player({ want: 'create', name: 'Ruth' }, 1500); assert.ok(await until(() => host.ins, 3000)); to = 1; assert.ok(await until(() => hubs[1].parties.has(host.code), 25_000), 'moved'); assert.ok(await until(() => host.ins > 1, 5000)); assert.equal(host.no, null);
+}); });
+test('a wrong code is answered quickly', () => crowd(() => Math.floor(Math.random() * 4), async ({ player, until }) => { const p = player({ want: 'join', code: 'ZZZZZ', name: 'Boaz' }); assert.ok(await until(() => p.no, 4000)); assert.match(p.no, /code/); }));
