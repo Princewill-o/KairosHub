@@ -48,7 +48,7 @@ try {
   let look = LOOKS.garden, scenes: Scene[] = [], ticket = 0, at = 0, moving = false, along = 0, held = false, near = -1;
   let path: THREE.CatmullRomCurve3[] = [];
   const stop = (i: number) => new THREE.Vector3(0, 0, -i * GAP);
-  const heroSpot = (i: number) => stop(i).add(new THREE.Vector3(-1.5, 0, 1.75));
+  const heroSpot = (i: number) => stop(i).add(new THREE.Vector3(host.clientWidth < host.clientHeight * 0.85 ? -1.05 : -1.5, 0, 1.75));
 
   function clear() { props.flat().forEach(freeProp); people.forEach((p) => p.ch.dispose()); scenery.forEach((o) => { (o as THREE.Mesh).geometry?.dispose(); o.traverse((c) => (c as THREE.Mesh).geometry?.dispose()); o.removeFromParent(); }); props = []; people = []; scenery = []; }
   function land() {
