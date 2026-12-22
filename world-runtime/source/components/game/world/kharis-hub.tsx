@@ -24,9 +24,9 @@ async function api(path: string, body?: object): Promise<{ status: number; data:
 }
 
 type Tab = "messages" | "church" | "serve" | "sermons" | "board";
-export function KharisHub({ tag, onTag, onClose, onEmote, onAward }: { tag: KharisTag | null; onTag: (t: KharisTag) => void; onClose: () => void; onEmote: (anim: string) => void; onAward: (id: string, grace: number, message: string) => void }) {
+export function KharisHub({ tag, onTag, onClose, onEmote, onAward, open = null }: { /** Open straight at one message's study. */ open?: string | null; tag: KharisTag | null; onTag: (t: KharisTag) => void; onClose: () => void; onEmote: (anim: string) => void; onAward: (id: string, grace: number, message: string) => void }) {
   const [tab, setTab] = useState<Tab>(tag ? "messages" : "church");
-  const [reading, setReading] = useState<string | null>(null);
+  const [reading, setReading] = useState<string | null>(open);
   const [remote, setRemote] = useState<Remote | null>(null);
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
   const [scenario, setScenario] = useState<string | null>(null);

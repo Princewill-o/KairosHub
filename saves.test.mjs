@@ -1,0 +1,33 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import { DatabaseSync } from 'node:sqlite';
+import { checksum, collect, decide, downloadAll, pack, restore, sync, unpack } from './public/saves.mjs'; import { bookList, scripture } from './public/scripture-local.mjs';
+class Box { constructor(o = {}) { this.m = new Map(Object.entries(o)); } get length() { return this.m.size; } key(i) { return [...this.m.keys()][i]; } getItem(k) { return this.m.get(k) ?? null; } setItem(k, v) { this.m.set(k, String(v)); } removeItem(k) { this.m.delete(k); } }
+const disk = async (u) => { try { return new Response(fs.readFileSync(new URL('./public' + u, import.meta.url))); } catch { throw TypeError('offline'); } };
+test('a save moves whole from one device to another, and leaves private and device-only things behind', async () => {
+  const phone = new Box({ 'kairos-accounts-v1': '{"a":1}', 'kairos-world:p1:life:x:world-home': '{"owned":["flat"]}', 'illuminated:needs': '{}', 'kairos-friends-key-v1': 'SECRET', 'kairos-controls-v1': 'mine', other: 'no' });
+  const code = await pack(collect(phone)); assert.match(code, /^KAIROS1\./); const save = await unpack(` ${code.slice(0, 20)}\n${code.slice(20)} `), web = new Box({ 'kairos-old': '1', 'kairos-friends-key-v1': 'WEB', theme: 'dark' }); restore(save.keys, web);
+  assert.equal(web.getItem('kairos-world:p1:life:x:world-home'), '{"owned":["flat"]}'); assert.equal(web.getItem('kairos-old'), null); assert.equal(web.getItem('kairos-friends-key-v1'), 'WEB'); assert.equal(web.getItem('theme'), 'dark'); assert.ok(!JSON.stringify(save).includes('SECRET')); assert.equal(checksum(collect(phone)), checksum(collect(web)));
+});
+test('a damaged save is refused and a full device keeps what it had', async () => {
+  await assert.rejects(unpack('KAIROS1.abcd'), /damaged/); await assert.rejects(unpack('hello'), /isn't a Kairos save/);
+  const small = new Box({ 'kairos-a': '1' }), set = small.setItem.bind(small); let tight = true; small.setItem = (k, v) => { if (tight && k === 'kairos-big') { tight = false; throw Error('quota'); } set(k, v); }; assert.throws(() => restore({ 'kairos-b': '2', 'kairos-big': 'x' }, small), /not enough room/); assert.deepEqual(collect(small), { 'kairos-a': '1' });
+});
+test('sync never throws away play: it asks when both devices moved on', async () => {
+  assert.equal(decide({ mine: 'a', last: null, rev: 0, remoteRev: 0 }), 'push'); assert.equal(decide({ mine: 'a', last: 'a', rev: 1, remoteRev: 2 }), 'pull'); assert.equal(decide({ mine: 'b', last: 'a', rev: 1, remoteRev: 1 }), 'push'); assert.equal(decide({ mine: 'b', last: 'a', rev: 1, remoteRev: 2 }), 'ask'); assert.equal(decide({ mine: 'a', last: 'a', rev: 2, remoteRev: 2 }), 'same');
+  let row = { rev: 0 }; const api = async (_p, body) => { if (!body) return row; if (body.base !== row.rev) throw Object.assign(Error('no'), { status: 409 }); row = { rev: row.rev + 1, data: body.data, updatedAt: 1 }; return { rev: row.rev }; };
+  const phone = new Box({ 'kairos-grace': '300' }), web = new Box(); let reloads = 0; const o = { api, reload: () => reloads++ }; assert.equal(await sync({ ...o, storage: phone }), 'push'); assert.equal(await sync({ ...o, storage: web }), 'pull'); assert.equal(web.getItem('kairos-grace'), '300'); assert.equal(reloads, 1);
+  web.setItem('kairos-grace', '350'); assert.equal(await sync({ ...o, storage: web }), 'push'); phone.setItem('kairos-grace', '310'); assert.equal(await sync({ ...o, storage: phone, sendOnly: true }), 'later'); assert.equal(await sync({ ...o, storage: phone }), 'later'); assert.equal(phone.getItem('kairos-grace'), '310'); assert.equal(await sync({ ...o, storage: phone, ask: async () => 'account' }), 'pull'); assert.equal(phone.getItem('kairos-grace'), '350');
+  assert.equal(await sync({ api: async () => { throw Object.assign(Error(), { status: 503 }); }, storage: phone }), 'offline'); assert.equal(await sync({ api: async () => { throw Object.assign(Error(), { status: 401 }); }, storage: phone }), 'signed-out');
+});
+test('the account keeps one save per player and refuses to undo a newer one', () => {
+  const db = new DatabaseSync(':memory:'); db.exec('CREATE TABLE family_accounts(id TEXT PRIMARY KEY);' + fs.readFileSync('drizzle/0006_saves.sql', 'utf8') + "INSERT INTO family_accounts VALUES('f')"); const sql = /prepare\("(INSERT INTO kairos_saves[^"]+)"\)/.exec(fs.readFileSync('server/family.mjs', 'utf8'))[1], put = (base, d) => db.prepare(sql).run('o', 'f', base + 1, d, 1), now = () => db.prepare('SELECT rev,data FROM kairos_saves').get();
+  put(0, 'a'); put(1, 'b'); put(0, 'stale'); assert.deepEqual({ ...now() }, { rev: 2, data: 'b' }); assert.match(fs.readFileSync('supabase/migrations/20261222180000_kairos_saves.sql', 'utf8'), /ENABLE ROW LEVEL SECURITY/);
+});
+test('the whole King James Bible is on the device', async () => {
+  const books = await bookList(disk); assert.equal(books.length, 66); let verses = 0; for (const b of books) { const c = JSON.parse(fs.readFileSync(`public/scripture/kjv/${b.id}.json`, 'utf8')); assert.equal(c.length, b.chapters); verses += c.flat().length; } assert.equal(verses, 31102);
+  const r = await (await scripture('/api/scripture/JHN/3?version=KJV', {}, disk)).json(); assert.match(r.chapter.content[15].content[0], /^For God so loved the world/); assert.equal((await scripture('/api/scripture/JHN/99?version=KJV', {}, disk)).status, 404);
+  const look = await (await scripture('/api/scripture?reference=John%203%3A16', {}, disk)).json(); assert.equal(look.translationId, 'kjv'); assert.equal(look.translation, 'King James Version');
+});
+test('the website can be downloaded whole', async () => {
+  const kept = new Map(), store = { open: async () => ({ match: async (k) => kept.get(k), put: async (k, v) => kept.set(k, v) }) }, files = ['/a.js', '/world3d/b.glb']; const fetcher = async (u) => (u === '/files.json' ? Response.json({ cache: 'kairos-files-x', files }) : new Response('ok')); assert.equal(await downloadAll(() => {}, { fetcher, store }), 2); assert.equal(kept.size, 2); await assert.rejects(downloadAll(() => {}, { fetcher: async (u) => (u === '/files.json' ? Response.json({ cache: 'c', files: ['/zz'] }) : new Response('', { status: 500 })), store }), /didn't arrive/);
+});
+test('nothing in the game waits for a world server', () => { const bridge = fs.readFileSync('world-runtime/bridge/platform.tsx', 'utf8'); assert.match(bridge, /if\(!server\|\|/); assert.ok(!/'reconnecting'|'connecting'/.test(bridge)); assert.ok(!/KAIROS_WORLD_SERVER/.test(fs.readFileSync('native/native.js', 'utf8'))); });

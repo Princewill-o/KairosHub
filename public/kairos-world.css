@@ -42,7 +42,7 @@
 .kairos-world-shell .world-dock { animation: mgs-dock .7s cubic-bezier(.2, .9, .3, 1); }
 @media (prefers-reduced-motion: reduce) { .kairos-world-shell .grace-window[open], .kairos-world-shell .world-dock { animation: none; } }
 
-.safe-probe { position: fixed; visibility: hidden; pointer-events: none; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+.safe-probe { position: fixed; visibility: hidden; pointer-events: none; padding: var(--sat, env(safe-area-inset-top)) var(--sar, env(safe-area-inset-right)) var(--sab, env(safe-area-inset-bottom)) var(--sal, env(safe-area-inset-left)); }
 /* On touch the game's own menu holds these, so the whole screen is the world. */
 /* Everything on this bar now lives in the game's own menu, on every screen. */
 .kairos-world-shell .world-dock, .kairos-world-shell .world-location { display: none !important; }

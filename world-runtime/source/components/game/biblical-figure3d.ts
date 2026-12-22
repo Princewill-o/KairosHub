@@ -22,7 +22,7 @@ export function costumeSpec(c: Costume): Partial<PersonSpec> {
     outfit: c.armour ? "armour" : "robe", top: c.robe, legs: c.robe, shoe: "#7a5232", sandals: true,
     beard: c.beard ?? "none", frame: woman || c.hair === "long" && !c.beard ? "fem" : "masc", sash: c.sash ?? "#7a4a2a", trim: c.trim, mantle: c.mantle,
     hat: c.head === "helmet" ? "roman" : c.head ?? "none", hatColor: c.veil ?? (c.head === "tall-hat" ? "#5a2d6b" : "#efe6d2"),
-    prop: c.prop, glasses: false, scarf: false, backpack: false, accent: undefined, under: undefined, shorts: false,
+    ...(c.build === "giant" ? { build: "giant" as const } : {}), prop: c.prop, glasses: false, scarf: false, backpack: false, accent: undefined, under: undefined, shorts: false,
   };
 }
 export async function buildFigure(c: Costume, height = 1.15, style: "avatar" | "felt" = "avatar"): Promise<Character3D> {

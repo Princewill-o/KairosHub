@@ -20,6 +20,7 @@ import { boundKey } from "@/game/core/input-state";
 import { lowNeeds, nextGoal } from "@/game/core/hud-rules";
 import { MOVES, type MoveId } from "@/game/core/toy-motion";
 import { useNeeds } from "./use-needs";
+import { did } from "@/game/core/missions";
 import { useQuestDone, type Quest } from "./life-hud";
 import { keyLabel, stickFrom } from "../../../../../public/controls.mjs";
 import { SkinBust } from "../skin-bust";
@@ -101,9 +102,9 @@ function Clock() {
 }
 const MOVE_ICON: Record<MoveId, ReactNode> = { wave: <Hand />, dance: <Music2 />, clap: <Clap />, cheer: <PartyPopper />, spin: <RotateCw />, bow: <Smile />, love: <Heart />, worship: <Sparkles />, laugh: <Laugh />, point: <Pointer />, salute: <Shield />, shrug: <HelpCircle />, sway: <Waves />, shuffle: <Footprints />, leap: <Star />, pray: <Flame /> };
 /** A ring of moves round the middle of the screen. Pick with a tap, a number key, or the controller. */
-function MoveWheel({ onClose }: { onClose: () => void }) {
+function MoveWheel({ onClose, church = false }: { onClose: () => void; church?: boolean }) {
   const box = useRef<HTMLDivElement>(null), [ring, setRing] = useState(0), shown = MOVES.slice(ring * 8, ring * 8 + 8), ringNow = useRef(0); ringNow.current = ring;
-  const pick = (m: (typeof MOVES)[number]) => { buzz("medium"); (globalThis as { __kairosEmote?: { anim: string; until: number } }).__kairosEmote = { anim: m.id, until: performance.now() + m.secs * 1000 }; onClose(); };
+  const pick = (m: (typeof MOVES)[number]) => { buzz("medium"); (globalThis as { __kairosEmote?: { anim: string; until: number } }).__kairosEmote = { anim: m.id, until: performance.now() + m.secs * 1000 }; if (m.id === "worship" && church) did("worship"); onClose(); };
   useEffect(() => {
     box.current?.querySelector<HTMLElement>(".kx-move")?.focus({ preventScroll: true });
     const k = (e: KeyboardEvent) => { const n = +e.key; if (n >= 1 && n <= 8) { e.preventDefault(); e.stopPropagation(); pick(MOVES[ringNow.current * 8 + n - 1]); } else if (e.key === "Tab" && !e.shiftKey) { e.preventDefault(); setRing((v) => 1 - v); } else if (e.key === "Escape" || e.key.toLowerCase() === boundKey("moves")) { e.preventDefault(); e.stopPropagation(); onClose(); } };
@@ -189,6 +190,7 @@ export function TouchHud({ avatar, name, money, xp = 0, car = false, bike = fals
           {sheet === "you" ? <SlotHost name="info" className="kx-info" /> : <>
             <SlotHost name="menu" className="kx-go" />
             <div className="kx-tiles">
+              {!story && <Tile icon={<Flag />} label="Missions" on={() => window.dispatchEvent(new CustomEvent("kairos-open-missions"))} />}
               {!story && <Tile icon={<Globe2 />} label="World map" on={() => onGrace("atlas")} />}
               {!story && <Tile icon={<Users />} label="Friends" on={() => onGrace("social")} />}
               <Tile icon={<Book />} label="Kids Bible walk" on={() => { (window.top ?? window).location.hash = "#kids"; }} />
@@ -203,7 +205,7 @@ export function TouchHud({ avatar, name, money, xp = 0, car = false, bike = fals
         </div>
       </section>
     </div>}
-    {wheel && !hidden && !sheet && !editing && <MoveWheel onClose={() => setWheel(false)} />}
+    {wheel && !hidden && !sheet && !editing && <MoveWheel church={seats} onClose={() => setWheel(false)} />}
     {editing && <div className="kx-edit" role="dialog" aria-label="Arrange your buttons">
       <p><b>Drag any button to where your thumb wants it.</b> This saves for {turn}. Turn your phone to arrange the other way.</p>
       <label>Size <input type="range" min="0.75" max="1.4" step="0.05" value={s.size} onChange={(e) => saveControls({ ...s, size: +e.target.value })} /></label>

@@ -3,6 +3,7 @@
  * service; the 3D scene reads CHURCH_SCREEN every frame to draw the big
  * EasyWorship-style scripture screen and to fill the seats.
  */
+import { scripture } from "../../../../public/scripture-local.mjs";
 export const CHURCH_SCREEN = {
   active: false,
   reference: "",
@@ -45,7 +46,7 @@ const text = (p: Part): string => (typeof p === "string" ? p : p?.text ?? (p?.co
 export async function kjvVerses(reading: string, signal?: AbortSignal) {
   const ref = parseReading(reading);
   if (!ref) throw Error("Unknown passage");
-  const res = await fetch(ref.url, { signal });
+  const res = await scripture(ref.url, { signal });
   const data = await res.json();
   if (!res.ok) throw Error(data.error || "Passage unavailable");
   return ((data.chapter?.content || []) as { type: string; number: number; content: Part[] }[])

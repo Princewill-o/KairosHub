@@ -8,7 +8,6 @@
   if (!cap || !cap.isNativePlatform || !cap.isNativePlatform()) return;
   const SITE = "__SITE__";
   window.KAIROS_NATIVE = cap.getPlatform();
-  window.KAIROS_WORLD_SERVER = window.KAIROS_WORLD_SERVER || SITE.replace(/^http/, "ws");
   const http = cap.Plugins && cap.Plugins.CapacitorHttp, web = window.fetch.bind(window);
   window.fetch = async (input, init = {}) => {
     const raw = typeof input === "string" ? input : input && input.url, url = new URL(raw, location.href);

@@ -13,6 +13,9 @@ import {restoreFamily, familyApi, loadCloudProgress, syncStatus} from './family-
 import {mountKairosWorld,worldJourney} from './kairos-world.mjs';
 import {installColorMode} from './color-mode.mjs';
 import {mountLanding} from './landing.mjs';
+import {mountPhoneStart} from './phone-start.mjs';
+import {phonePage} from './phone.mjs';
+import {ask,sync} from './saves.mjs';
 import { arcade } from './library/app.mjs';
 import { mobileTabs } from './library/mobile.mjs';
 
@@ -390,7 +393,7 @@ function route() {
   if(!GRACE_EMBED && (!hash || hash==='landing')){
     stop();document.documentElement.classList.remove('world-playing');
     document.documentElement.dataset.audience='landing';
-    activeModule=mountLanding(document.querySelector('#app'));window.scrollTo(0,0);return;
+    activeModule=phonePage()?mountPhoneStart(document.querySelector('#app'),{name:accounts.active()?.cloud?accounts.active().name:''}):mountLanding(document.querySelector('#app'));window.scrollTo(0,0);return;
   }
   // The kids' Bible walk and its lesson plans.
   if(!GRACE_EMBED && (hash==='kids'||hash.startsWith('kids/'))){
@@ -480,6 +483,8 @@ else {
   document.querySelector('#app').innerHTML = '<main><p role="status">Opening your journey…</p></main>';
   restoreFamily().finally(route);
 }
+// Signed in: the website and the app keep the same save. Checked when you arrive and when you leave, never while you play.
+if(!GRACE_EMBED){const hello=()=>{if(!document.documentElement.classList.contains('world-playing')&&(accounts.active()?.cloud||localStorage.getItem('kairos-save-rev')))void sync({api:familyApi,ask});};setTimeout(hello,1500);addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&localStorage.getItem('kairos-save-rev'))void sync({api:familyApi,sendOnly:true});});}
 installColorMode(theme,value=>{theme=value;save();});
 
 if (!window.KAIROS_NATIVE && "serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(()=>{});

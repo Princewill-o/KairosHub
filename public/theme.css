@@ -69,8 +69,8 @@ footer{max-width:1120px;margin:0 auto;padding:18px 24px 30px;display:flex;justif
 
 /* Phone and tablet shell */
 @media(max-width:1024px){
- body{padding-bottom:calc(var(--tab-height) + env(safe-area-inset-bottom) + 12px)}
- .topbar{margin:10px 12px 0;padding:calc(6px + env(safe-area-inset-top)) 10px 6px 14px;border-radius:18px;box-shadow:0 4px 0 var(--kg-outline);border:var(--kg-edge) solid var(--kg-outline)}
+ body{padding-bottom:calc(var(--tab-height) + var(--sab, env(safe-area-inset-bottom)) + 12px)}
+ .topbar{margin:10px 12px 0;padding:calc(6px + var(--sat, env(safe-area-inset-top))) 10px 6px 14px;border-radius:18px;box-shadow:0 4px 0 var(--kg-outline);border:var(--kg-edge) solid var(--kg-outline)}
  .topbar .brand{font-size:24px}.topbar .brand .icon{width:36px;height:36px}
  .top-tools .streak{display:none}
  .mobile-tabs{grid-template-columns:repeat(3,1fr);background:var(--kg-surface);border-top:var(--kg-edge) solid var(--kg-outline);box-shadow:none}

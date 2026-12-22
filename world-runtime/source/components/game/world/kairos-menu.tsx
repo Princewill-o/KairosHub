@@ -16,7 +16,7 @@ const TABS: Record<Mode, { label: string; sub: string; hint: string; tiles: Tile
     sub: "Quick play",
     hint: "The whole world with friends, chat and calls. No ageing. Jump in and out.",
     tiles: [
-      { id: "london", img: "london", title: "London Square", tag: "Live", line: "Walk out into the city with everyone online." },
+      { id: "london", img: "london", title: "London Square", tag: "Live", line: "Walk out into the city." },
       { id: "ltbs", img: "ltbs", title: "LTBS Stories", line: "Step through a portal into David, Esther, Ruth or Daniel." },
       { id: "church", img: "church", title: "Sunday at Kharis", tag: "2pm", line: "A packed hall, the Word on the big screen." },
       { id: "airport", img: "airport", title: "Kairos Air", line: "Fly to the Highlands and the Kharis branches." },

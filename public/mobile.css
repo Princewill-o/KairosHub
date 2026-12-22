@@ -14,16 +14,16 @@ button,a{touch-action:manipulation}button:focus-visible,a:focus-visible{outline:
 .hero-copy h2{color:#fffbed!important}
 .dpad button,.d-pad button,.action-button,.catch-button{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 @media(max-width:1024px){
- body{padding-bottom:calc(var(--tab-height) + env(safe-area-inset-bottom) + 16px)}
- .topbar{height:auto;min-height:56px;margin:8px 12px 0;padding:calc(6px + env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 6px max(12px,env(safe-area-inset-left));background:var(--app-surface);border:1px solid var(--app-line);border-radius:17px;box-shadow:0 8px 22px #20152d12;gap:10px;flex-wrap:nowrap;max-width:none}
+ body{padding-bottom:calc(var(--tab-height) + var(--sab, env(safe-area-inset-bottom)) + 16px)}
+ .topbar{height:auto;min-height:56px;margin:8px 12px 0;padding:calc(6px + var(--sat, env(safe-area-inset-top))) max(12px,var(--sar, env(safe-area-inset-right))) 6px max(12px,var(--sal, env(safe-area-inset-left)));background:var(--app-surface);border:1px solid var(--app-line);border-radius:17px;box-shadow:0 8px 22px #20152d12;gap:10px;flex-wrap:nowrap;max-width:none}
  .topbar nav{display:none}.topbar .brand{font-size:26px;letter-spacing:-1px}.brand-sub{font-size:8px}.topbar .brand .icon{width:35px;height:35px}
  .top-tools{margin-left:auto;gap:8px}.top-tools select,.top-tools .streak{display:none}
  .top-tools button{min-width:44px;min-height:44px;border-radius:15px;box-shadow:none}.theme-toggle{background:var(--app-bg);color:var(--app-text);border:1px solid var(--app-line)}
- .mobile-tabs{position:fixed;bottom:0;left:0;right:0;z-index:30;display:grid;grid-template-columns:repeat(4,1fr);height:calc(var(--tab-height) + env(safe-area-inset-bottom));padding:7px max(10px,env(safe-area-inset-right)) calc(7px + env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));box-sizing:border-box;background:var(--app-surface);border-top:1px solid var(--app-line);box-shadow:0 -4px 25px #00000008}
+ .mobile-tabs{position:fixed;bottom:0;left:0;right:0;z-index:30;display:grid;grid-template-columns:repeat(4,1fr);height:calc(var(--tab-height) + var(--sab, env(safe-area-inset-bottom)));padding:7px max(10px,var(--sar, env(safe-area-inset-right))) calc(7px + var(--sab, env(safe-area-inset-bottom))) max(10px,var(--sal, env(safe-area-inset-left)));box-sizing:border-box;background:var(--app-surface);border-top:1px solid var(--app-line);box-shadow:0 -4px 25px #00000008}
  @supports(backdrop-filter:blur(20px)){.mobile-tabs{background:color-mix(in srgb,var(--app-surface) 92%,transparent);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}}
  .mobile-tabs a{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;text-decoration:none;color:var(--app-muted);font-size:11px;font-weight:600;min-height:48px;border-radius:13px}
  .mobile-tabs a[aria-current="page"]{color:var(--app-accent);background:#8871f012}.mobile-tabs svg{width:23px;height:23px}
- #arcade-root{padding:20px max(18px,env(safe-area-inset-right)) 24px max(18px,env(safe-area-inset-left));max-width:880px}
+ #arcade-root{padding:20px max(18px,var(--sar, env(safe-area-inset-right))) 24px max(18px,var(--sal, env(safe-area-inset-left)));max-width:880px}
  .arcade-heading h1{font-size:30px;line-height:1.1;letter-spacing:-1.1px;max-width:none}.eyebrow{color:var(--app-muted)}
  .adventure-hero{border:0;border-radius:28px;box-shadow:0 8px 25px #29244515;min-height:330px}.hero-copy{padding:28px 24px}.hero-copy h2{font-size:36px}.hero-copy p{font-size:13px}.hero-character{background:transparent}
  .daily-ribbon{background:#eeeafa;border:0;border-radius:19px;padding:17px;gap:9px;color:#514378}

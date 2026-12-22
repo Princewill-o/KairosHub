@@ -33,15 +33,15 @@ const PARENT: Record<BoneName, BoneName | null> = {
 };
 
 export type Outfit = "tshirt" | "stripes" | "polo" | "jersey" | "vest" | "shirt" | "check" | "hoodie" | "jacket" | "varsity" | "puffer" | "raincoat" | "coat" | "suit" | "uniform" | "scrubs" | "hivis" | "labcoat" | "chef" | "apron" | "overalls" | "tracksuit" | "jumpsuit" | "dress" | "skirt" | "abaya" | "gown" | "robe" | "tunic" | "armour" | "spacesuit" | "cape";
-export type Hat = "none" | "halo" | "straw" | "cap" | "beanie" | "hijab" | "hardhat" | "scrubcap" | "police" | "chef" | "fire" | "crown" | "helmet" | "roman" | "mortar" | "fedora" | "headset" | "mask" | "band" | "veil" | "veil-crown" | "wrap" | "turban" | "tall-hat" | "bubble";
+export type Hat = "none" | "plumed" | "feathers" | "halo" | "straw" | "cap" | "beanie" | "hijab" | "hardhat" | "scrubcap" | "police" | "chef" | "fire" | "crown" | "helmet" | "roman" | "mortar" | "fedora" | "headset" | "mask" | "band" | "veil" | "veil-crown" | "wrap" | "turban" | "tall-hat" | "bubble";
 export interface PersonSpec {
   /** Head shape chosen in the character studio; otherwise worked out from who they are. */
   head?: HeadShape; jaw?: boolean; pants?: "cargo" | "chinos";
   skin: string; hair: string; hairColor: string; eyes?: string; beard?: "none" | "short" | "full"; freckles?: boolean;
   outfit: Outfit; top: string; under?: string; accent?: string; legs: string; shoe: string; shorts?: boolean;
   hat?: Hat; hatColor?: string; glasses?: boolean; shades?: boolean; scarf?: boolean; backpack?: boolean; cross?: boolean;
-  frame?: "masc" | "fem"; build?: "slim" | "standard" | "broad"; sandals?: boolean;
-  sash?: string; trim?: string; mantle?: string; prop?: "staff" | "spear" | "scroll" | "jar" | "sheaf" | "sling" | "basket";
+  frame?: "masc" | "fem"; build?: "slim" | "standard" | "broad" | "giant"; sandals?: boolean;
+  sash?: string; trim?: string; mantle?: string; prop?: "staff" | "spear" | "scroll" | "jar" | "sheaf" | "sling" | "basket" | "tower-shield" | "sword" | "net";
 }
 
 type W = [number, number][];
@@ -141,7 +141,7 @@ export function headShape(p: PersonSpec): HeadShape {
   if (p.head && SHAPES[p.head]) return p.head;
   const n = [...(p.skin + p.hairColor + p.hair)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
   if (p.frame === "fem") return p.build === "broad" ? "wide" : n % 3 ? "square" : "round";
-  return p.build === "broad" ? (n % 2 ? "wide" : "pear") : p.build === "slim" ? (n % 2 ? "tall" : "square") : (["pear", "square", "tall", "pear", "round"] as const)[n % 5];
+  return p.build === "giant" ? "square" : p.build === "broad" ? (n % 2 ? "wide" : "pear") : p.build === "slim" ? (n % 2 ? "tall" : "square") : (["pear", "square", "tall", "pear", "round"] as const)[n % 5];
 }
 /** Face landmarks, as fractions of head height from the chin. Shared with the painter. */
 export const FACE = { eye: 0.47, eyeX: 0.33, nose: [0.285, 0.435], brow: 0.61, mouth: 0.19, ear: 0.45, hairline: 0.77 } as const;
@@ -193,7 +193,7 @@ export const isLong = (o: Outfit) => cutOf({ outfit: o } as PersonSpec).hem < 0.
 
 export function sculptPerson(p: PersonSpec, detail: 0 | 1 = 1) {
   const g = new Clay(), hd = makeHead(p), { at, face, Y } = hd, cut = cutOf(p), fem = p.frame === "fem";
-  const wide = p.build === "broad" ? 1.17 : p.build === "slim" ? 0.9 : 1, WHITE = "#ffffff", o = p.outfit;
+  const giant = p.build === "giant", wide = giant ? 1.46 : p.build === "broad" ? 1.17 : p.build === "slim" ? 0.9 : 1, WHITE = "#ffffff", o = p.outfit;
   const skinDark = shade(p.skin, -0.06), HC = p.hairColor, hat = p.hat ?? "none", HT = p.hatColor ?? p.top;
   const two = (hi: string, lo: string, a: number, b: number) => (v: V) => "#" + new THREE.Color(lo).lerp(new THREE.Color(hi), ss(a, b, v[1])).getHexString();
 
@@ -263,7 +263,7 @@ export function sculptPerson(p: PersonSpec, detail: 0 | 1 = 1) {
   const tuft = (x: number, t: number, len: number, wd: number, lean: number, out = 0.03, up = 0.02) => { // a pointed lock lying on the forehead
     const a = face(x - wd, t, out), b = face(x + wd, t, out), c = face(x + lean, t - len, out * 0.45), top: V = [(a[0] + b[0]) / 2, a[1] + up, a[2] - 0.05], q = [a, b, c, top].map((v, i) => g.vert(v, headW, shade(HC, i === 2 ? -0.03 : 0.04), onAtlas("hair", 0.3 + i * 0.1, i === 2 ? 0.9 : 0.2))); g.tri(q[3], q[0], q[1]); g.tri(q[0], q[2], q[1]); g.tri(q[3], q[2], q[0]); g.tri(q[3], q[1], q[2]);
   };
-  const covered = ["hijab", "wrap", "veil", "veil-crown", "turban", "scrubcap", "chef", "mask", "bubble", "helmet", "fire", "roman", "beanie", "hardhat"].includes(hat), capped = covered || ["cap", "police", "fedora", "straw", "mortar", "tall-hat"].includes(hat);
+  const covered = ["hijab", "wrap", "veil", "veil-crown", "turban", "scrubcap", "chef", "mask", "bubble", "helmet", "fire", "roman", "plumed", "feathers", "beanie", "hardhat"].includes(hat), capped = covered || ["cap", "police", "fedora", "straw", "mortar", "tall-hat"].includes(hat);
   const noHair = ["hijab", "mask", "bubble"].includes(hat), style = noHair || p.hair === "bald" || ["wrap", "veil", "veil-crown", "scrubcap"].includes(hat) ? "none" : covered ? "crop" : p.hair, thin = capped ? 0.55 : 1, F = FACE.hairline;
   /** Hair that falls behind and beside the face, in one chunky slab with a cut hem. */
   const fall = (low: number, out: number, front: number) => {
@@ -318,6 +318,12 @@ export function sculptPerson(p: PersonSpec, detail: 0 | 1 = 1) {
   else if (hat === "chef") { ring(0.83, 0.075, 0.03, shade(HT, -0.035)); for (let i = 0; i < 7; i++) { const a = i / 6 * Math.PI * 2, r = i === 6 ? 0 : 0.17; g.ball([Math.sin(a) * r * 1.15, Y(1) + 0.13 + (i === 6 ? 0.07 : 0.01 * (i % 2)), HZ + Math.cos(a) * r], [0.155, 0.13, 0.15], headW, tone(HT), 8, 5, 0.05); } }
   else if (hat === "crown") crown(0.86);
   else if (hat === "helmet") { cap((c, t) => 0.06 + 0.03 * ss(0.8, 1, t) + (c % 2 ? 0.012 : 0), rim(0.8, 0.76, 0.7, 0.6), tone(HT), false); for (const x of [-0.11, 0, 0.11]) g.block([x, Y(1) + 0.035 - Math.abs(x) * 0.25, HZ - 0.02], [0.02, 0.025, 0.17], headW, p.top); for (const s of [1, -1]) g.rod(at(s > 0 ? 11 : 3, 0.62, 0.02), at(s > 0 ? 10 : 4, 0.02, 0.012), 0.012, 0.012, headW, "#26232e", 5); }
+  else if (hat === "plumed") { // Goliath's bronze helmet: cheek guards, brow ridge, horsehair crest.
+    cap(() => 0.055, rim(0.74, 0.62, 0.36, 0.1), two("#dba64e", "#8f6426", Y(0.5), Y(1.05)), false); ring(0.75, 0.03, 0.075, "#e9bd63"); for (const s of [1, -1]) { const v = at(s > 0 ? 10 : 4, 0.3, 0.025); g.block([v[0], v[1], v[2] - 0.02], [0.03, 0.2, 0.1], headW, "#b98238", { taper: 1.25 }); g.ball(at(s > 0 ? 11 : 3, 0.62, 0.06), [0.035, 0.035, 0.035], headW, "#f0cd7c", 6, 4); }
+    { const v = face(0, 0.62, 0.03); g.block([v[0], v[1], v[2]], [0.022, 0.12, 0.02], headW, "#e9bd63", { taper: 0.8 }); }
+    for (let i = 0; i < 12; i++) { const a = lerp(-0.7, 2.5, i / 11), r = 0.44 + Math.sin((i / 11) * Math.PI) * 0.07; g.block([0, Y(0.72) + Math.cos(a) * r, HZ - Math.sin(a) * r * 0.86], [0.045, 0.13, 0.065], headW, i % 2 ? "#7d1f24" : "#a32a2c", { cut: 0.3 }); } }
+  else if (hat === "feathers") { // The Philistines' tall banded headdress.
+    ring(0.7, 0.05, 0.06, HT); ring(0.82, 0.03, 0.066, "#d8b25a"); for (let c = 0; c < 14; c++) { const a = at(c, 0.86, 0.035), b = at(c, 1.02, 0.075); g.rod(a, [b[0] * 1.08, Y(1) + 0.17 + (c % 2) * 0.02, b[2] * 1.05], 0.034, 0.024, headW, c % 2 ? "#f3e6cd" : "#c8573a", 5); } }
   else if (hat === "roman") { cap(() => 0.05, rim(0.78, 0.68, 0.5, 0.22), two("#e6cf8b", "#a5843c", Y(0.6), Y(1.05)), false); ring(0.79, 0.026, 0.066, "#d8b25a"); for (const s of [1, -1]) { const v = at(s > 0 ? 10 : 4, 0.36, 0.02); g.block([v[0] * 0.98, v[1], v[2] - 0.03], [0.024, 0.15, 0.075], headW, "#c9a350", { taper: 1.2 }); } for (let i = 0; i < 9; i++) { const a = lerp(-0.5, 2.0, i / 8); g.block([0, Y(0.72) + Math.cos(a) * 0.36, HZ - Math.sin(a) * 0.31], [0.034, 0.085, 0.05], headW, i % 2 ? "#c8362f" : "#e04a3c", { cut: 0.3 }); } }
   else if (hat === "mortar") { cap(() => 0.035, rim(0.8, 0.76, 0.7, 0.6), tone(HT), false); g.block([0, Y(1) + 0.055, HZ], [0.37, 0.016, 0.33], headW, HT, { cut: 0.4 }); g.rod([0, Y(1) + 0.075, HZ], [0.33, Y(1) + 0.075, HZ + 0.2], 0.007, 0.007, headW, "#ffc845", 4); g.rod([0.33, Y(1) + 0.075, HZ + 0.2], [0.345, Y(0.82), HZ + 0.215], 0.007, 0.024, headW, "#ffc845", 6); }
   else if (hat === "fedora") { pile([[0.3, 0.5], [0.31, 0.72], [0.17, 1.0], [0.02, 1.1]], tone(HT)); g.block([0, Y(0.8) + 0.315, HZ], [0.03, 0.02, 0.13], headW, shade(HT, -0.12)); ring(0.83, 0.03, 0.05, p.accent ?? shade(HT, -0.16)); const [w, d] = hd.row(0.78); for (const u of [0, 1]) g.grid(3, COLS, (r, i) => { const c = u ? COLS - 1 - i : i, [x, z] = SEC[c], k = r / 2, e = lerp(0.98, 1.52, k); return [x * w * e, Y(0.79) - u * 0.016 + Math.abs(x) ** 3 * 0.075 * k - (z > 0.5 ? 0.03 * k : 0), HZ + z * d * e]; }, () => headW, u ? shade(HT, -0.1) : shade(HT, 0.02)); }
@@ -354,6 +360,11 @@ export function sculptPerson(p: PersonSpec, detail: 0 | 1 = 1) {
   if (o === "tunic") belt(0.5, 0.022, p.accent ?? "#6a4629", 0.012, "#c9983a");
   if (o === "robe" && p.sash) { belt(0.52, 0.034, p.sash, 0.014); const a = bodyFront(0.075, 0.5, 0.02); g.block([a[0], 0.38, a[2] + 0.02], [0.034, 0.115, 0.012], clothW([0.075, 0.38, 0.1]), shade(p.sash, -0.04), { taper: 0.7, turn: 0.07 }); }
   if (o === "armour") { belt(0.5, 0.034, "#6a4022", 0.02, "#e0b04a"); for (const s of [1, -1]) for (const k of [0, 1]) g.block([s * (sh + 0.012 + k * 0.022), 0.895 - k * 0.045, 0], [0.075, 0.026, 0.11], k ? armW(s as 1 | -1)([0, 0.8, 0]) : spineW(0.9), k ? "#a08440" : "#cfb066", { turn: -s * 0.35 }); }
+  if (giant && o === "armour") { // Scale coat, great shoulder plates, bronze greaves and a javelin across the back.
+    for (let r = 0; r < 5; r++) { const y = 0.88 - r * 0.075, n = 7; for (let i = 0; i < n; i++) { const x = ((i - (n - 1) / 2 + (r % 2) * 0.5) / n) * 1.7 * wAt(y); if (Math.abs(x) > wAt(y) * 0.93) continue; const v = bodyFront(x, y, 0.014); g.block(v, [0.046, 0.044, 0.014], spineW(y), (r + i) % 2 ? "#c58f3f" : "#dba952", { taper: 0.6, cut: 0.4 }); } }
+    for (const s of [1, -1]) { for (const k of [0, 1, 2]) g.block([s * (sh + 0.02 + k * 0.035), 0.93 - k * 0.055, 0], [0.12, 0.042, 0.17 - k * 0.015], k > 1 ? armW(s as 1 | -1)([0, 0.8, 0]) : spineW(0.92), ["#e6bb62", "#c58f3f", "#a87631"][k], { turn: -s * 0.4, cut: 0.4 }); g.ball([s * (sh + 0.03), 0.985, 0], [0.036, 0.05, 0.036], spineW(0.92), "#f0cd7c", 6, 4); const lx = s * LEG_X * lerp(1, wide, 0.7); g.loft([{ y: 0.31, x: lx, w: lw * 1.12, d: lw * 1.2 }, { y: 0.27, x: lx, w: lw * 1.24, d: lw * 1.32 }, { y: 0.13, x: lx, w: lw * 1.12, d: lw * 1.2 }], legW(s as 1 | -1), two("#e6bb62", "#a87631", 0.13, 0.31)); }
+    for (let i = 0; i < 9; i++) { const v = bodyFront(((i - 4) / 4) * wAt(0.42) * 0.86, 0.42, 0.024); g.block([v[0], 0.375, v[2]], [0.032, 0.085, 0.012], clothW(v), i % 2 ? "#5b3320" : "#6f4128", { taper: 0.85 }); g.block([v[0], 0.315, v[2] + 0.008], [0.02, 0.016, 0.012], clothW(v), "#dba952"); }
+    g.rod([-0.3, 0.36, backZ(0.5, 0.05)], [0.34, 1.16, backZ(0.9, 0.06)], 0.022, 0.018, spineW(0.75), "#5b3320", 6); g.block([0.375, 1.21, backZ(0.9, 0.06)], [0.05, 0.1, 0.018], spineW(0.75), "#cfd4dc", { taper: 0.2, turn: 0 }); g.rod([wAt(0.5) + 0.05, 0.55, 0.05], [wAt(0.4) + 0.12, 0.12, -0.12], 0.036, 0.028, spineW(0.5), "#5b3320", 6); g.block([wAt(0.5) + 0.045, 0.58, 0.06], [0.08, 0.018, 0.03], spineW(0.5), "#e6bb62"); }
   if (o === "spacesuit") { g.block([0, 0.68, backZ(0.68, 0.085)], [0.19, 0.2, 0.085], spineW(0.7), "#dfe4ec"); g.block([0, 0.68, bodyFront(0, 0.68, 0.012)[2]], [0.105, 0.062, 0.02], spineW(0.7), "#c9d0dc"); for (const [x, c] of [[-0.055, "#e04a3c"], [0, "#ffc845"], [0.055, "#46b6e6"]] as const) g.block([x, 0.68, bodyFront(0, 0.68, 0.036)[2]], [0.017, 0.022, 0.009], spineW(0.7), c); }
   if (p.mantle) { // A cloak: over the shoulders, open at the front, falling behind.
     const c = p.mantle, n = 7, order = [4, 3, 2, 1, 0, 14 - 1, 14 - 2, 14 - 3, 14 - 4]; for (const layer of [0, 1]) g.grid(n + 1, order.length, (r, i) => { const k = order[layer ? i : order.length - 1 - i], y = lerp(0.935, Math.max(0.09, cut.hem + 0.03), r / n), [x, z] = SEC[k], out = lerp(0.03, 0.075, r / n) - layer * 0.014; return [x * (wAt(clamp(y, cut.hem, 0.93)) + out), y, z * (dAt(clamp(y, cut.hem, 0.93)) + out)]; }, clothW, (_v, _r, i) => i % 2 ? shade(c, 0.03) : shade(c, -0.05));
@@ -365,7 +376,11 @@ export function sculptPerson(p: PersonSpec, detail: 0 | 1 = 1) {
 
   // ── Something in the right hand ──
   const hx = -JOINT.left_arm_upper[0] * (wide > 1 ? 1.08 : 1) * (fem ? 0.84 : 1), hand: W = [[B.right_hand, 1]];
-  if (p.prop === "staff" || p.prop === "spear") { const wood = p.prop === "staff" ? "#8a5a34" : "#6d4a2c", z = 0.1; g.rod([hx, 0.02, z], [hx, 1.5, z], 0.021, 0.018, hand, wood, 6); if (p.prop === "staff") { let a: V = [hx, 1.49, z]; for (let i = 1; i <= 6; i++) { const t = (i / 6) * Math.PI * 1.25, b: V = [hx - 0.085 + Math.cos(t) * 0.085, 1.5 + Math.sin(t) * 0.1, z]; g.rod(a, b, 0.018, 0.017, hand, wood, 5); a = b; } } else { g.block([hx, 1.58, z], [0.045, 0.11, 0.014], hand, "#cfd4dc", { taper: 0.12 }); g.ball([hx, 1.47, z], [0.034, 0.03, 0.034], hand, "#e0b04a", 6, 4); } }
+  if (giant && p.prop === "spear") { const z = 0.13; g.rod([hx, 0.02, z], [hx, 1.62, z], 0.036, 0.032, hand, "#6d4a2c", 7); for (let i = 0; i < 4; i++) g.rod([hx, 0.62 + i * 0.09, z], [hx, 0.65 + i * 0.09, z], 0.045, 0.045, hand, "#c58f3f", 7); g.block([hx, 1.76, z], [0.085, 0.2, 0.026], hand, "#cfd4dc", { taper: 0.1 }); g.ball([hx, 1.6, z], [0.06, 0.05, 0.06], hand, "#dba952", 7, 4); }
+  else if (p.prop === "tower-shield") { g.block([hx * 0.72, 0.5, 0.25], [0.3, 0.52, 0.03], hand, "#8a3a2a", { cut: 0.25 }); g.block([hx * 0.72, 0.5, 0.275], [0.25, 0.46, 0.02], hand, "#a8482f", { cut: 0.25 }); for (const y of [0.1, 0.5, 0.9]) g.block([hx * 0.72, y, 0.29], [0.28, 0.022, 0.018], hand, "#dba952"); g.ball([hx * 0.72, 0.5, 0.31], [0.1, 0.1, 0.05], hand, "#e9bd63", 8, 5); }
+  else if (p.prop === "sword") { g.block([hx, 0.42, 0.06], [0.055, 0.018, 0.03], hand, "#e0b04a"); g.block([hx, 0.42, 0.34], [0.022, 0.012, 0.27], hand, "#cfd4dc"); }
+  else if (p.prop === "net") { for (let i = 0; i < 6; i++) g.rod([hx - 0.1 + i * 0.04, 0.4, 0.08], [hx - 0.12 + i * 0.05, 0.12, 0.1], 0.006, 0.006, hand, "#e3cf9e", 4); for (let i = 0; i < 4; i++) g.rod([hx - 0.13, 0.16 + i * 0.07, 0.1], [hx + 0.13, 0.16 + i * 0.07, 0.1], 0.006, 0.006, hand, "#e3cf9e", 4); }
+  else if (p.prop === "staff" || p.prop === "spear") { const wood = p.prop === "staff" ? "#8a5a34" : "#6d4a2c", z = 0.1; g.rod([hx, 0.02, z], [hx, 1.5, z], 0.021, 0.018, hand, wood, 6); if (p.prop === "staff") { let a: V = [hx, 1.49, z]; for (let i = 1; i <= 6; i++) { const t = (i / 6) * Math.PI * 1.25, b: V = [hx - 0.085 + Math.cos(t) * 0.085, 1.5 + Math.sin(t) * 0.1, z]; g.rod(a, b, 0.018, 0.017, hand, wood, 5); a = b; } } else { g.block([hx, 1.58, z], [0.045, 0.11, 0.014], hand, "#cfd4dc", { taper: 0.12 }); g.ball([hx, 1.47, z], [0.034, 0.03, 0.034], hand, "#e0b04a", 6, 4); } }
   else if (p.prop === "scroll") { g.rod([hx, 0.42, -0.1], [hx, 0.42, 0.2], 0.036, 0.036, hand, "#f4e6c4", 8); for (const z of [-0.1, 0.2]) g.rod([hx, 0.42, z - 0.014], [hx, 0.42, z + 0.014], 0.046, 0.046, hand, "#a8703c", 7); }
   else if (p.prop === "jar") g.loft([{ y: 0.41, x: hx, w: 0.055, d: 0.055, z: 0.09 }, { y: 0.37, x: hx, w: 0.04, d: 0.04, z: 0.09 }, { y: 0.3, x: hx, w: 0.095, d: 0.095, z: 0.09 }, { y: 0.2, x: hx, w: 0.1, d: 0.1, z: 0.09 }, { y: 0.13, x: hx, w: 0.055, d: 0.055, z: 0.09 }], () => hand, two("#d98a55", "#a55a33", 0.13, 0.4));
   else if (p.prop === "sheaf") { for (let i = 0; i < 9; i++) { const a = i * 2.4, k = 0.02 + (i % 3) * 0.018, x = hx + Math.cos(a) * k, z = 0.08 + Math.sin(a) * k; g.rod([x, 0.2, z], [hx + Math.cos(a) * k * 2.6, 0.62, 0.08 + Math.sin(a) * k * 2.6], 0.009, 0.007, hand, "#d9a93c", 4); g.ball([hx + Math.cos(a) * k * 2.8, 0.66, 0.08 + Math.sin(a) * k * 2.8], [0.02, 0.05, 0.02], hand, "#f0c95e", 5, 4); } g.rod([hx, 0.38, 0.08], [hx, 0.43, 0.08], 0.06, 0.06, hand, "#a8703c", 7); }

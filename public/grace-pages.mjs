@@ -1,3 +1,4 @@
+import { scripture } from './scripture-local.mjs';
 import { lessonStripHTML, wireLessonStrip } from "./motion-lessons.mjs";
 import { lowPolyBlockSVG, lowPolyIslandSVG, lowPolyLabelSVG, lowPolyPlanSVG, lowPolyRouteSVG, lowPolySeaSVG } from "./lowpoly-map.mjs";
 import {
@@ -141,8 +142,7 @@ export function mountGracePage(root, page) {
       }
       status.textContent = "Opening KJV…";
       try {
-        const response = await fetch(
-          `/api/scripture/${encodeURIComponent(book)}/${chapter}?version=KJV`,
+        const response = await scripture(`/api/scripture/${encodeURIComponent(book)}/${chapter}?version=KJV`,
           { signal: controller.signal },
         );
         const data = await response.json();
@@ -163,7 +163,7 @@ export function mountGracePage(root, page) {
         if (!dead) status.textContent = e.message + " Please try again.";
       }
     };
-    fetch("/api/scripture/books?version=KJV", { signal: controller.signal })
+    scripture("/api/scripture/books?version=KJV", { signal: controller.signal })
       .then((r) => r.json())
       .then((data) => {
         if (!dead && data.books?.length)

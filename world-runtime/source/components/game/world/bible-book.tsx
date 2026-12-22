@@ -4,6 +4,8 @@
  * turn the pages. Text is paginated to fit each page, and every turn is a 3D page-flip.
  * KJV from the site's /api/scripture endpoints; Psalm 23 is bundled for when you're offline.
  */
+import { did } from "@/game/core/missions";
+import { scripture } from "../../../../../public/scripture-local.mjs";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 type Verse = { n: number; text: string; heading?: boolean };
@@ -48,28 +50,28 @@ export function BibleBook({ onClose, startRef }: { onClose: () => void; startRef
   const chapterNo = fallback ? 23 : place.chapter;
 
   useEffect(() => {
-    fetch("/api/scripture/books?version=KJV").then((r) => r.json()).then((d) => {
+    scripture("/api/scripture/books?version=KJV").then((r) => r.json()).then((d) => {
       const list = (d.books ?? []).map((b: { id: string; name?: string; commonName?: string; numberOfChapters?: number }) => ({ id: b.id, name: b.commonName || b.name || b.id, chapters: b.numberOfChapters || 50 }));
       if (list.length) setBooks(list);
     }).catch(() => {});
   }, []);
   useEffect(() => {
-    let dead = false;
+    let dead = false, read: ReturnType<typeof setTimeout> | undefined;
     setVerses(null); setStatus("Opening…");
     try { localStorage.setItem(KEY, JSON.stringify(place)); } catch { /* storage optional */ }
-    fetch(`/api/scripture/${place.book}/${place.chapter}?version=KJV`).then(async (r) => {
+    scripture(`/api/scripture/${place.book}/${place.chapter}?version=KJV`).then(async (r) => {
       const d = await r.json(); if (!r.ok) throw Error(d.error || "unavailable");
       const out: Verse[] = [];
       for (const c of d.chapter?.content ?? []) {
         if (c.type === "heading") out.push({ n: 0, text: flat(c.content), heading: true });
         if (c.type === "verse") out.push({ n: c.number, text: flat(c.content).replace(/\s+/g, " ").trim() });
       }
-      if (!dead) { setVerses(out); setStatus(""); setFallback(false); }
+      if (!dead) { setVerses(out); setStatus(""); setFallback(false); read = setTimeout(() => did("read", `${place.book} ${place.chapter}`), 12000); /* Long enough to have read some of it. */ }
     }).catch(() => {
       if (dead) return;
       setVerses(PSALM_23); setFallback(true); setStatus("");
     });
-    return () => { dead = true; };
+    return () => { dead = true; clearTimeout(read); };
   }, [place]);
 
   // Paginate: pour verses into a hidden page of the same size until it overflows.

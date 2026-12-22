@@ -1,6 +1,7 @@
 // On-demand reader: existing game questions and answer keys remain available offline.
 const STORE = 'kairos-scripture-web-v1';
-export async function loadScripture(reference, {fetcher = fetch, storage = globalThis.localStorage} = {}) {
+import { scripture } from './scripture-local.mjs';
+export async function loadScripture(reference, {fetcher = scripture, storage = globalThis.localStorage} = {}) {
   let saved = {};
   try { saved = JSON.parse(storage.getItem(STORE) || '{}') || {}; } catch {}
   const key = reference.trim().toLowerCase();
@@ -8,8 +9,8 @@ export async function loadScripture(reference, {fetcher = fetch, storage = globa
   const response = await fetcher('/api/scripture?reference=' + encodeURIComponent(reference), {signal: AbortSignal.timeout(10000)});
   const passage = await response.json();
   if (!response.ok) throw Error(passage.error || 'Passage unavailable. Please retry.');
-  if (passage.translationId !== 'web' || typeof passage.text !== 'string') throw Error('Invalid passage. Please retry.');
-  try { storage.setItem(STORE, JSON.stringify(Object.fromEntries([...Object.entries(saved).slice(-39), [key, passage]]))); } catch {}
+  if (!['web', 'kjv'].includes(passage.translationId) || typeof passage.text !== 'string') throw Error('Invalid passage. Please retry.');
+  if (passage.translationId === 'web') try { storage.setItem(STORE, JSON.stringify(Object.fromEntries([...Object.entries(saved).slice(-39), [key, passage]]))); } catch {}
   return passage;
 }
 export function installScriptureReader(app) {

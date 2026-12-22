@@ -1,5 +1,7 @@
 "use client";
 
+import { did } from "@/game/core/missions";
+import { scripture } from "../../../../public/scripture-local.mjs";
 import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { recordKairosActivity } from "@/lib/game/kairos-activity";
@@ -25,7 +27,7 @@ export function BibleReader({ compact = false }: { compact?: boolean }) {
 
   useEffect(() => {
     const controller = new AbortController();
-    void fetch("/api/scripture/books", { signal: controller.signal })
+    void scripture("/api/scripture/books", { signal: controller.signal })
       .then(async (r) => { if (!r.ok) throw new Error(); return r.json(); })
       .then((data: { books?: Book[] }) => setBooks(data.books ?? []))
       .catch(() => { if (!controller.signal.aborted) setError("The Bible catalogue could not load. Check your connection and try again."); });
@@ -37,9 +39,9 @@ export function BibleReader({ compact = false }: { compact?: boolean }) {
     setLoading(true);
     setError("");
     setChapter(null);
-    void fetch(`/api/scripture/${encodeURIComponent(bookId)}/${chapterNumber}?version=${version}`, { signal: controller.signal })
+    void scripture(`/api/scripture/${encodeURIComponent(bookId)}/${chapterNumber}?version=${version}`, { signal: controller.signal })
       .then(async (r) => { const data=await r.json();if (!r.ok) throw new Error(data.error??"This chapter could not load.");return data; })
-      .then((data: Chapter) => { setChapter(data); void recordKairosActivity("bible_read"); })
+      .then((data: Chapter) => { setChapter(data); void recordKairosActivity("bible_read"); did("read", `${bookId} ${chapterNumber}`); })
       .catch((error: unknown) => { if (!controller.signal.aborted) { setChapter(null); setError(error instanceof Error?error.message:"This chapter could not load. Please try again."); } })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();

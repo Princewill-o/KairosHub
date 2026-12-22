@@ -1,4 +1,5 @@
 "use client";
+import { ASKS, messageFor } from "@/game/core/life-films";
 import { Slot } from "./hud-slots";
 /**
  * Kairos Life inside Kairos World. Offline play ages you one year per in-game
@@ -166,7 +167,8 @@ export function LifeChip({ life, gameDate, onOpen, onAge }: { life: Life; gameDa
 }
 
 /** This year's decision, in the world. */
-export function LifeDecision({ life, onChoose }: { life: Life; onChoose: (i: number) => void }) {
+export function LifeDecision({ life, onChoose, onStudy, onReplay }: { life: Life; onChoose: (i: number) => void; onStudy?: (id: string) => void; onReplay?: () => void }) {
+  const linked = messageFor(life.pending!);
   const p = life.pending!;
   const first = useRef<HTMLButtonElement>(null);
   useEffect(() => first.current?.focus(), [p.id]);
@@ -176,6 +178,7 @@ export function LifeDecision({ life, onChoose }: { life: Life; onChoose: (i: num
       <h2 id="kl-dq">{p.title}</h2>
       <p>{p.text}</p>
       {(p as { context?: string[]; prepared?: boolean | null }).context?.map((line) => <p key={line} className={`kl-context ${(p as { prepared?: boolean | null }).prepared ? "ready" : "unready"}`}>{line}</p>)}
+      {linked && <aside className="kf-link"><b>{linked.title}</b> {linked.ref}. {ASKS[linked.id]}{onStudy && <button type="button" onClick={() => onStudy(linked.id)}>Read the study</button>}{onReplay && <button type="button" onClick={onReplay}>Watch again</button>}</aside>}
       <div className="kl-choices">{p.options.map((o, i) => <button key={i} ref={i === 0 ? first : undefined} type="button" onClick={() => onChoose(i)}>{o.label}</button>)}</div>
     </section>
   );

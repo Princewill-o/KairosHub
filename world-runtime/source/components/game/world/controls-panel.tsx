@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { INPUT, act, buzz, openPanel, saveControls, sendKey, setMode } from "@/game/core/input-state";
-import { ACTIONS, PAD_ACTIONS, DEFAULTS, bindKey, bindPad, holdScreen, keyLabel, keyOf, normalizeControls, padLabel, padOf, startPad } from "../../../../../public/controls.mjs";
+import { ACTIONS, PAD_ACTIONS, DEFAULTS, bindKey, bindPad, keyLabel, keyOf, normalizeControls, padLabel, padOf, startPad } from "../../../../../public/controls.mjs";
 import { useControls, useInputMode, useTouchLayout } from "./hud-slots";
 
 let capture: ((button: number) => void) | null = null, armed = false;
@@ -60,7 +60,6 @@ export function ControlsPanel() {
   const askPad = (id: string) => { setAsking(id); armed = false; capture = (b) => { const next = bindPad(INPUT.settings, id, b); saveControls(next); setAsking(null); setNote(`${ACTIONS.find((a) => a.id === id)!.name} is now ${padLabel(INPUT.padKind, b)}.`); }; };
   const set = (more: Partial<typeof s>) => saveControls({ ...s, ...more });
   const Pick = ({ label, hint, value, options, on }: { label: string; hint?: string; value: string; options: [string, string][]; on: (v: string) => void }) => <fieldset className="kc-row"><legend>{label}{hint && <small>{hint}</small>}</legend><div className="kc-seg">{options.map(([v, t]) => <button key={v} type="button" aria-pressed={v === value} onClick={() => on(v)}>{t}</button>)}</div></fieldset>;
-  const canTurn = !!(window.top as unknown as { Capacitor?: unknown })?.Capacitor || /Android/i.test(navigator.userAgent);
   const list = tab === "pad" ? PAD_ACTIONS : ACTIONS;
   return <div className="kc-back" onClick={() => setOpen(false)}>
     <section ref={box} className="kc-panel" role="dialog" aria-modal="true" aria-labelledby="kc-title" onClick={(e) => e.stopPropagation()}>
@@ -74,7 +73,6 @@ export function ControlsPanel() {
           <label className="kc-row"><span>Button size</span><input type="range" min="0.75" max="1.4" step="0.05" value={s.size} onChange={(e) => set({ size: +e.target.value })} /></label>
           <label className="kc-row"><span>Button strength</span><input type="range" min="0.35" max="1" step="0.05" value={s.fade} onChange={(e) => set({ fade: +e.target.value })} /></label>
           <Pick label="Vibration" value={s.haptics ? "on" : "off"} options={[["on", "On"], ["off", "Off"]]} on={(v) => { set({ haptics: v === "on" }); if (v === "on") buzz("medium"); }} />
-          {canTurn && <Pick label="Screen" value={s.turn} options={[["auto", "Turns with phone"], ["landscape", "Landscape"], ["portrait", "Portrait"]]} on={(v) => { set({ turn: v as "auto" }); void holdScreen(v).then((ok) => setNote(ok ? "" : "This browser only allows that in full screen. The app can do it.")); }} />}
           {touch && <button type="button" className="kc-wide" onClick={() => { setOpen(false); window.dispatchEvent(new CustomEvent("kairos-edit-touch")); }}>Move the buttons around</button>}
           <p className="kc-tip">Push the stick to its edge to run. Drag anywhere else to look round. Pinch to zoom.</p>
         </>}

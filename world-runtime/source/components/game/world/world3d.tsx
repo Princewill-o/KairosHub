@@ -1,5 +1,6 @@
 "use client";
 
+import { stumble } from "./crash-guard";
 import { useEffect, useRef, useState } from "react";
 
 
@@ -15,7 +16,7 @@ import { INPUT } from "@/game/core/input-state";
 import { Slot } from "./hud-slots";
 import { buildStoryLand, isGreen, landFor } from "./story-land3d";
 import { buildStoryScene, type StoryScene } from "./story-scene3d";
-import { STORY_FOUND } from "./story-state";
+import { FILM, STORY_FOUND } from "./story-state";
 
 import { finishArchitecture } from "./architecture-finish3d";
 import { BUS_ROUTE_CODES, NPC_SPOTS, PLAYER, PLAYER_VEHICLE, TRAFFIC_BOXES, cityRoadPaint, citySignalPosts } from "./art";
@@ -37,6 +38,7 @@ import { homeFurniture } from "./home-furniture";
 import { PROP_GLOW, PROP_SOLID, prop, propsReady } from "./props3d";
 import { carved, tapered } from "../soft-shapes";
 import { backdropFor, dressWorld } from "./world-dress";
+import { addWildlife } from "./wildlife3d";
 import { newestMessage } from "../../../../../public/kharis-messages.mjs";
 import { FX_MATERIALS } from "../person-fx3d";
 import { LIGHT, SUN_OFFSET, toonFragment, type Phase } from "@/game/core/world-light";
@@ -129,7 +131,7 @@ const INK_HULL = new THREE.MeshBasicMaterial({ color: "#120c18", side: THREE.Bac
 INK_HULL.userData.bent = true;
 INK_HULL.onBeforeCompile = (sh) => {
   sh.uniforms.uFocus = FOCUS; sh.uniforms.uBend = BEND;
-  sh.vertexShader = curvedVertexShader(sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n  transformed += normalize(objectNormal) * 0.045;"));
+  sh.vertexShader = curvedVertexShader(sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n  transformed += normalize(normal) * 0.045;"));
 };
 /** Give solid, upright meshes under `root` a black outline (the low-poly ink look). */
 function inkOutline(root: THREE.Object3D) {
@@ -2261,6 +2263,7 @@ export function World3D({
       world.add(ground);
     }
     const dressed = dressWorld(scene, world, map, { bend, holes: stationHoles, indoors: indoors && !map.story, outdoors: !indoors && (!map.story || isGreen(landFor(map.story.id, map.story.chapter))), built: isChurchMap(map.id) || map.id === "workplace-pizzazz", tall: isChurchMap(map.id), plant: (x, z) => prop(world, "house-plant", x, z) });
+    const wildlife = !indoors && !map.story ? addWildlife(world, map, { bend, from: { x: Math.floor(PLAYER.x / TILE), y: Math.floor(PLAYER.y / TILE) }, light: quality === "low" }) : null;
     const signals = london ? streetSignals(world) : [];
     if (!indoors && !map.story) {
       // A landscaped apron keeps the following camera above scenery at the edge.
@@ -3675,8 +3678,8 @@ export function World3D({
     motionPreference.addEventListener("change",motionChanged);
     const renderDue = frameBudget(60);
     let bendSweep = 0;
-    const frame = (now: number) => {
-      if (document.hidden) {
+    const oneFrame = (now: number) => {
+      if (document.hidden || FILM.playing) {
         last = now;
         raf = requestAnimationFrame(frame);
         return;
@@ -4500,10 +4503,12 @@ export function World3D({
         }
       }
       for (const c of cyclists) seatRider(c.body, c.bike, c.body.root.rotation.y, c.moving, secs * 8 + c.at * 10);
-      dressed(reduce ? 0 : secs, camera);
+      dressed(reduce ? 0 : secs, camera); wildlife?.update(secs, { x: PLAYER.x / TILE, z: PLAYER.y / TILE }, reduce);
       presentation.render(dt * 1000);
       raf = requestAnimationFrame(frame);
     };
+    // One bad frame must never freeze the game: note it, skip it, and draw the next.
+    const frame = (now: number) => { try { oneFrame(now); } catch (error) { stumble("drawing", error); raf = requestAnimationFrame(frame); } };
     raf = requestAnimationFrame(frame);
     // Share repeated geometry instead of expanding every copy into vertex buffers.
     // Spatial batches retain useful frustum culling across the city.
@@ -4573,11 +4578,11 @@ export function World3D({
       renderer.domElement.removeEventListener("click", onClick);
       renderer.domElement.removeEventListener("wheel", onWheel);
       renderer.domElement.removeEventListener("webglcontextlost",contextLost);
-      presentation.dispose();
+      presentation.dispose(); wildlife?.dispose();
       if (VEIL.take === takeVeil) VEIL.take = null;
       motionPreference.removeEventListener("change",motionChanged);
       sun.shadow.map?.dispose();
-      renderer.dispose();
+      renderer.dispose(); renderer.forceContextLoss(); // Phones allow only a few pictures at once: hand this one back now.
       broadcastTexture.dispose(); broadcastMaterial.dispose();
       precipitationGeometry.dispose(); precipitationMaterial.dispose();
       river.dispose();

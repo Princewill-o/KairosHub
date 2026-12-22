@@ -2,6 +2,7 @@ import {WORLD_ENABLED,worldLockedCard} from '../public/world-availability.mjs';
 import React, {useState,useEffect} from 'react';
 import { createRoot } from 'react-dom/client';
 import { WorldApp } from '@/components/game/world/world-app';
+import { CrashGuard } from '@/components/game/world/crash-guard';
 import { DEFAULT_AVATAR } from '@/game/core/cosmetics';
 import { STARTER_LAYOUT, HOMES } from '@/game/core/homes';
 import { KP2_LONDON_BRANCH } from '@/game/core/affiliation';
@@ -43,7 +44,7 @@ function mount(profile:{id:string;name:string;appearance?:unknown}){
     {id:'outreach',title:'Start a kind conversation',tag:'Outreach'},
     {id:'stories',title:'Travel to LTBS and enter a Bible story',tag:'Story'},
   ]}/>;}
-  createRoot(element).render(<Game/>);
+  createRoot(element).render(<CrashGuard name="world"><Game/></CrashGuard>);
   parent.postMessage({type:'kairos-world:mounted'},location.origin);
 }
 window.addEventListener('message',event=>{if(event.origin!==location.origin||event.source!==parent||event.data?.type!=='kairos-world:profile')return;const p=event.data.profile;if(!p||typeof p.id!=='string'||typeof p.name!=='string')return;mount({id:p.id.slice(0,100),name:p.name.slice(0,30),appearance:event.data.appearance});});

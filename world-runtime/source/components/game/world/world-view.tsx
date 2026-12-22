@@ -1,5 +1,6 @@
 "use client";
 
+import { stumble } from "./crash-guard";
 import { isChurchMap } from "@/game/core/uk";
 import { CAMERA_VIEW, SEAT, SEAT_POSES, nearestOpenSeat, nextMode, steerInput } from "@/game/core/camera-view";
 import { memo, useCallback, useEffect, useRef, useState } from "react";
@@ -322,7 +323,9 @@ export function WorldView({
     return () => ro.disconnect();
   }, []);
 
-  const unavailable3d=useCallback(()=>setGraphicsState("unavailable"),[]);
+  // Phones take the graphics away when memory is short. Start the picture again, lighter each time, before giving up.
+  const [lives,setLives]=useState(0),lost=useRef(0);
+  const unavailable3d=useCallback(()=>{lost.current++;if(lost.current>3){setGraphicsState("unavailable");return;}setQuality("low");setTimeout(()=>setLives(n=>n+1),500*lost.current);},[]);
   const getMe3d = useCallback(() => pos.current, []);
   const getOthers3d = useCallback(
     () => nearbyPlayers(players.current.values(), pos.current, hidden).map((rp) => ({ id: rp.id, x: rp.tx, y: rp.ty, walking: rp.walking, avatar: rp.avatar, car: rp.car, heading: rp.heading, badge: rp.badge, username: rp.username, affiliation: rp.affiliation, chat: null })),
@@ -425,7 +428,7 @@ export function WorldView({
     const anim = new Map<string, { ang: number; phase: number; walk: number }>();
     let nextChirp = performance.now() + 3000;
     let bumpUntil = 0;
-    const frame = (now: number) => {
+    const oneFrame = (now: number) => {
       if (document.hidden) {
         last = now;
         raf = requestAnimationFrame(frame);
@@ -676,6 +679,8 @@ export function WorldView({
       }
       raf = requestAnimationFrame(frame);
     };
+    // One bad frame must never freeze the game: note it, skip it, and draw the next.
+    const frame = (now: number) => { try { oneFrame(now); } catch (error) { stumble("moving", error); raf = requestAnimationFrame(frame); } };
     raf = requestAnimationFrame(frame);
     return () => { cancelAnimationFrame(raf); PLAYER_VEHICLE.active = false; };
   }, [map, players, reportMove, stopped, onRoom, zoom, is3d]);
@@ -752,7 +757,7 @@ export function WorldView({
       </div>
 
       {is3d && (
-        <World3D
+        <World3D key={lives}
           storyPhase={storyPhase}
           quality={quality}
           immersive={immersive}

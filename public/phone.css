@@ -1,0 +1,38 @@
+/* Phones only. The shell is the page a phone browser opens; .ph marks the game inside it, and the apps. */
+.ph-shell, .ph-shell body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; position: fixed; inset: 0; background: #150c22; overscroll-behavior: none; touch-action: none; }
+.ph-stage { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; background: #ffd58a; }
+.ph-probe { position: fixed; visibility: hidden; pointer-events: none; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+.ph-turn { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; align-items: center; gap: 12px; margin: 0; padding: 12px 20px 12px 14px; border-radius: 20px; background: #2a1c42; color: #fff7e6; border-bottom: 5px solid #e8b93e; font: 700 17px Fredoka, system-ui, sans-serif; white-space: nowrap; z-index: 5; }
+.ph-turn[hidden] { display: none; }
+@media (prefers-reduced-motion: no-preference) { .ph-turn svg { animation: ph-turn 1.8s cubic-bezier(.6, 0, .3, 1) infinite; } @keyframes ph-turn { 0%, 20% { transform: rotate(0); } 60%, 100% { transform: rotate(90deg); } } }
+
+.ps { position: fixed; inset: 0; overflow: hidden; background: #ffd58a; color: #2a1c42; font-family: Fredoka, system-ui, sans-serif; user-select: none; -webkit-user-select: none; }
+.ps-land { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ps-cast { position: absolute; right: calc(var(--sar, 0px) - 1vw); bottom: 9vh; height: 82vh; width: auto; max-width: 60vw; object-fit: contain; object-position: right bottom; }
+.ps-menu { position: absolute; left: calc(22px + var(--sal, 0px)); top: calc(12px + var(--sat, 0px)); bottom: calc(76px + var(--sab, 0px)); width: min(330px, 40vw); display: flex; flex-direction: column; justify-content: center; gap: 10px; }
+.ps h1 { display: flex; align-items: center; gap: 12px; margin: 0 0 4px; font: 800 clamp(26px, 9.5vh, 46px)/.92 Fredoka, system-ui, sans-serif; color: #2a1c42; letter-spacing: 0; }
+.ps h1 img { width: clamp(44px, 15vh, 68px); height: auto; }
+.ps-menu a { display: block; padding: clamp(8px, 2.6vh, 15px) 20px; border-radius: 20px; text-decoration: none; }
+.ps-menu a b { display: block; font-size: clamp(21px, 6.6vh, 31px); line-height: 1.1; font-weight: 800; } .ps-menu a span { font-size: clamp(14px, 3.7vh, 16px); font-weight: 600; }
+.ps-go { background: #6b3fa0; color: #fff; border-bottom: 7px solid #43246b; } .ps-life { background: #fff7e6; color: #2a1c42; border-bottom: 7px solid #dcc089; }
+.ps-menu a:active, .ps-foot :is(a, button):active { transform: translateY(3px); filter: brightness(.95); }
+.ps-foot { position: absolute; left: calc(22px + var(--sal, 0px)); right: calc(22px + var(--sar, 0px)); bottom: calc(12px + var(--sab, 0px)); display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.ps-foot :is(a, button) { min-height: 50px; display: flex; align-items: center; justify-content: center; gap: 9px; border: 0; border-radius: 16px; background: #2a1c42; color: #fff7e6; font: 700 16px Fredoka, system-ui, sans-serif; text-decoration: none; } .ps-foot svg { color: #f2c14a; }
+.ps :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.ps-more { border: 0; border-radius: 24px; padding: 18px 22px; width: min(420px, 80vw); max-height: 86vh; background: #fff7e6; color: #2a1c42; font: 600 16px/1.4 Fredoka, system-ui, sans-serif; } .ps-more::backdrop { background: #150c22b3; }
+.ps-more h2 { margin: 0 0 6px; font-size: 24px; } .ps-more a { display: block; padding: 10px 0; color: #5a2f91; font-weight: 700; } .ps-more p { margin: 6px 0 12px; } .ps-more .ps-save { margin: 4px 0 8px; background: #e8b93e; color: #2a1c42; } .ps-more button { min-height: 46px; width: 100%; border: 0; border-radius: 14px; background: #6b3fa0; color: #fff; font: 700 17px Fredoka, system-ui, sans-serif; }
+@media (prefers-reduced-motion: no-preference) { .ps-cast { animation: ps-in .6s cubic-bezier(.2, 1.1, .4, 1) both; } @keyframes ps-in { from { transform: translateY(24px); } } }
+
+/* Loading the world: a picture, a true progress bar and one useful tip. */
+.world-loading { display: grid !important; grid-template-rows: 1fr auto; align-items: end; justify-items: stretch; padding: 0 !important; text-align: left; background: #ffd58a url(assets/previews/kairos-cast.webp) center 30% / auto 78% no-repeat !important; }
+.world-loading[hidden] { display: none !important; }
+.wl-panel { grid-row: 2; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 28px; align-items: end; padding: 22px max(28px, var(--sar, 0px)) calc(22px + var(--sab, 0px)) max(28px, var(--sal, 0px)); background: #2a1c42; border-top: 5px solid #e8b93e; }
+.wl-panel h1 { margin: 0; letter-spacing: 0; font: 800 30px/1.1 Fredoka, system-ui, sans-serif; color: #fff7e6; } .wl-panel p { margin: 0; font: 600 17px/1.4 Fredoka, system-ui, sans-serif; color: #e4d7f3; }
+.wl-pct { font: 800 30px/1 Fredoka, system-ui, sans-serif; color: #f2c14a; font-variant-numeric: tabular-nums; }
+.wl-bar { grid-column: 1 / -1; height: 16px; margin-top: 8px; border-radius: 8px; background: #4b3470; overflow: hidden; } .wl-bar i { display: block; height: 100%; width: 100%; border-radius: 8px; background: #e8b93e; transform-origin: 0 50%; transform: scaleX(.02); transition: transform .4s ease-out; }
+.wl-panel .world-retry { grid-column: 1 / -1; justify-self: start; min-height: 46px; padding: 0 20px; border: 0; border-radius: 14px; background: #e8b93e; color: #2a1c42; font: 800 16px Fredoka, system-ui, sans-serif; } .wl-panel .world-retry[hidden] { display: none; }
+.ph .wl-panel { padding-top: 12px; padding-bottom: calc(12px + var(--sab, 0px)); } .ph .wl-panel h1, .ph .wl-pct { font-size: 23px; } .ph .wl-panel p { font-size: 15px; } .ph .wl-bar { height: 12px; margin-top: 4px; }
+.ph .world-fullscreen, .ph .world-help { display: none !important; }
+
+/* Your save */
+.sv::backdrop { background: #150c22b3; } .sv h2 { margin: 0 0 4px; font-size: 24px; letter-spacing: 0; } .sv p { margin: 0 0 10px; } .sv-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; } .sv button, .sv-file { min-height: 46px; padding: 0 16px; border: 0; border-radius: 14px; background: #6b3fa0; color: #fff; font: 700 16px Fredoka, system-ui, sans-serif; cursor: pointer; } .sv-file { display: inline-flex; align-items: center; } .sv form button { background: #e9dcc0; color: #2a1c42; } .sv textarea { display: block; width: 100%; margin: 4px 0 10px; padding: 10px; border: 2px solid #dcc089; border-radius: 12px; background: #fff; color: #2a1c42; font: 500 15px ui-monospace, monospace; box-sizing: border-box; } .sv-say { min-height: 1.45em; color: #5a2f91; font-weight: 700; } .sv :focus-visible { outline: 3px solid #e8b93e; outline-offset: 2px; }

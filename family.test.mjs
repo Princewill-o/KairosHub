@@ -8,6 +8,7 @@ function setup() {
   db.exec(readFileSync("drizzle/0002_family.sql", "utf8"));
   db.exec(readFileSync("drizzle/0004_kharis.sql", "utf8"));
   db.exec(readFileSync("drizzle/0005_email_verify.sql", "utf8"));
+  db.exec(readFileSync("drizzle/0006_saves.sql", "utf8"));
   const env = {
     DB: {
       prepare(sql) {

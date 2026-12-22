@@ -9,26 +9,25 @@ export function useLobby(){return {counts:{},ready:true};}
  * (Cloudflare Durable Object, or the Node server in server/world-server.mjs).
  * Solo (Kairos Life, story mode, your home) keeps the fictional NPCs only.
  */
-const worldUrl=(mapId:string,serverId:string)=>{
-  const custom=(window as any).KAIROS_WORLD_SERVER||document.querySelector('meta[name="kairos-world-server"]')?.getAttribute('content')||(()=>{try{return localStorage.getItem('kairos-world-server');}catch{return null;}})();
-  const base=custom?String(custom).replace(/\/$/,''):`${location.protocol==='https:'?'wss':'ws'}://${location.host}`;
-  return `${base}/api/world/connect?map=${encodeURIComponent(mapId)}&server=${encodeURIComponent(serverId)}`;
-};
+const worldServer=():string|null=>{try{return (window as any).KAIROS_WORLD_SERVER||document.querySelector('meta[name="kairos-world-server"]')?.getAttribute('content')||localStorage.getItem('kairos-world-server')||null;}catch{return null;}};
+const worldUrl=(base:string,mapId:string,serverId:string)=>`${String(base).replace(/\/$/,'')}/api/world/connect?map=${encodeURIComponent(mapId)}&server=${encodeURIComponent(serverId)}`;
 export function useWorld({mapId,serverId,start,me}:any){
   const players=useRef(new Map<string,any>()),position=useRef(start);
-  const [status,setStatus]=useState<string>(serverId&&serverId!=='solo'?'connecting':'solo');
+  const [status,setStatus]=useState<string>('solo');
   const [count,setCount]=useState(1),[ping,setPing]=useState<number|null>(null),[messages,setMessages]=useState<any[]>([]);
   const ws=useRef<WebSocket|null>(null),meRef=useRef(me);meRef.current=me;
   const lastSent=useRef({x:-1,y:-1,t:0});
   useEffect(()=>{
-    if(!serverId||serverId==='solo'||(window as any).__kairosOffline){setStatus('solo');players.current.clear();return;}
+    // The whole game runs on the device. Other players are an extra: with no world server set up
+    // there is nothing to connect to, and losing one never interrupts play.
+    const server=worldServer();
+    if(!server||!serverId||serverId==='solo'||(window as any).__kairosOffline){setStatus('solo');players.current.clear();return;}
     let closed=false,retry=0,timer:any,pinger:any,ever=false;
     const remote=(p:any)=>{const old=players.current.get(p.id);players.current.set(p.id,{...old,...p,x:old?.x??p.x,y:old?.y??p.y,tx:p.x,ty:p.y,walking:false,chat:old?.chat??null});};
     const connect=()=>{
       if(closed)return;
-      setStatus(retry?'reconnecting':'connecting');
-      let sock:WebSocket;
-      try{sock=new WebSocket(worldUrl(mapId,serverId));}catch{setStatus('error');return;}
+            let sock:WebSocket;
+      try{sock=new WebSocket(worldUrl(server,mapId,serverId));}catch{setStatus('solo');return;}
       ws.current=sock;
       sock.onopen=()=>{retry=0;ever=true;const m=meRef.current||{};const p=position.current||{};sock.send(JSON.stringify({t:'hello',name:m.username||m.name||'Guest',avatar:m.avatar,badge:m.badge,affiliation:m.affiliation,x:p.x??0,y:p.y??0}));
         pinger=setInterval(()=>{if(sock.readyState===1)sock.send(JSON.stringify({t:'ping',at:performance.now()}));},5000);};
@@ -42,7 +41,7 @@ export function useWorld({mapId,serverId,start,me}:any){
         else if(m.t==='full'){setStatus('full');closed=true;}
       };
       sock.onclose=()=>{clearInterval(pinger);ws.current=null;if(closed)return;players.current.clear();setCount(1);
-        retry++;if(!ever&&retry>=3){setStatus('solo');return;}if(retry>6){setStatus('error');return;}setStatus(navigator.onLine===false?'offline':'reconnecting');timer=setTimeout(connect,Math.min(15000,600*2**retry));};
+        retry++;setStatus('solo');if(!ever&&retry>=3)return;timer=setTimeout(connect,Math.min(60000,2000*2**retry));};
       sock.onerror=()=>{try{sock.close();}catch{}};
     };
     connect();

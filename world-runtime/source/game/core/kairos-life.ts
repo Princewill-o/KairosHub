@@ -578,7 +578,11 @@ export function encountered(s0, { who, choice, effect }, r = Math.random) {
   return fix(s);
 }
 
-export function choose(s0, index, r = Math.random) {
+/** How far each answer leans towards what a message teaches. The fullest one is the one that lives it out. */
+export const leaning = (o) => { const e = o?.effect || {}; return (e.walk || 0) + (e.fruit || 0) + (e.witness || 0) + (e.served ? 2 : 0) + (e.save ? 30 : 0) + Math.min(4, Math.max(-6, e.health || 0)) * 0.5 + Math.min(3, Math.max(-3, e.smarts || 0)) * 0.4 + (e.happiness || 0) * 0.2 - (e.drift || 0) * 4 - (e.crime ? 8 : 0) - (e.risk ? 4 : 0) - (e.cool ? 3 : 0); };
+export const livesItOut = (options, index) => { const all = options.map(leaning), best = Math.max(...all); return all[index] >= best - 0.01 && all[index] >= Math.min(...all); };
+/** `message` is the preaching message this decision links to: { title, ref, studied }. */
+export function choose(s0, index, r = Math.random, message = null) {
   if (!s0.pending) return s0;
   const s = clone(s0);
   const opt = s.pending.options[index] || s.pending.options[0];
@@ -593,9 +597,12 @@ export function choose(s0, index, r = Math.random) {
   if (stat && prepared === true && good) { e[stat] = (e[stat] || 0) + 4; why = domain === "faith" ? "Because you'd been praying, you stood firm — and grew." : domain === "body" ? "Because you'd looked after yourself, you bounced back quickly." : "The people you'd kept close carried you through."; }
   if (stat && prepared === false && bad) { e[stat] = (e[stat] || 0) - 3; if (domain === "faith") e.drift = (e.drift || 0) + 1; if (e.risk) e.risk *= 1.5; why = domain === "faith" ? "With no prayer behind you, it went deeper than you meant." : domain === "body" ? "With nothing in reserve, it hit your health hard." : "With no one close, it was harder to recover."; }
   if (stat && prepared === false && good) why = "You chose well, even though it was hard without the habits behind you.";
+  const fits = message ? livesItOut(s0.pending.options, s0.pending.options[index] ? index : 0) : false;
+  if (message && fits && message.studied) e.walk = (e.walk || 0) + 2;
   applyEffect(s, e, r);
+  if (message) { const told = fits ? `${message.title} (${message.ref}): you lived it out.${message.studied ? " Studying it first made you stronger." : ""}` : `${message.title} (${message.ref}) points another way. It's never too late to turn back.`; s.lastMessage = { id: message.id, fits }; say(s, told, "message"); why = [why, told].filter(Boolean).join(" "); }
   s.notice = why || null;
-  if (why) say(s, why, "consequence");
+  if (why && !message) say(s, why, "consequence");
   if (s.alive && s.queue?.length) s.pending = s.queue.shift();
   return fix(s);
 }

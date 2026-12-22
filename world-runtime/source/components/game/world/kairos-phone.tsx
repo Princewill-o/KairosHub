@@ -4,6 +4,7 @@
  * in the low-poly ink style. Apps cover ministry (calls, messages, follow-ups,
  * prayer), fellowship, Kharis TV, the Bible, maps, games and settings.
  */
+import { did } from "@/game/core/missions";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import {
@@ -306,7 +307,7 @@ function PrayerApp({ save, update, accent }: { save: MinistrySave; update: (s: M
   }, [step]);
   const finish = () => {
     update({ ...save, prayer: prayed(save.prayer, elapsed, names) });
-    setStep(ACTS_STEPS.length);
+    setStep(ACTS_STEPS.length); did("pray");
   };
   if (step === -1)
     return (

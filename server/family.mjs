@@ -371,6 +371,23 @@ export async function handleFamily(request, env) {
       }
       return json({ child, ...(await childProgress(db, child.id)) });
     }
+    // The player's whole save. `base` is the revision it was built on, so an older device can't quietly undo a newer one.
+    if (path === "/save") {
+      const owner = s.child_id || s.family_id;
+      if (request.method === "POST") {
+        if (typeof body.data !== "string" || body.data.length > 900000 || !/^KAIROS1\.[A-Za-z0-9+/=]+$/.test(body.data) || !Number.isInteger(body.base) || body.base < 0) fail("Invalid save.");
+        const done = await db
+          .prepare("INSERT INTO kairos_saves (owner_id,family_id,rev,data,updated_at) VALUES (?,?,?,?,?) ON CONFLICT(owner_id) DO UPDATE SET rev=excluded.rev, data=excluded.data, updated_at=excluded.updated_at WHERE kairos_saves.rev = excluded.rev - 1")
+          .bind(owner, s.family_id, body.base + 1, body.data, Date.now())
+          .run();
+        void done;
+        const now = await db.prepare("SELECT rev,data FROM kairos_saves WHERE owner_id = ?").bind(owner).first();
+        if (Number(now?.rev) !== body.base + 1 || now.data !== body.data) fail("Another device saved first. Sync again.", 409);
+        return json({ rev: Number(now.rev) }, 201);
+      }
+      const row = await db.prepare("SELECT rev,data,updated_at FROM kairos_saves WHERE owner_id = ?").bind(owner).first();
+      return json(row ? { rev: Number(row.rev), data: row.data, updatedAt: Number(row.updated_at) } : { rev: 0 });
+    }
     // Kharis Church identity and serving: branch, department (name tag), and points
     // from serving scenarios and sermon study games, totalled per branch.
     if (path === "/kharis" || path.startsWith("/kharis/")) {

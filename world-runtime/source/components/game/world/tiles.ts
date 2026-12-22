@@ -383,7 +383,7 @@ function canopy(ctx: Ctx, tx: number, ty: number) {
   const blob = (x: number, y: number, r: number, color: string) => {
     ctx.fillStyle = color;
     ctx.beginPath();
-    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.arc(x, y, Math.max(0, r), 0, Math.PI * 2);
     ctx.fill();
   };
   blob(cx, cy + 3, 17 + big, C.leafDark);

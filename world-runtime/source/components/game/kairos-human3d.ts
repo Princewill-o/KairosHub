@@ -23,6 +23,8 @@ export interface Character3D {
   object: THREE.Group;
   /** A short full-body reaction layered over whatever the body is doing. */
   react?: (kind: "bump" | "land" | "nod") => void;
+  /** Moves the mouth while a line is being spoken, whatever the body is doing. */
+  speak?: (on: boolean) => void;
   mixer: THREE.AnimationMixer;
   play: (clip: string) => void;
   update: (dt: number, reducedMotion?: boolean) => void;
@@ -95,7 +97,7 @@ export async function buildCharacter(input: Avatar, height = 1.15, _logo: string
   model.scale.setScalar(k);
   const node = (n: string) => bones[BONES.indexOf(n as (typeof BONES)[number])] ?? null;
   const head = node("head"), chest = node("chest"), neck = node("neck");
-  if (head && ageBody.head !== 1) head.scale.setScalar(ageBody.head);
+  if (head) head.scale.setScalar(ageBody.head * (spec.build === "giant" ? 0.8 : 1));
 
   // Eyelids for blinking and a mouth for talking, on the head; drawn only when needed.
   const face = sculptExpressions(spec);
@@ -108,6 +110,7 @@ export async function buildCharacter(input: Avatar, height = 1.15, _logo: string
   const fx = personFx(holder, height * ageBody.height, style === "felt" ? 5 : 12);
   // What the body did last frame: how fast it travels and turns decides the lean, the dust and the stride.
   const seedOf = [...(spec.skin + spec.top + spec.hair)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 997, 3) / 97, was = new THREE.Vector3(), now3 = new THREE.Vector3(); let speed = 0, turnRate = 0, heading = NaN, since = 0, stepAt = 0, floatAt = 0;
+  let speaking = false;
   let mode = "idle", current: THREE.AnimationAction | null = null, time = 0, dead = false;
   let reaction = { kind: "", at: -10 };
   const fade = (name: string, d = 0.22) => {
@@ -147,6 +150,7 @@ export async function buildCharacter(input: Avatar, height = 1.15, _logo: string
       mode = name; since = 0; floatAt = 0.15; if (hadFrame && name === "spin") fx.burst("star", 5);
       fade(CLIP[name] ?? "idle");
     },
+    speak(on) { speaking = on; },
     react(kind) {
       if (time - reaction.at < 0.4 && reaction.kind === kind) return;
       reaction = { kind, at: time };
@@ -159,7 +163,7 @@ export async function buildCharacter(input: Avatar, height = 1.15, _logo: string
       for (const [o, r] of rest) o.quaternion.copy(r);
       mixer.update(reduced ? 0 : dt);
       // Layer the poses the clips don't cover, easing the limbs off the idle clip first.
-      const own = /wave|cheer|celebrate|dance|clap|spin|bow|love|laugh|point|salute|shrug|sway|shuffle|leap|think|read|pray|worship|^sit|drive|cuffed/.test(mode);
+      const own = /wave|cheer|celebrate|dance|clap|spin|bow|love|laugh|point|salute|shrug|sway|shuffle|leap|sling|throw|give|cry|angry|sad|phone|eat|hug|shove|stagger|roar|carry|topple|reach|type|taunt|dread|think|read|pray|worship|^sit|drive|cuffed/.test(mode);
       hold = reduced ? (own ? 1 : 0) : hold + ((own ? 1 : 0) - hold) * (1 - Math.exp(-dt * 14));
       if (hold > 0.01) for (const o of [arm.r, arm.l, arm.rl, arm.ll, leg.r, leg.l, leg.rl, leg.ll]) o?.quaternion.slerp(still, hold);
       since += dt;
@@ -197,11 +201,11 @@ export async function buildCharacter(input: Avatar, height = 1.15, _logo: string
       }
       fx.update(dt);
       if (chest && ageBody.stoop) turn(chest, ageBody.stoop);
-      mouth.visible = !reduced && /talk|greet/.test(mode);
+      mouth.visible = !reduced && (/talk|greet|roar|angry|taunt/.test(mode) || speaking);
       if (!reduced && mode === "dance") mouth.visible = true;
       if (mouth.visible) mouth.scale.y = 0.45 + 0.75 * Math.abs(Math.sin(time * 9) * Math.sin(time * 3.7 + 1));
       if (reaction.kind === "nod" && time - reaction.at < 0.6 && head) turn(head, Math.sin((time - reaction.at) * 14) * 0.25);
-      lids.visible = mode === "sleep" || mode === "pray" || /worship|die|dead/.test(mode) || (!reduced && time > nextBlink);
+      lids.visible = mode === "sleep" || mode === "pray" || /worship|die|dead|cry|topple/.test(mode) || (!reduced && time > nextBlink);
       if (time > nextBlink + 0.12) nextBlink = time + 2.4 + Math.random() * 3.5;
     },
     dispose() {

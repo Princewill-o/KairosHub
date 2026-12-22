@@ -48,7 +48,7 @@ import { useLife } from "./use-life";
 import { useNeeds, doActivity } from "./use-needs";
 import { type Me, useLobby } from "./use-world";
 import { WorldView } from "./world-view";
-import { LifeCutscene, setFor, type Cutscene } from "./life-cutscene";
+import { LifeCutscene, type Cutscene } from "./life-cutscene";
 import { KairosMenu } from "./kairos-menu";
 import { MotionLesson, lessonAfter, lessonById, type Lesson } from "./motion-lesson";
 import { useKharisUpdates, ChurchService, LifeChip, LifeDecision, LifeEnding, LifePanel, NewLife, isServiceTime, markAttended, useKairosLife, useLifeClock } from "./kairos-life";
@@ -62,7 +62,14 @@ import { LifeHub } from "./life-hub";
 import { DARK, buyDark } from "@/game/core/web";
 import { NowPlaying } from "./music-app";
 import { NextStationBoard } from "./next-station";
-import { scriptFor } from "./cutscene-scripts";
+import { lifeFilmFor, messageFor } from "@/game/core/life-films";
+import { readStudy } from "../../../../../public/kharis-messages.mjs";
+import { FilmPlayer } from "./film-player";
+import { CrashGuard } from "./crash-guard";
+import { MissionsPanel, useMissions } from "./missions";
+import { did, MISSION_EVENT, type Mission } from "@/game/core/missions";
+import { BIBLE_FILMS } from "@/game/core/bible-films";
+import type { Film } from "@/game/core/film";
 import { activeInjury, injure, injurySpeed } from "@/game/core/injury";
 import { InPersonGame } from "./in-person-game";
 import { KharisHub, readKharisTag, type KharisTag } from "./kharis-hub";
@@ -387,7 +394,7 @@ export function WorldApp({
   // Your key bindings, the controller, and the things either can open.
   useEffect(() => {
     loadControls(); const keysOff = installKeys(), padOff = playWithPad();
-    if (INPUT.settings.turn !== "auto") void holdScreen(INPUT.settings.turn);
+    if (matchMedia("(hover: none) and (pointer: coarse)").matches) void holdScreen("landscape"); // Phones always play sideways.
     const touched = (e: PointerEvent) => { if (e.pointerType === "touch") setMode("touch"); };
     addEventListener("pointerdown", touched, true);
     return () => { keysOff(); padOff(); removeEventListener("pointerdown", touched, true); };
@@ -406,6 +413,18 @@ export function WorldApp({
     addEventListener("keydown", esc);
     return () => removeEventListener("keydown", esc);
   }, [showMenu]);
+  const missions = useMissions(), [missionsOpen, setMissionsOpen] = useState(false);
+  useEffect(() => {
+    const open = () => setMissionsOpen(true), moved = (e: Event) => {
+      const { step, finished } = (e as CustomEvent<{ step: { say: string } | null; finished: Mission | null }>).detail ?? {}; if (!step) return;
+      if (!finished) { say(`Mission step done: ${step.say}.`, true); return; }
+      if (offline) kl.update((l) => ({ ...l, faith: { ...l.faith, walk: l.faith.walk + 6, fruit: l.faith.fruit + 3 } })); else setWallet((v) => v + finished.grace);
+      say(offline ? `Mission complete: ${finished.title}. Your walk with God is stronger.` : `Mission complete: ${finished.title}. +${finished.grace} Grace.`, true); setMissionsOpen(true);
+    };
+    addEventListener("kairos-open-missions", open); addEventListener(MISSION_EVENT, moved); return () => { removeEventListener("kairos-open-missions", open); removeEventListener(MISSION_EVENT, moved); };
+  }, [offline, kl.update, say]);
+  const [studyId, setStudyId] = useState<string | null>(null);
+  const [previewFilm, setPreviewFilm] = useState<Film | null>(null), [lifeFilm, setLifeFilm] = useState<{ film: Film; eyebrow: string } | null>(null);
   const closeLesson = useCallback(() => setLesson(null), []);
   // Preview hooks for art review: ?cutscene=<set> or ?lesson=<id>.
   useEffect(() => {
@@ -413,11 +432,12 @@ export function WorldApp({
     const at = q.get("leadAt")?.split(",").map(Number) as [number, number, number] | undefined;
     const lead = q.get("lead") === "preacher" ? ({ ...playerAvatar, graceAppearance: normalizeAvatar({ skin: "#6e4630", hair: "crop", hairColor: "#1c1412", top: "#f5c518", outfit: "hoodie", print: "kharis-church", trousers: "jeans", scarf: false }) } as typeof playerAvatar) : undefined;
     if (set) setCut({ set: set as Cutscene["set"], eyebrow: `Preview · ${set}`, caption: "A cutscene preview from the Kairos Life kit.", ms: 60000, lead, leadAt: at?.length === 3 ? at : undefined, pose: q.get("pose") ?? undefined, solo: q.has("solo") });
+    const film = q.get("film"); if (film && BIBLE_FILMS[film]) setPreviewFilm(BIBLE_FILMS[film]);
     if (id) { const l = lessonById(id); if (l) setLesson(l); }
     const vanTo = q.get("van");
     if (vanTo === "court" || vanTo === "prison") setTimeout(() => escort(vanTo), 2000);
     const sceneOf = q.get("scene");
-    if (sceneOf) { const sc = scriptFor({ id: sceneOf, title: sceneOf, text: sceneOf, category: "temptation" }, "home"); setCut({ set: sc.set, eyebrow: `Preview · ${sceneOf}`, caption: `Staged scene for “${sceneOf}”.`, ms: 60000, script: sc }); }
+    if (sceneOf) setPreviewFilm(lifeFilmFor({ id: sceneOf, title: sceneOf, text: "", category: q.get("kind") ?? "relationships" }, Number(q.get("age") ?? 25)));
     // ?hearing=<charge> opens a court case; ?arrest=1 shows the cuffing scene (art review and tests).
     const hearing = q.get("hearing");
     if (hearing) setTimeout(() => updateLifeRef.current((l) => ({ ...l, hearing: { stars: Number(q.get("stars") ?? 3), charge: hearing } })), 2500);
@@ -426,13 +446,13 @@ export function WorldApp({
     const talkTo = q.get("talk");
     if (talkTo !== null) setTimeout(() => chatRef.current(Number(talkTo) || 0), 3000);
   }, []);
-  const lifeOverlay = !!cut || !kl.mode || (offline && (!kl.life || !kl.life.alive || !!kl.life.pending)) || lifeOpen || churchService || menuOpen;
+  const lifeOverlay = !!cut || missionsOpen || !!studyId || !!lifeFilm || !!previewFilm || !kl.mode || (offline && (!kl.life || !kl.life.alive || !!kl.life.pending)) || lifeOpen || churchService || menuOpen;
   useLifeClock(kl.mode, kl.life, gameDate, kl.update, garage.length > 0);
   // Cutscenes: your birth, then every year's decision or issue plays out before you choose.
   const cutFor = useRef<string>("");
   useEffect(() => {
     const l = kl.life;
-    if (!offline || !l?.alive || cut) return;
+    if (!offline || !l?.alive || cut || lifeFilm) return;
     if (l.age === 0 && l.log.length === 1 && cutFor.current !== "birth") {
       cutFor.current = "birth";
       setCut({ set: "birth", eyebrow: "A new life", caption: `${l.name.first} ${l.name.last} is born in London${l.christianHome ? ", into a Christian home" : ""}. Every choice from here is yours.`, ms: 5200 });
@@ -442,11 +462,9 @@ export function WorldApp({
     const key = p ? `${l.age}:${p.id}` : "";
     if (p && cutFor.current !== key) {
       cutFor.current = key;
-      const why = (p as { context?: string[] }).context?.[0];
-      const script = scriptFor({ id: p.id, title: p.title, text: p.text, category: p.category }, setFor(p.category, l.age));
-      setCut({ set: script.set, eyebrow: `${p.category === "temptation" ? "Temptation" : p.title} · age ${l.age}`, caption: why ? `${p.text} ${why}` : p.text, ms: why ? 7200 : 6200, script });
+      setLifeFilm({ film: lifeFilmFor(p, l.age, l.sex), eyebrow: `${p.category === "temptation" ? "Temptation" : p.title} · age ${l.age}` });
     }
-  }, [offline, kl.life, cut]);
+  }, [offline, kl.life, cut, lifeFilm]);
   // Your family appears in the world (set before the scene for a map is built).
   // Online (no life sim) you still have a family: a stable one generated from your id.
   const onlineFamily = useMemo(() => {
@@ -1345,7 +1363,7 @@ export function WorldApp({
   if (map.story) return <div className="relative h-[calc(100dvh-56px-64px-env(safe-area-inset-top)-env(safe-area-inset-bottom))] md:h-dvh">
     <SceneMusic scene="ltbs" />
     <WorldView key={`${mapId}:${trip}`} map={map} serverId="solo" me={{...me,avatar:playerAvatar}} arriveAt={arrive} onPortal={onPortal} onChangeServer={adventure.leave} storyPhase={adventure.phase} paused={graceOpen || fading || adventure.phase !== "explore"} />
-    <StoryWorldHud adventure={adventure}/>
+    <StoryWorldHud adventure={adventure} avatar={playerAvatar}/>
     <TouchHud avatar={playerAvatar} name={me.username} seats={false} onMenu={adventure.leave} onGrace={openGrace} story />
     <ControlsPanel />
     <div data-hud="story-wallet" data-tone="ink" className="absolute bottom-3 right-3 z-[100001] rounded-full bg-[#21172c]/90 px-4 py-2 text-xs font-black text-[#ffdd80]">{wallet.toLocaleString()} Grace</div>
@@ -1481,12 +1499,12 @@ export function WorldApp({
       {chat && <NpcDialog e={chat} onChoose={chooseChat} onClose={() => setChat(null)} />}
       <Slot name="menu"><button type="button" data-hud="bible" data-tone="ink" onClick={() => setBibleOpen(true)} className="absolute left-3 bottom-24 z-[100001] flex min-h-11 items-center gap-2 rounded-full border border-[#f2d15b]/50 bg-[#171221] px-4 py-2 text-sm font-black text-[#f2d15b] shadow-lg"><BookOpen className="size-4"/> Bible</button></Slot>
       {preaching && <MinistryDialog persona={personaFor(nearPersonIndex)} onClose={() => setPreaching(false)} onDone={message => {
-        void recordKairosActivity("outreach_conversation");
+        void recordKairosActivity("outreach_conversation"); did("talk");
         kl.credit("preach", { name: personaFor(nearPersonIndex).name });
         say(message, true);
       }} />}
       {followUp && <GraceWorldPanel address="outreach/follow-up" onClose={()=>setFollowUp(null)}><FollowUpDialog person={followUp} onClose={() => setFollowUp(null)} onComplete={() => {
-        void recordKairosActivity("outreach_followup");
+        void recordKairosActivity("outreach_followup"); did("follow");
         kl.credit("followup", { name: followUp ?? undefined });
         try {
           const key = `kairos-outreach:${me.id}`;
@@ -1603,8 +1621,10 @@ export function WorldApp({
       {offline && !kl.life && <NewLife onBorn={(l) => { kl.begin(l); say(`${l.name.first} ${l.name.last} was born in London.`, true); }} onOnline={() => kl.setMode("online")} />}
       {kl.mode === "online" && <Slot name="none"><button type="button" data-hud="kairos-life" className="kl-chip kl-chip-online" onClick={() => setMenuOpen(true)}><span><b>Quick play</b><small>Online · no ageing · start Kairos Life</small></span></button></Slot>}
       {lifeAlive && kl.life && <LifeChip life={kl.life} gameDate={gameDate} onOpen={() => setLifeOpen(true)} onAge={() => { kl.update((l) => ({ ...(KL.ageUp(l, Math.random, { issue: true }) as typeof l), lastDay: l.lastDay })); }} />}
+      {previewFilm && <FilmPlayer film={previewFilm} avatar={lifeAvatar} onDone={() => setPreviewFilm(null)} />}
+      {lifeFilm && <CrashGuard name="film" quiet onReset={() => setLifeFilm(null)}><FilmPlayer key={lifeFilm.film.id} film={lifeFilm.film} eyebrow={lifeFilm.eyebrow} avatar={lifeAvatar} onDone={() => setLifeFilm(null)} /></CrashGuard>}
       {cut && <LifeCutscene cut={cut} avatar={lifeAvatar} onDone={() => { const after = cut.after; setCut(null); after?.(); }} />}
-      {lifeAlive && kl.life?.pending && !churchService && !cut && <LifeDecision life={kl.life} onChoose={(i) => { const before = kl.life!; const category = before.pending?.category ?? ""; let next = KL.choose(before, i) as typeof before & { seenLessons?: string[] }; const lesson = lessonAfter(category, (before as { seenLessons?: string[] }).seenLessons); if (lesson) { next = { ...next, seenLessons: [...(next.seenLessons ?? []), lesson.id] }; setLesson(lesson); } kl.update(() => next); if (next.notice) say(next.notice, true); }} />}
+      {lifeAlive && kl.life?.pending && !churchService && !cut && !lifeFilm && !studyId && <LifeDecision life={kl.life} onStudy={setStudyId} onReplay={() => { const l = kl.life!; setLifeFilm({ film: lifeFilmFor(l.pending!, l.age, l.sex), eyebrow: `${l.pending!.title} · age ${l.age}` }); }} onChoose={(i) => { const before = kl.life!; const linked = messageFor(before.pending!); const category = before.pending?.category ?? ""; let next = KL.choose(before, i, Math.random, linked && { id: linked.id, title: linked.title, ref: linked.ref, studied: !!(readStudy() as Record<string, { done?: boolean }>)[linked.id]?.done }) as typeof before & { seenLessons?: string[] }; const lesson = lessonAfter(category, (before as { seenLessons?: string[] }).seenLessons); if (lesson) { next = { ...next, seenLessons: [...(next.seenLessons ?? []), lesson.id] }; setLesson(lesson); } kl.update(() => next); if ((next as { lastMessage?: { fits: boolean } }).lastMessage?.fits) did("live"); if (next.notice) say(next.notice, true); }} />}
       {lesson && <MotionLesson lesson={lesson} onDone={closeLesson} />}
       {lifeAlive && kl.life && lifeOpen && <LifePanel life={kl.life} gameDate={gameDate} hasCar={garage.length > 0}
         onAct={(id) => kl.update((l) => KL.act(l, id) as typeof l)}
@@ -1626,7 +1646,7 @@ export function WorldApp({
       ) : <Slot name="toast"><p role="status" className="kl-service-go kl-quiet">The sanctuary is quiet. {offline ? "The 2pm service runs from late morning to evening." : "Services are Sundays at 2pm."}</p></Slot>)}
       {churchService && <ChurchService updates={kharis} guests={(kl.life?.pickups ?? []).filter((p) => p.status === "aboard").map((p) => p.name)} onLeave={() => setChurchService(false)} onDone={() => {
         const guests = (kl.life?.pickups ?? []).filter((p) => p.status === "aboard").map((p) => p.name);
-        markAttended(guests);
+        markAttended(guests); did("church"); did("worship");
         if (offline) kl.update((l) => ({ ...(KL.attendService(l, null) as typeof l), pickups: (l.pickups ?? []).filter((p) => p.status !== "aboard") }));
         for (let i = 0; i < guests.length; i++) kl.credit("followup");
         setChurchService(false);
@@ -1661,7 +1681,7 @@ export function WorldApp({
         else setWallet((w) => Math.max(0, w + o.coins));
         say(`${o.title}: ${o.text}`, true);
       }} />}
-      {!showMenu && !photoMode && !(building && mapId === "home") && !(offline && !kl.life) && <TouchHud avatar={lifeAvatar} name={lifeName} money={offline ? `£${wallet.toLocaleString()}` : `${wallet.toLocaleString()} Grace`} xp={xpNow} car={Boolean(driving && outdoors)} bike={Boolean(bike && outdoors)} seats={isChurchMap(map.id) || Boolean(map.seats)} onMenu={() => setMenuOpen(true)} onGrace={openGrace} place={map.name} quests={quests} onLocate={(q) => { const kind = placeForTask(q.tag, q.title); if (!kind || mapId !== "city") return false; setWaypoint(nearest(kind)); return true; }} />}
+      {!showMenu && !photoMode && !(building && mapId === "home") && !(offline && !kl.life) && <TouchHud avatar={lifeAvatar} name={lifeName} money={offline ? `£${wallet.toLocaleString()}` : `${wallet.toLocaleString()} Grace`} xp={xpNow} car={Boolean(driving && outdoors)} bike={Boolean(bike && outdoors)} seats={isChurchMap(map.id) || Boolean(map.seats)} onMenu={() => setMenuOpen(true)} onGrace={openGrace} place={map.name} quests={missions.quests.length ? missions.quests : quests} onLocate={() => { setMissionsOpen(true); return true; }} />}
       <ControlsPanel />
       <NowPlaying />
       {injury && <Slot name="toast"><div className="kw-injury" data-hud="injury" role="status">{injury.kind === "wheelchair" ? "In a wheelchair" : "On crutches"} <small>after {injury.cause} · healing</small></div></Slot>}
@@ -1681,9 +1701,10 @@ export function WorldApp({
         setTimeout(() => { setUkJourney(null); goTo(mapForCity(dest), c.name); say(`Welcome to ${c.name}. Kharis ${c.name} is up the road.`, true); }, 3600);
       }} />}
       {ukJourney && <UkJourney {...ukJourney} />}
-      {kharisOpen && <KharisHub tag={kharisTag} onTag={setKharisTag} onClose={() => setKharisOpen(false)}
+      {missionsOpen && !studyId && !cut && !lifeFilm && <CrashGuard name="missions" quiet onReset={() => setMissionsOpen(false)}><MissionsPanel missions={missions} onStudy={setStudyId} onClose={() => setMissionsOpen(false)} /></CrashGuard>}
+      {(kharisOpen || studyId) && <KharisHub key={studyId ?? "hub"} open={studyId} tag={kharisTag} onTag={setKharisTag} onClose={() => { setKharisOpen(false); setStudyId(null); }}
         onEmote={(anim) => { (globalThis as { __kairosEmote?: { anim: string; until: number } }).__kairosEmote = { anim, until: performance.now() + 2800 }; }}
-        onAward={(id, grace, message) => awardChallengeRef.current(id, grace, message)} />}
+        onAward={(id, grace, message) => { const [kind, ref] = id.split(":"); if (kind === "message") did("study", ref); else if (kind === "serve") did("serve"); else { did("game"); did("live"); } awardChallengeRef.current(id, grace, message); }} />}
       {lifeHub && <LifeHub
         // Offline it's your life's pounds; online, Grace coins convert at £20 each so the online economy doesn't inflate.
         wallet={offline ? wallet : wallet * 20}
@@ -1697,8 +1718,9 @@ export function WorldApp({
         }
       }} />}
       <LifeHud avatar={lifeAvatar} name={lifeName}
-        quests={quests}
+        quests={missions.quests.length ? missions.quests : quests}
         onLocate={(q) => {
+          if (missions.quests.length) { setMissionsOpen(true); return true; }
           const kind = placeForTask(q.tag, q.title);
           if (!kind) return false;
           if (mapId !== "city") return false;

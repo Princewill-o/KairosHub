@@ -74,7 +74,7 @@ const inView = (x: number, y: number, cam: { x: number; y: number }, vw: number,
 
 function ring(ctx: CanvasRenderingContext2D, x: number, y: number, r: number) {
   ctx.beginPath();
-  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.arc(x, y, Math.max(0, r), 0, Math.PI * 2);
   ctx.fill();
 }
 

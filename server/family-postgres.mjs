@@ -9,6 +9,7 @@ const tables = [
   "kharis_members",
   "kharis_activity",
   "family_email_codes",
+  "kairos_saves",
 ];
 const numeric = new Set([
   "runs",

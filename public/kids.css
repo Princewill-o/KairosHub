@@ -4,7 +4,7 @@
 .kb *, .kb-play * { box-sizing: border-box; }
 .kb main { max-width: 1120px; margin: 0 auto; padding: 0 24px 72px; }
 .kb :is(h1, h2, h3), .kb-play h2 { font-family: Fredoka, ui-rounded, system-ui, sans-serif; color: var(--ink); letter-spacing: -.01em; margin: 0; text-wrap: balance; text-transform: none; }
-.kb-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; max-width: 1120px; margin: 0 auto; padding: calc(14px + env(safe-area-inset-top)) 24px 14px; }
+.kb-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; max-width: 1120px; margin: 0 auto; padding: calc(14px + var(--sat, env(safe-area-inset-top))) 24px 14px; }
 .kb-brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.1rem; color: var(--ink); text-decoration: none; }
 .kb-brand img { width: 34px; height: 34px; }
 .kb-bar nav { display: flex; gap: 6px; }
@@ -41,14 +41,14 @@ html.kids-open { overflow-x: clip; }
 .kb-play { position: fixed; inset: 0; z-index: 40; background: #d9c7a4; overflow: hidden; }
 .kb-play iframe, .kb-still { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 .kb-still { object-fit: cover; transition: opacity .6s; } .kb-play.is-live .kb-still { opacity: 0; pointer-events: none; }
-.kb-top { position: absolute; top: calc(14px + env(safe-area-inset-top)); left: calc(14px + env(safe-area-inset-left)); right: calc(14px + env(safe-area-inset-right)); display: flex; align-items: center; gap: 12px; pointer-events: none; }
+.kb-top { position: absolute; top: calc(14px + var(--sat, env(safe-area-inset-top))); left: calc(14px + var(--sal, env(safe-area-inset-left))); right: calc(14px + var(--sar, env(safe-area-inset-right))); display: flex; align-items: center; gap: 12px; pointer-events: none; }
 .kb-top > * { pointer-events: auto; }
 .kb-out { width: 48px; height: 48px; display: grid; place-items: center; flex: none; border-radius: 50%; background: #fffaf0; color: #2a2030; font-size: 1.1rem; font-weight: 800; text-decoration: none; }
 .kb-top > div { background: #fffaf0; border-radius: 14px; padding: 7px 14px; display: grid; min-width: 0; } .kb-top span { font-size: .8rem; color: #6c6072; } .kb-top b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .kb-dots { list-style: none; display: flex; gap: 0; margin: 0 0 0 auto; padding: 0 6px; background: #fffaf0; border-radius: 999px; }
 .kb-dots button { width: 34px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; display: grid; place-items: center; }
 .kb-dots button::before { content: ""; width: 13px; height: 13px; border-radius: 50%; background: #dccfb2; } .kb-dots .past::before { background: var(--era); } .kb-dots .on::before { width: 19px; height: 19px; background: var(--era); }
-.kb-card { position: absolute; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(740px, calc(100% - 28px)); max-height: calc(100dvh - 110px); overflow: auto; background: #fffaf0; border-radius: 24px; padding: 20px 24px; box-shadow: 0 14px 40px #2a203040; }
+.kb-card { position: absolute; left: 50%; bottom: calc(20px + var(--sab, env(safe-area-inset-bottom))); transform: translateX(-50%); width: min(740px, calc(100% - 28px)); max-height: calc(100dvh - 110px); overflow: auto; background: #fffaf0; border-radius: 24px; padding: 20px 24px; box-shadow: 0 14px 40px #2a203040; }
 .kb-text { font-size: clamp(1.06rem, 2.1vw, 1.3rem); line-height: 1.5; margin: 0; } .kb-who { margin: 8px 0 0; font-size: .9rem; color: #6c6072; } .kb-walking { margin: 0; text-align: center; font-weight: 700; }
 .kb-row { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; } .kb-row .kb-go { margin-left: auto; }
 .kb-card h2 { font-size: 1.6rem; font-weight: 600; }
@@ -77,7 +77,7 @@ html.kids-open { overflow-x: clip; }
 @media (max-width: 640px) {
   .kb main, .kb-bar { padding-left: 16px; padding-right: 16px; } .kb-bar nav a { padding: 11px 10px; font-size: .92rem; } .kb-brand { font-size: 1rem; }
   .kb-hero { min-height: 520px; border-radius: 22px; } .kb-hero > div { padding: 24px 20px; } .kb-hero::after { background: linear-gradient(0deg, #20152bf2 20%, #20152b99 55%, #20152b00); } .kb-hero-pic { object-position: 50% 30%; }
-  .kb-path { grid-template-columns: 1fr 1fr; gap: 24px 14px; } .kb-card { padding: 16px; border-radius: 20px; bottom: calc(12px + env(safe-area-inset-bottom)); } .kb-row { gap: 8px; } .kb-row > * { padding: 12px 14px; } .kb-dots button { width: 26px; }
+  .kb-path { grid-template-columns: 1fr 1fr; gap: 24px 14px; } .kb-card { padding: 16px; border-radius: 20px; bottom: calc(12px + var(--sab, env(safe-area-inset-bottom))); } .kb-row { gap: 8px; } .kb-row > * { padding: 12px 14px; } .kb-dots button { width: 26px; }
   .kb-teach th:nth-child(3), .kb-teach td:nth-child(3) { display: none; } .kb-teach td:first-child { width: auto; }
 }
 @media (prefers-reduced-motion: reduce) { .kb-bigstar, .kb-tiles .no { animation: none; } .kb-pic img, .kb-still { transition: none; } }
@@ -86,6 +86,6 @@ html.kids-open { overflow-x: clip; }
 @media (max-width: 800px) { .lp-kids { grid-template-columns: 1fr !important; } }
 
 @media (orientation: landscape) and (max-height: 560px) {
-  .kb-play iframe, .kb-still { width: calc(100% - min(44%, 390px)); } .kb-card { left: auto; right: 0; top: 0; bottom: 0; transform: none; width: min(44%, 390px); max-height: none; border-radius: 26px 0 0 26px; padding: calc(68px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) 20px; box-shadow: none; }
-  .kb-top { right: auto; width: calc(100% - 14px); } .kb-dots { margin-right: calc(4px + env(safe-area-inset-right)); } .kb-text { font-size: 1.06rem; } .kb-hero { min-height: 300px; }
+  .kb-play iframe, .kb-still { width: calc(100% - min(44%, 390px)); } .kb-card { left: auto; right: 0; top: 0; bottom: 0; transform: none; width: min(44%, 390px); max-height: none; border-radius: 26px 0 0 26px; padding: calc(68px + var(--sat, env(safe-area-inset-top))) calc(20px + var(--sar, env(safe-area-inset-right))) calc(16px + var(--sab, env(safe-area-inset-bottom))) 20px; box-shadow: none; }
+  .kb-top { right: auto; width: calc(100% - 14px); } .kb-dots { margin-right: calc(4px + var(--sar, env(safe-area-inset-right))); } .kb-text { font-size: 1.06rem; } .kb-hero { min-height: 300px; }
 }

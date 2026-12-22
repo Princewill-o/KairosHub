@@ -1,5 +1,7 @@
 import {bibleGames} from './bible/content.mjs';
 import {guide} from './bible/mascot.mjs';
+import {openSaves} from './saves.mjs';
+import {familyApi} from './family-client.mjs';
 import {startPad} from './controls.mjs';
 export function mountLanding(root){
  root.innerHTML=`<div class="landing-page">
@@ -13,9 +15,10 @@ export function mountLanding(root){
  <section class="lp-how"><p class="lp-eyebrow">YOUR NEXT ADVENTURE IS CLOSE</p><h2>Ready, set, discover.</h2><div><article><b>01</b><h3>Meet your guide</h3><p>Start playing immediately, then design your own low-poly explorer in the character studio. No sign-in is needed.</p></article><article><b>02</b><h3>Find your challenge</h3><p>Choose a quiz, puzzle or story game. Use touch, mouse or keyboard, and pause when you need a break.</p></article><article><b>03</b><h3>Watch your journey grow</h3><p>Collect stars and revisit your best scores. Your guest progress and customized character save on this device.</p></article></div></section>
  <section class="lp-faq"><h2>A few things to know.</h2><details><summary>Can I play on an iPhone or iPad?</summary><p>Yes. Open the website in Safari and use the touch controls. You can also add it to your Home Screen from Safari’s Share menu. No Unity installation is needed.</p></details><details><summary>Which games can we play together?</summary><p>Charades and Pictionary are pass-and-play games on one device. Inside KairosGames World you can also play the Bible games and meet the Social House characters.</p></details><details><summary>How does Scripture fit into the games?</summary><p>Questions and stories include Bible references. Quoted game excerpts identify the KJV translation. The Scripture reader uses the World English Bible. The escape-room archive is a fictional setting, not a biblical event.</p></details><details><summary>Will my progress follow me to another device?</summary><p>Public preview progress stays in this browser. No account is required to play.</p></details></section>
  <section class="lp-finale"><p class="lp-eyebrow">LET CURIOSITY LEAD THE WAY</p><h2>There’s a story<br>waiting for you.</h2><a class="lp-start" href="#world">Enter KairosGames World →</a></section></main>
- <footer class="lp-footer"><a class="lp-brand" href="#landing">KairosGames World</a><span>A little play. A bigger story.</span><a class="lp-church" href="https://kharis.org">Back to Kharis Church &#8599;</a></footer></div>`;
+ <footer class="lp-footer"><a class="lp-brand" href="#landing">KairosGames World</a><button type="button" class="lp-save">Move or download your game</button><a class="lp-church" href="https://kharis.org">Back to Kharis Church &#8599;</a></footer></div>`;
  root.querySelectorAll('[href="#landing-games"]').forEach(a=>a.onclick=e=>{e.preventDefault();root.querySelector('#landing-games').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});});
 
+ root.querySelector('.lp-save').onclick=()=>openSaves({api:familyApi});
  const pad=startPad({menu:()=>root});
  return {dispose(){pad();}};
 }
