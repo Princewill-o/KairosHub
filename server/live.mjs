@@ -4,8 +4,8 @@ import { WebSocketServer } from 'ws';
 import { createHub, TICK } from './party/hub.mjs';
 import { createRoom, roomKey, TICK_MS } from './world-protocol.mjs';
 const OPEN_ORIGINS = [/^https:\/\/([a-z0-9-]+\.)*vercel\.app$/, /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/, /^(capacitor|ionic):\/\/localhost$/];
-export function createLive({ store = null, origins = (process.env.ALLOWED_ORIGINS || '').split(',').map((s) => s.trim()).filter(Boolean) } = {}) {
-  const rooms = new Map(), sockets = new Set(), born = Date.now(), name = Math.random().toString(36).slice(2, 8), hub = createHub({ store, name }); let timer = null, beat = 0;
+export function createLive({ store = null, ready = undefined, origins = (process.env.ALLOWED_ORIGINS || '').split(',').map((s) => s.trim()).filter(Boolean) } = {}) {
+  const rooms = new Map(), sockets = new Set(), born = Date.now(), name = Math.random().toString(36).slice(2, 8), hub = createHub({ store, name, ready }); let timer = null, beat = 0;
   const ok = (o) => !o || OPEN_ORIGINS.some((r) => r.test(o)) || origins.includes(o);
   // The clock only runs while somebody is connected, so an empty server costs nothing.
   const wake = () => { timer ??= setInterval(() => { hub.tick(); for (const [k, r] of rooms) { r.tick(); if (!r.size && ++r.empty > 50) rooms.delete(k); else if (r.size) r.empty = 0; } if (!(++beat % 200)) for (const ws of sockets) { if (ws.quiet) { ws.terminate(); continue; } ws.quiet = true; ws.ping(); } if (!sockets.size && !hub.size) { clearInterval(timer); timer = null; } }, Math.min(TICK, TICK_MS)); };

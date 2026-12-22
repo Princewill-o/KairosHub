@@ -1,0 +1,12 @@
+/** Little bursts: dust, sparks, splashes and confetti. One mesh, reused, so a busy moment costs nothing extra. */
+import * as THREE from "three";
+interface Bit { x: number; y: number; z: number; vx: number; vy: number; vz: number; g: number; life: number; age: number; size: number; spin: number }
+export interface Burst { n?: number; speed?: number; up?: number; size?: number; life?: number; g?: number; wide?: number }
+export function makeFx(scene: THREE.Object3D, reduced: boolean, max = 300) {
+  const mesh = new THREE.InstancedMesh(new THREE.TetrahedronGeometry(0.13), new THREE.MeshBasicMaterial({ toneMapped: false }), max), bits: (Bit | null)[] = Array(max).fill(null), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), s = new THREE.Vector3(), c = new THREE.Color(); let next = 0; mesh.frustumCulled = false; m.makeScale(0, 0, 0); for (let i = 0; i < max; i++) { mesh.setMatrixAt(i, m); mesh.setColorAt(i, c.set("#ffffff")); } scene.add(mesh);
+  return {
+    burst(x: number, y: number, z: number, colours: string[], { n = 10, speed = 3, up = 3, size = 1, life = 0.7, g = 9, wide = 0.1 }: Burst = {}) { if (reduced) n = Math.min(n, 4); for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, r = Math.random(); bits[next] = { x: x + Math.cos(a) * wide * r, y, z: z + Math.sin(a) * wide * r, vx: Math.cos(a) * speed * (0.4 + r * 0.6), vy: up * (0.5 + Math.random() * 0.7), vz: Math.sin(a) * speed * (0.4 + r * 0.6), g, life: life * (0.7 + Math.random() * 0.6), age: 0, size: size * (0.7 + Math.random() * 0.8), spin: Math.random() * 9 }; mesh.setColorAt(next, c.set(colours[i % colours.length])); next = (next + 1) % max; } if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true; },
+    update(dt: number) { let any = false; for (let i = 0; i < max; i++) { const b = bits[i]; if (!b) continue; any = true; b.age += dt; if (b.age > b.life) { bits[i] = null; m.makeScale(0, 0, 0); mesh.setMatrixAt(i, m); continue; } b.vy -= b.g * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; const k = b.size * (1 - (b.age / b.life) ** 2); mesh.setMatrixAt(i, m.compose(v.set(b.x, b.y, b.z), q.setFromEuler(e.set(b.age * b.spin, b.age * b.spin * 0.7, 0)), s.set(k, k, k))); } if (any) mesh.instanceMatrix.needsUpdate = true; },
+    dispose() { mesh.removeFromParent(); mesh.geometry.dispose(); (mesh.material as THREE.Material).dispose(); mesh.dispose(); },
+  };
+}

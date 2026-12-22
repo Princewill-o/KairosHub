@@ -1,5 +1,6 @@
 /** The places the party modes happen in. The same seed gives the same arena on the server and on every screen. */
 import { seeded } from './physics.mjs';
+import { trackFor } from './track.mjs';
 const maker = () => { const boxes = []; let id = 0; return { boxes, box: (x, y, z, w, h, d, c, k) => { const b = { id: id++, x, y, z, w, h, d, c, k }; boxes.push(b); return b; } }; };
 const ring = (n, r, y = 0.1) => Array.from({ length: n }, (_, i) => { const a = (i / n) * Math.PI * 2; return { x: Math.cos(a) * r, y, z: Math.sin(a) * r, h: Math.atan2(-Math.cos(a), -Math.sin(a)) }; });
 export const PLOT = 12, PLOT_GAP = 18, PLOT_TALL = 10;
@@ -11,10 +12,12 @@ export const ARENAS = {
     const rise = Array.from({ length: 40 }, (_, i) => (i ? 0.95 + r() * 0.25 : 0.9)); // Both ways up climb at the same rate.
     for (const side of [0, 1]) { let a = side * Math.PI + r() * 0.3, y = 0; for (let i = 0; i < 40; i++) { a += 0.42 + r() * 0.08; y += rise[i]; const rad = 8.6 - Math.min(2.4, i * 0.062), w = 2.5 + r() * 0.8, b = box(Math.cos(a) * rad, y - 0.6, Math.sin(a) * rad, w, 0.6, w, ['#d9b98a', '#c9a574', '#a8c86a'][Math.floor(r() * 3)], 'ledge'); paths[side].push({ x: b.x, y, z: b.z }); } top = y; }
     const deck = top + 0.9; box(0, 0, 0, 7.4, deck - 0.6, 7.4, '#a89070', 'peak'); box(0, deck - 0.6, 0, 8.4, 0.6, 8.4, '#b57a45', 'deck'); for (const p of paths) { const l = p[p.length - 1], k = 3.2 / Math.max(Math.abs(l.x), Math.abs(l.z)); p.push({ x: l.x * k, y: deck, z: l.z * k }); }
-    return { boxes, paths, deck, spawns: ring(12, 11.4), sky: '#8fb5d9', half: 60 };
+    // Everyone starts beside a first ledge, looking at it.
+    const spawns = Array.from({ length: 12 }, (_, i) => { const f = paths[i % 2][0], a = Math.atan2(f.z, f.x) - 0.42 - Math.floor(i / 2) * 0.13, d = 8.4 + (Math.floor(i / 2) % 3) * 1.5, x = Math.cos(a) * d, z = Math.sin(a) * d; return { x, y: 0.1, z, h: Math.atan2(f.x - x, f.z - z) }; });
+    return { boxes, paths, deck, spawns, sky: '#8fb5d9', half: 60 };
   },
   jericho() {
-    const { boxes, box } = maker(), N = 11, S = 2; for (let l = 0; l < 3; l++) for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) box((i - 5) * S, l * 7, (j - 5) * S, S - 0.06, 0.5, S - 0.06, [['#d9a574', '#cf9966'], ['#e6b98a', '#dcae7d'], ['#f0d0a0', '#e6c492']][l][(i + j) % 2], 'tile');
+    const { boxes, box } = maker(), N = 13, S = 2; for (let l = 0; l < 3; l++) for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) box((i - 6) * S, l * 7, (j - 6) * S, S - 0.06, 0.5, S - 0.06, [['#d9a574', '#cf9966'], ['#e6b98a', '#dcae7d'], ['#f0d0a0', '#e6c492']][l][(i + j) % 2], 'tile');
     return { boxes, spawns: ring(12, 8, 14.6), sky: '#f2c99a', half: 40, N, S };
   },
   sheep(seed) {
@@ -45,6 +48,10 @@ export const ARENAS = {
     return { boxes, spawns: ring(12, 3), sky: '#ffe6b8', half: 15 };
   },
   narrow() { const { boxes, box } = maker(); ['#d9483e', '#3f7fd9', '#e8b93e', '#4fa35a'].forEach((c, i) => box((i % 2 ? 1 : -1) * 5.2, -0.6, (i < 2 ? -1 : 1) * 5.2, 7, 0.6, 7, c, 'answer')); box(0, -0.6, 0, 3.4, 0.6, 3.4, '#f2e6cc', 'middle'); for (const [x, z, w, d] of [[0, -5.2, 3.4, 7], [0, 5.2, 3.4, 7], [-5.2, 0, 7, 3.4], [5.2, 0, 7, 3.4]]) box(x, -0.6, z, w, 0.6, d, '#f2e6cc', 'middle'); return { boxes, spawns: ring(12, 1.6), sky: '#c9b0f0', half: 30 }; },
+  /** Stone rings over the coals. The outer ones drop away as the round goes on. */
+  furnace() { const { boxes, box } = maker(), S = 1.8; for (let i = -6; i <= 6; i++) for (let j = -6; j <= 6; j++) { const r = Math.hypot(i, j) * S; if (r > 10.6) continue; box(i * S, -0.6, j * S, S - 0.05, 0.6, S - 0.05, (i + j) % 2 ? '#8d8494' : '#7b7284', 'slab').ring = Math.max(1, Math.ceil((r - 1) / 2)); } box(0, 0, 0, 2.2, 2.6, 2.2, '#000000', 'hub').hide = true; return { boxes, spawns: ring(12, 6), sky: '#3a2030', half: 40 }; },
+  giant() { const { boxes, box } = maker(); box(0, -1, 0, 31, 1, 31, '#b9c46a', 'valley'); box(0, 0, 0, 2.6, 5, 2.6, '#000000', 'giant').hide = true; for (const [x, z, w, d] of [[-15.2, 0, 0.7, 31], [15.2, 0, 0.7, 31], [0, -15.2, 31, 0.7], [0, 15.2, 31, 0.7]]) { box(x, 0, z, w, 0.34, d, '#a89a80', 'wall'); box(x, 0.3, z, w, 6, d, '#000000', 'edge').hide = true; } return { boxes, spawns: ring(12, 12), sky: '#f6d7a0', half: 18 }; },
+  race(seed) { const { boxes, box } = maker(), track = trackFor(seed); box(0, -1, 0, 170, 1, 150, '#dcb878', 'desert'); return { boxes, track, spawns: Array.from({ length: 12 }, (_, i) => { const p = track.pts[(track.N - 3 - Math.floor(i / 3) * 3) % track.N], o = ((i % 3) - 1) * 3.2; return { x: p.x + p.tz * o, y: 0, z: p.z - p.tx * o, h: p.h }; }), sky: '#8fd0f2', half: 80 }; },
   build() { const { boxes, box } = maker(); box(0, -1.2, 0, 90, 1, 70, '#86c052', 'field'); for (let i = 0; i < 12; i++) { const p = plotAt(i); box(p.x, -0.2, p.z, PLOT + 0.8, 0.2, PLOT + 0.8, '#e8d8b4', 'plot'); } return { boxes, spawns: Array.from({ length: 12 }, (_, i) => { const p = plotAt(i); return { x: p.x, y: 0.1, z: p.z + PLOT / 2 - 0.6, h: Math.PI }; }), sky: '#a5dcf5', half: 46 }; },
 };
 export const arenaFor = (mode, seed) => ARENAS[mode](seed);

@@ -13,18 +13,18 @@ import { cleanName, safeAvatar } from '../world-protocol.mjs';
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', MAX_ROOMS = 200, EMPTY_MS = 60_000, COPY_MS = 8_000, ASK_MS = 1_500, QUIET_MS = 5_000, CLAIM_MS = 250, CHECK_MS = 4_000, STALE_MS = 18_000;
 export const cleanCode = (c) => String(c ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
 export const memoryStore = () => { const m = new Map(); return { async get(k) { return m.get(k) ?? null; }, async set(k, v) { m.set(k, v); if (m.size > 2000) m.delete(m.keys().next().value); }, async delete(k) { m.delete(k); } }; };
-export function createHub({ now = () => Date.now(), random = Math.random, id = () => globalThis.crypto.randomUUID(), store = null, name = 'here' } = {}) {
+export function createHub({ now = () => Date.now(), random = Math.random, id = () => globalThis.crypto.randomUUID(), store = null, name = 'here', ready = undefined } = {}) {
   let reached = -1e9; const parties = new Map(), empty = new Map(), taking = new Map();
   const quietly = (p) => Promise.resolve(p).catch((e) => { console.error('party store', e?.message); return null; });
   const newCode = () => { let c; do c = Array.from({ length: 5 }, () => LETTERS[Math.floor(random() * LETTERS.length)]).join(''); while (parties.has(c)); return c; };
-  const make = (o) => { if (parties.size >= MAX_ROOMS) return null; const p = createParty({ code: newCode(), now, random, ...o }); parties.set(p.code, p); copy(p); return p; };
+  const make = (o) => { if (parties.size >= MAX_ROOMS) return null; const p = createParty({ code: newCode(), now, random, ready, ...o }); parties.set(p.code, p); copy(p); return p; };
   /** Leaves a copy for the other machines. `loose` means whoever asks next may have it. */
   const copy = (p, loose = false) => { p.copied = now(); p.born ??= now(); return store ? quietly(store.set(`party:${p.code}`, { at: now(), by: name, loose, live: !!p.live, state: p.pack() })) : null; };
   /** Gives a party up: the copy goes out first, then everyone is told to come and find it. */
   const release = async (p) => { if (p.going) return; p.going = true; await copy(p, true); if (parties.get(p.code) === p) { parties.delete(p.code); p.tell({ t: 'move' }); } };
   /** Takes a party over, if its machine has let it go or gone quiet. */
   const take = (code) => { if (!store || parties.size >= MAX_ROOMS) return null; if (!taking.has(code)) taking.set(code, (async () => { const c = await quietly(store.get(`party:${code}`)); if (parties.has(code)) return parties.get(code); if (!c?.state || !(c.loose || now() - c.at > STALE_MS || c.by === name)) {
-      if (c?.state) { const a = await quietly(store.get(`ask:${code}`)), t = now(); await quietly(store.set(`ask:${code}`, { at: t, since: a && t - a.at < 3000 ? a.since : t })); return 'elsewhere'; } return null; } const p = createParty({ code, now, random, from: c.state }); await copy(p);
+      if (c?.state) { const a = await quietly(store.get(`ask:${code}`)), t = now(); await quietly(store.set(`ask:${code}`, { at: t, since: a && t - a.at < 3000 ? a.since : t })); return 'elsewhere'; } return null; } const p = createParty({ code, now, random, ready, from: c.state }); await copy(p);
     // Two machines can reach for the same party at once. The last to write its name has it; the other steps back.
     if (c.by !== name) { await new Promise((r) => setTimeout(r, CLAIM_MS)); const w = await quietly(store.get(`party:${code}`)); if (w && w.by !== name) return 'elsewhere'; }
     parties.set(code, p); return p; })().finally(() => taking.delete(code))); return taking.get(code); };

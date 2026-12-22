@@ -15,6 +15,8 @@ export function step(p, input, world, dt, speed = RUN) {
   const n = Math.hypot(input.x, input.z), k = n > 1 ? 1 / n : 1, clash = (x, y, z) => world.near(x, z).find((b) => !world.gone.has(b.id) && hits(b, x, y, z));
   const go = (axis, by) => { if (!by) return; const x = p.x + (axis === 'x' ? by : 0), z = p.z + (axis === 'z' ? by : 0), b = clash(x, p.y, z); if (!b) { p.x = x; p.z = z; return; } const up = b.y + b.h; if (p.ground && up - p.y <= STEP && !clash(x, up + 0.01, z)) { p.y = up; p.x = x; p.z = z; } else p.bump = true; };
   p.bump = false; go('x', input.x * k * speed * dt); go('z', input.z * k * speed * dt);
+  // A dash or a shove carries you for a moment on top of your own running.
+  if (p.kx || p.kz) { go('x', p.kx * dt); go('z', p.kz * dt); const f = Math.exp(-dt * 5); p.kx *= f; p.kz *= f; if (Math.hypot(p.kx, p.kz) < 0.3) p.kx = p.kz = 0; }
   p.coyote = p.ground ? 0.1 : Math.max(0, (p.coyote ?? 0) - dt); p.jumped = false;
   if (input.jump && p.coyote > 0) { p.vy = JUMP; p.ground = false; p.coyote = 0; p.jumped = true; }
   p.vy = Math.max(-22, (p.vy ?? 0) - GRAVITY * dt); const from = p.y, y = p.y + p.vy * dt; p.landed = false;

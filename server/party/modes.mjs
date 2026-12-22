@@ -1,6 +1,7 @@
 /** The rules of each party mode. They run on the server; a player's own screen only ever suggests where that player is. */
 import { ARMOUR, COLOURS, PIECES, QUESTIONS, SAMPLES, THEMES } from './content.mjs';
 import { PLOT, PLOT_TALL, plotAt } from './arenas.mjs';
+import { MORE } from './more.mjs';
 const near = (a, b, d) => Math.hypot(a.x - b.x, a.z - b.z) < d && Math.abs(a.y - b.y) < 1.8;
 const pick = (g, l) => l[Math.floor(g.random() * l.length)];
 /** Out of the round, in the order it happened. */
@@ -39,15 +40,18 @@ export const MODES = {
     rank: (g) => g.list().sort((a, b) => (a.place ?? 99) - (b.place ?? 99) || (b.outAt ?? 999) - (a.outAt ?? 999)), unit: '',
   },
   jericho: {
-    name: 'Walls of Jericho', line: 'The wall crumbles wherever you tread. Keep moving and be the last one up.', ref: 'Joshua 6', min: 1, secs: 150, colour: '#d9a574',
+    name: 'Walls of Jericho', line: 'The wall crumbles wherever you tread. Keep moving and be the last one up.', ref: 'Joshua 6', min: 1, secs: 150, colour: '#d9a574', dash: true,
     setup(g) { g.s = { due: new Map() }; }, view: () => ({}), full: (g) => ({ gone: [...g.gone] }),
-    tick(g) { if (g.t > 3) for (const p of g.list()) if (p.alive) for (const b of g.world.near(p.x, p.z)) if (!g.gone.has(b.id) && !g.s.due.has(b.id) && Math.abs(p.x - b.x) < b.w / 2 + 0.15 && Math.abs(p.z - b.z) < b.d / 2 + 0.15 && Math.abs(p.y - (b.y + b.h)) < 0.2) { g.s.due.set(b.id, g.t + 0.55); g.tell({ t: 'ev', k: 'crack', b: b.id }); }
+    tick(g) { if (g.t > 3) for (const p of g.list()) if (p.alive) for (const b of g.world.near(p.x, p.z)) if (!g.gone.has(b.id) && !g.s.due.has(b.id) && Math.abs(p.x - b.x) < b.w / 2 + 0.15 && Math.abs(p.z - b.z) < b.d / 2 + 0.15 && Math.abs(p.y - (b.y + b.h)) < 0.2) { g.s.due.set(b.id, g.t + 0.9); g.tell({ t: 'ev', k: 'crack', b: b.id }); }
       const fell = []; for (const [id, at] of g.s.due) if (g.t >= at) { g.s.due.delete(id); g.gone.add(id); fell.push(id); } if (fell.length) g.tell({ t: 'ev', k: 'fall', bs: fell }); for (const p of g.list()) if (p.y < -5) out(g, p, 'fell'); if (lastStanding(g)) g.finish(); },
-    bot(g, p) { if (!p.to || g.t > p.until) { const S = g.arena.S, floor = g.arena.boxes.filter((b) => !g.gone.has(b.id) && !g.s.due.has(b.id) && Math.abs(b.y + b.h - p.y) < 0.6 && Math.hypot(b.x - p.x, b.z - p.z) < S * 2.3 && Math.hypot(b.x - p.x, b.z - p.z) > S * 0.6); p.to = floor.length ? pick(g, floor) : null; p.until = g.t + 0.45 + g.random() * 0.5; } if (p.to) { walk(g, p, { x: p.to.x, y: p.y, z: p.to.z }, 0.9); p.input.jump = g.random() < 0.08; } else p.input = { x: 0, z: 0 }; },
+    bot(g, p) { const S = g.arena.S, good = (b) => !g.gone.has(b.id) && !g.s.due.has(b.id), level = (b) => Math.abs(b.y + b.h - p.y) < 0.6; if (!p.ground && p.vy < -1) p.to = null;
+      // Steps to a neighbouring stone that still has plenty of others round it.
+      if (!p.to || !good(p.to) || Math.hypot(p.to.x - p.x, p.to.z - p.z) < 0.5) { const near = g.arena.boxes.filter((b) => good(b) && level(b) && Math.hypot(b.x - p.x, b.z - p.z) < S * 3.2), worth = (b) => { const d = Math.hypot(b.x - p.x, b.z - p.z); return near.filter((q) => Math.hypot(q.x - b.x, q.z - b.z) < S * 1.6).length + g.random() * (1.5 + p.seed * 3) - (d > S * 1.6 ? 5 : 0) - (d < 0.7 ? 9 : 0); }; let best = -99; p.to = null; for (const b of near) { const w = worth(b); if (w > best) { best = w; p.to = b; } } }
+      if (!p.to) { p.input = { x: 0, z: 0, jump: true }; return; } walk(g, p, { x: p.to.x, y: p.y, z: p.to.z }, 0.72 + p.seed * 0.2); const d = Math.hypot(p.input.x, p.input.z) || 1, ahead = g.world.near(p.x, p.z).find((b) => level(b) && !g.gone.has(b.id) && Math.abs(p.x + (p.input.x / d) * 0.7 - b.x) < S / 2 && Math.abs(p.z + (p.input.z / d) * 0.7 - b.z) < S / 2); p.input.jump = !ahead; },
     rank: bySurvival, unit: '',
   },
   sheep: {
-    name: 'The Lost Sheep', line: 'Two teams of shepherds. Carry sheep home to your fold. Touch a rival and their sheep runs free.', ref: 'Luke 15:4', min: 1, secs: 120, colour: '#7fbf5a', teams: ['Blue fold', 'Red fold'],
+    name: 'The Lost Sheep', line: 'Two teams of shepherds. Carry sheep home to your fold. Touch a rival and their sheep runs free.', ref: 'Luke 15:4', min: 1, secs: 120, colour: '#7fbf5a', teams: ['Blue fold', 'Red fold'], dash: true,
     setup(g) { g.s = { sheep: [], score: [0, 0], n: 0 }; for (let i = 0; i < 9; i++) this.lamb(g); }, view: (g) => ({ score: g.s.score, sheep: g.s.sheep.map((s) => [s.id, Math.round(s.x * 10) / 10, Math.round(s.z * 10) / 10, s.by ?? 0]) }),
     lamb(g) { g.s.sheep.push({ id: ++g.s.n, x: (g.random() - 0.5) * 18, z: (g.random() - 0.5) * 26, y: 0, a: g.random() * 6 }); },
     tick(g, dt) { for (const s of [...g.s.sheep]) { const by = s.by && g.players.get(s.by); if (by) { s.x = by.x; s.z = by.z; const f = g.arena.folds[by.team]; if (Math.abs(by.x - f.x) < 3 && Math.abs(by.z - f.z) < 5) { g.s.sheep.splice(g.s.sheep.indexOf(s), 1); by.carry = 0; by.score++; g.s.score[by.team]++; g.tell({ t: 'ev', k: 'home', id: by.id }); this.lamb(g); } continue; } s.by = 0; s.a += (g.random() - 0.5) * dt * 4; const run = g.t < (s.wild ?? 0) ? 3 : 0.5, nx = s.x + Math.sin(s.a) * dt * run, nz = s.z + Math.cos(s.a) * dt * run; if (Math.abs(nx) < 14 && Math.abs(nz) < 14) { s.x = nx; s.z = nz; } else s.a += 2; for (const p of g.list()) if (!s.by && !p.carry && g.t > (s.wild ?? 0) - 1 && g.t > (p.stun ?? 0) && near(p, s, 1.1)) { s.by = p.id; p.carry = s.id; p.held = g.t; g.tell({ t: 'ev', k: 'got', id: p.id }); } }
@@ -56,7 +60,7 @@ export const MODES = {
     rank(g) { const w = g.s.score[0] === g.s.score[1] ? -1 : g.s.score[0] > g.s.score[1] ? 0 : 1; g.s.win = w; return g.list().sort((a, b) => (b.team === w) - (a.team === w) || b.score - a.score); }, unit: 'sheep',
   },
   armour: {
-    name: 'Armour of God', line: 'Find all six pieces. Watch for the lion: if he catches you, you drop one.', ref: 'Ephesians 6; 1 Peter 5:8', min: 1, secs: 150, colour: '#e8b93e',
+    name: 'Armour of God', line: 'Find all six pieces. Watch for the lion: if he catches you, you drop one.', ref: 'Ephesians 6; 1 Peter 5:8', min: 1, secs: 150, colour: '#e8b93e', dash: true,
     setup(g) { g.s = { items: [], n: 0, lion: { x: 0, z: 18, a: Math.PI, rest: 5 } }; for (const p of g.list()) p.kit = 0; for (let i = 0; i < 12; i++) this.drop(g, i % 6); }, view: (g) => ({ items: g.s.items.map((i) => [i.id, i.kind, i.x, i.y, i.z]), lion: [Math.round(g.s.lion.x * 10) / 10, Math.round(g.s.lion.z * 10) / 10, Math.round(g.s.lion.a * 100) / 100, g.t < g.s.lion.rest ? 0 : 1] }),
     drop(g, kind, at) { const free = g.arena.spots.filter((s) => !g.s.items.some((i) => i.x === s[0] && i.z === s[2])), s = at ?? pick(g, free.length ? free : g.arena.spots); g.s.items.push({ id: ++g.s.n, kind, x: Math.round(s[0] * 10) / 10, y: Math.round(s[1] * 10) / 10, z: Math.round(s[2] * 10) / 10, at: g.t }); },
     tick(g, dt) { for (const i of [...g.s.items]) for (const p of g.list()) if (!(p.kit & (1 << i.kind)) && near(p, i, 1.1) && g.t - i.at > 0.8) { p.kit |= 1 << i.kind; p.score = this.count(p.kit); g.s.items.splice(g.s.items.indexOf(i), 1); g.tell({ t: 'ev', k: 'piece', id: p.id, n: i.kind }); this.drop(g, i.kind); if (p.score === 6) { g.finish(); return; } break; }
@@ -74,7 +78,7 @@ export const MODES = {
     rank: (g) => g.list().sort((a, b) => (a.place ?? 99) - (b.place ?? 99) || b.z - a.z), unit: 'seconds',
   },
   manna: {
-    name: 'Manna Rush', line: 'Bread from heaven! Gather all you can. Quail is worth three, but leave the wormy pieces.', ref: 'Exodus 16', min: 1, secs: 75, colour: '#f2d06a',
+    name: 'Manna Rush', line: 'Bread from heaven! Gather all you can. Quail is worth three, but leave the wormy pieces.', ref: 'Exodus 16', min: 1, secs: 75, colour: '#f2d06a', dash: true,
     setup(g) { g.s = { bits: [], n: 0, due: 1 }; }, view: (g) => ({ bits: g.s.bits.map((b) => [b.id, b.kind, b.x, b.z, Math.round(Math.max(0, b.land - g.t) * 10) / 10]) }),
     tick(g) { if (g.t >= g.s.due && g.s.bits.length < 34) { g.s.due = g.t + 0.32; const r = g.random(); g.s.bits.push({ id: ++g.s.n, kind: r < 0.1 ? 1 : r < 0.25 ? 2 : 0, x: Math.round((g.random() - 0.5) * 270) / 10, z: Math.round((g.random() - 0.5) * 270) / 10, y: 0, land: g.t + 1.4 }); } g.s.bits = g.s.bits.filter((b) => g.t - b.land < 14); for (const b of [...g.s.bits]) if (g.t >= b.land - 0.15) for (const p of g.list()) if (Math.hypot(p.x - b.x, p.z - b.z) < 1 && p.y < 2.2) { const n = [1, 3, -2][b.kind]; p.score = Math.max(0, p.score + n); g.s.bits.splice(g.s.bits.indexOf(b), 1); g.tell({ t: 'ev', k: 'eat', id: p.id, n }); break; } },
     bot(g, p) { if (!g.s.bits.includes(p.to) || g.t > p.until) { p.to = g.s.bits.filter((b) => b.kind !== 2 || p.seed < 0.2).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[Math.floor(p.seed * 2.4)]; p.until = g.t + 4; } if (p.to) walk(g, p, { x: p.to.x, y: 0, z: p.to.z }, 0.72); else p.input = { x: 0, z: 0 }; },
@@ -89,5 +93,8 @@ export const MODES = {
     bot(g, p) { if (g.s.phase === 'ask' && p.to) walk(g, p, { x: p.to.x + (p.seed - 0.5) * 3, y: 0, z: p.to.z + (p.seed * 7 % 1 - 0.5) * 3 }, 0.6); else p.input = { x: 0, z: 0 }; },
     rank: (g) => g.list().sort((a, b) => (b.alive - a.alive) || b.score - a.score || (b.outAt ?? 0) - (a.outAt ?? 0)), unit: 'answers',
   },
+  ...MORE,
 };
 export const MODE_IDS = Object.keys(MODES);
+/** The cup is five short games in a row; building takes longer, so it stays out. */
+export const CUP_ROUNDS = 5, CUP_POINTS = [10, 8, 6, 5, 4, 3, 2, 1], CUP_MODES = MODE_IDS.filter((m) => m !== 'build');
