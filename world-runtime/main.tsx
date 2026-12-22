@@ -6,6 +6,7 @@ import { CrashGuard } from '@/components/game/world/crash-guard';
 import { DEFAULT_AVATAR } from '@/game/core/cosmetics';
 import { STARTER_LAYOUT, HOMES } from '@/game/core/homes';
 import { KP2_LONDON_BRANCH } from '@/game/core/affiliation';
+import { PartyApp } from '@/components/game/party/party-app';
 import { scopedStorage } from './bridge/storage.mjs';
 import {worldAppearance} from '../public/grace-avatar.mjs';
 
@@ -44,6 +45,12 @@ function mount(profile:{id:string;name:string;appearance?:unknown}){
     {id:'outreach',title:'Start a kind conversation',tag:'Outreach'},
     {id:'stories',title:'Travel to LTBS and enter a Bible story',tag:'Story'},
   ]}/>;}
+  // Party games are a place of their own: no world is loaded underneath.
+  const party=new URLSearchParams(location.search).get('party');
+  if(party!==null){
+    createRoot(element).render(<CrashGuard name="party"><PartyApp name={profile.name} avatar={{...DEFAULT_AVATAR,...worldAppearance(profile.appearance)}} start={party} onLeave={()=>location.replace('/world/index.html?map=grand-lobby')}/></CrashGuard>);
+    parent.postMessage({type:'kairos-world:mounted'},location.origin);parent.postMessage({type:'kairos-world:panel',open:true},location.origin);return;
+  }
   createRoot(element).render(<CrashGuard name="world"><Game/></CrashGuard>);
   parent.postMessage({type:'kairos-world:mounted'},location.origin);
 }

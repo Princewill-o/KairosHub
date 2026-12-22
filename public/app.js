@@ -415,10 +415,11 @@ function route() {
     try{localStorage.setItem('kairos-world-mode-request',hash==='life'?'offline':'online');}catch{}
     location.replace('#world');return;
   }
+  const party=/^party(?:\/([A-Za-z0-9]{0,5}))?$/.exec(hash); // An invite link, or the party games on their own.
   if(!GRACE_EMBED && accounts.active()){
     applyAudience();stop();document.documentElement.classList.add('world-playing');
     document.querySelector('#app').innerHTML='<main id="kairos-world-root"></main>';
-    activeModule=mountKairosWorld(document.querySelector('#kairos-world-root'),accounts.active(),{initialRoute:hash&&hash!=='world'&&!['welcome','family','family/signup','landing','multiplayer','together'].includes(hash)?graceRoute(hash):null});return;
+    activeModule=mountKairosWorld(document.querySelector('#kairos-world-root'),accounts.active(),party?{party:party[1]||''}:{initialRoute:hash&&hash!=='world'&&!['welcome','family','family/signup','landing','multiplayer','together'].includes(hash)?graceRoute(hash):null});return;
   }
   if(PUBLIC_PLAY&&['welcome','family','family/signup'].includes(hash)){location.replace('#home');return;}
   if (!hash || hash === 'landing') {

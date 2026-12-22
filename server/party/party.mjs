@@ -13,7 +13,9 @@ export const TICK = 100, MAX_PLAYERS = 12, KEEP_MS = 45_000, BOT_NAMES = ['Micah
 const num = (v, lo, hi, d) => (Number.isFinite(+v) ? Math.max(lo, Math.min(hi, +v)) : d), r2 = (n) => Math.round(n * 100) / 100;
 const EMOTES = new Set(['wave', 'dance', 'clap', 'cheer', 'spin', 'bow', 'love', 'worship', 'laugh', 'pray', 'leap', 'sway']);
 
-export function createParty({ code, mode = 'flood', open = false, now = () => Date.now(), random = Math.random }) {
+/** Sets and maps survive the trip to another machine; anything pointing into the arena is worked out again there. */
+const flat = (k, v) => (v instanceof Set ? { $set: [...v] } : v instanceof Map ? { $map: [...v] } : k === 'send' || k === 'to' || k === 'input' ? undefined : v), full = (k, v) => (v && typeof v === 'object' ? (v.$set ? new Set(v.$set) : v.$map ? new Map(v.$map) : v) : v);
+export function createParty({ code, mode = 'flood', open = false, now = () => Date.now(), random = Math.random, from = null }) {
   const players = new Map(); let seq = 0, host = null, phase = 'lobby', game = null, startAt = 0, endAt = 0, last = now(), played = [], results = null, wantBots = open ? 5 : 0;
   if (!MODES[mode]) mode = 'flood';
   const send = (p, m) => { if (p.send) try { p.send(JSON.stringify(m)); } catch { /* it will close */ } };
@@ -26,11 +28,14 @@ export function createParty({ code, mode = 'flood', open = false, now = () => Da
   const setBots = (n) => { const bots = [...players.values()].filter((p) => p.bot), want = Math.max(0, Math.min(n, (MODES[mode].max ?? MAX_PLAYERS) - people().length)); while (bots.length > want) players.delete(bots.pop().id); while (bots.length < want) { const used = new Set([...players.values()].map((p) => p.name)), name = BOT_NAMES.find((x) => !used.has(x)) ?? `Friend ${seq}`, b = { id: `b${++seq}`, name, avatar: { npc: seq * 7 + 3 }, bot: true, wins: 0, seed: random() }; players.set(b.id, b); bots.push(b); } };
   const pickHost = () => { if (!players.get(host)?.send) host = people().find((p) => p.send)?.id ?? null; };
 
+  const table = (seed, gone, arena = arenaFor(mode, seed)) => ({ mode, seed, arena, gone, world: solids(arena.boxes, gone), players, list, random: seeded((seed ^ 0x5bd1 ^ Math.floor(random() * 1e9)) >>> 0), t: 0, left: MODES[mode].secs, tell, over: false, finish() { game.over = true; }, put(p, to) { Object.assign(p, to, { vy: 0, hop: undefined }); p.base = to.y; p.slack = 1e9; send(p, { t: 'fix', x: to.x, y: to.y, z: to.z, h: to.h }); } });
+  if (from) { const d = JSON.parse(from, full); ({ seq, host, phase, startAt, endAt, played, results, wantBots, open, mode } = d); for (const p of d.players) players.set(p.id, { ...p, send: null, gone: p.bot ? 0 : now(), moved: now(), said: 0 }); if (d.game) { game = table(d.game.seed, d.game.gone); game.t = d.game.t; game.left = d.game.left; game.s = d.game.s; } }
+
   function begin() {
     if (phase === 'play' || !people().some((p) => p.send)) return; startAt = 0; setBots(wantBots); const rules = MODES[mode], seed = Math.floor(random() * 1e9), arena = arenaFor(mode, seed), gone = new Set();
     const max = rules.max ?? MAX_PLAYERS; let i = 0; for (const p of players.values()) { p.watch = i >= max; if (p.watch) continue; Object.assign(p, { alive: true, safe: false, place: undefined, outAt: undefined, score: 0, vy: 0, ground: true, a: 0, hop: undefined, to: null, carry: 0, kit: 0, free: undefined, stun: 0, input: null, team: null, moved: now(), slack: 0, base: undefined, air: 0, nextPut: 0, plan: null }); Object.assign(p, arena.spawns[i % arena.spawns.length]); i++; }
     if (rules.teams) { const order = list().sort((a, b) => !!a.bot - !!b.bot); order.forEach((p, k) => { p.team = k % 2; Object.assign(p, arena.spawns.filter((s) => (s.x > 0) === !!p.team)[Math.floor(k / 2) % 6]); }); }
-    game = { mode, seed, arena, gone, world: solids(arena.boxes, gone), players, list, random: seeded(seed ^ 0x5bd1), t: 0, left: rules.secs, tell, over: false, finish() { game.over = true; }, put(p, to) { Object.assign(p, to, { vy: 0, hop: undefined }); p.base = to.y; p.slack = 1e9; send(p, { t: 'fix', x: to.x, y: to.y, z: to.z, h: to.h }); } };
+    game = table(seed, gone, arena);
     rules.setup(game); phase = 'play'; results = null; last = now(); say(); tell(goMessage());
   }
   function end() {
@@ -39,8 +44,10 @@ export function createParty({ code, mode = 'flood', open = false, now = () => Da
     if (open) { const next = MODE_IDS.filter((m) => !played.includes(m)); mode = next[Math.floor(random() * next.length)]; startAt = now() + 16_000; } tell({ t: 'end', results }); say();
   }
   return {
-    code, open, get mode() { return mode; }, get phase() { return phase; }, get host() { return host; }, players, get game() { return game; },
+    code, get open() { return open; }, get mode() { return mode; }, get phase() { return phase; }, get host() { return host; }, players, get game() { return game; },
     get size() { return people().length; }, get live() { return people().filter((p) => p.send).length; }, get full() { return people().length >= MAX_PLAYERS; },
+    /** Everything needed to carry on somewhere else. */
+    pack: () => JSON.stringify({ seq, host, phase, startAt, endAt, played, results, wantBots, open, mode, players: [...players.values()], game: game && { seed: game.seed, gone: game.gone, t: game.t, left: game.left, s: game.s } }, flat), tell,
     summary: () => ({ code, mode, phase, players: people().length }),
     join({ name, avatar, send: out, token }) {
       if (people().length >= MAX_PLAYERS) return null; const p = { id: `p${++seq}`, name, avatar, token, send: out, wins: 0, seed: random(), watch: phase === 'play', said: 0, gone: 0 };

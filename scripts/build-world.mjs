@@ -49,6 +49,6 @@ await fs.writeFile(path.join(root,'public/world/character.html'),'<!doctype html
 await fs.writeFile(path.join(root,'public/world/kids.html'),'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Kairos Kids Bible walk</title><style>html,body,#stage{width:100%;height:100%;margin:0;overflow:hidden;background:#d9c7a4;touch-action:pan-y}canvas{display:block}</style></head><body><div id="stage" tabindex="0" role="img" aria-label="3D Bible scene. The story text is read below it."></div><script type="module" src="/world/kids-stage.js"></script></body></html>');
 const cssPath=path.join(root,'world-runtime/world.css');
 const css=await postcss([tailwind({base:path.join(root,'world-runtime')})]).process(await fs.readFile(cssPath,'utf8'),{from:cssPath,to:path.join(root,'public/world/app.css')});
-const kairosUi=await fs.readFile(path.join(root,'world-runtime/kairos-ui.css'),'utf8');
+const kairosUi=await fs.readFile(path.join(root,'world-runtime/kairos-ui.css'),'utf8')+'\n'+await fs.readFile(path.join(root,'world-runtime/party.css'),'utf8');
 await fs.writeFile(path.join(root,'public/world/app.css'),css.css+'\n'+kairosUi+'\nhtml,body,#world-root{height:100%;margin:0;overflow:hidden}#world-root>div{height:100dvh!important}@media(max-width:700px){.world-lobby-bar{display:none}}\n');
 console.log('Kairos World browser runtime built.');

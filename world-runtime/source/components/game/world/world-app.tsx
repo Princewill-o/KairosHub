@@ -918,7 +918,7 @@ export function WorldApp({
         if (to.gate === "countries" || to.gate === "holy") { setLandsOpen(to.gate === "holy" ? "holy" : "country"); return; }
         if (to.gate === "missions") { setMissionsOpen(true); return; }
         if (to.gate === "ltbs") { ltbsGateRef.current("ltbs"); return; }
-        if (to.gate === "games") { router.push("/games/arcade"); return; }
+        if (to.gate === "games") { location.assign("/world/index.html?party="); return; }
         if (to.gate === "character") { setWardrobe(true); return; }
         return;
       }

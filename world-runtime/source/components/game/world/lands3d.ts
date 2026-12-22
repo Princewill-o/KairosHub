@@ -9,7 +9,7 @@ import { buildCrowd, type Crowd } from "./film-sets";
 type Bend = (m: THREE.Material) => void;
 const rnd = (i: number) => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 interface O { ry?: number; rx?: number; rz?: number; glow?: boolean; vary?: number }
-class Clay {
+export class Clay {
   p: number[][] = [[], []]; c: number[][] = [[], []]; private m = new THREE.Matrix4(); private q = new THREE.Quaternion(); private v = new THREE.Vector3(); private k = new THREE.Color(); ox = 0; oz = 0; turn = 0;
   add(geo: THREE.BufferGeometry, hex: string, x: number, y: number, z: number, o: O = {}) {
     const g = geo.index ? geo.toNonIndexed() : geo, a = g.attributes.position, w = o.glow ? 1 : 0; this.m.compose(new THREE.Vector3(x, y, z), this.q.setFromEuler(new THREE.Euler(o.rx ?? 0, o.ry ?? 0, o.rz ?? 0)), new THREE.Vector3(1, 1, 1)); const cs = Math.cos(this.turn), sn = Math.sin(this.turn);
@@ -30,7 +30,7 @@ function board(text: string, w: number, h: number, bg: string, fg: string, small
   const c = document.createElement("canvas"), S = 128; c.width = Math.round(w * S); c.height = Math.round(h * S); const x = c.getContext("2d")!; x.fillStyle = bg; x.fillRect(0, 0, c.width, c.height); x.fillStyle = fg; x.textAlign = "center"; x.textBaseline = "middle"; const face = "Fredoka, system-ui, sans-serif"; let s = c.height * (small ? 0.42 : 0.6); do { x.font = `800 ${s}px ${face}`; s *= 0.94; } while (x.measureText(text).width > c.width * 0.92 && s > 8); x.fillText(text, c.width / 2, c.height * (small ? 0.36 : 0.53)); if (small) { let q = c.height * 0.22; do { x.font = `600 ${q}px ${face}`; q *= 0.94; } while (x.measureText(small).width > c.width * 0.92 && q > 8); x.fillText(small, c.width / 2, c.height * 0.76); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, toneMapped: false }));
 }
-function cross(k: Clay, x: number, y: number, z: number, s = 1, hex = "#e8b93e") { k.box(hex, 0.12 * s, 1.1 * s, 0.12 * s, x, y, z); k.box(hex, 0.62 * s, 0.12 * s, 0.12 * s, x, y + 0.66 * s, z); }
+export function cross(k: Clay, x: number, y: number, z: number, s = 1, hex = "#e8b93e") { k.box(hex, 0.12 * s, 1.1 * s, 0.12 * s, x, y, z); k.box(hex, 0.62 * s, 0.12 * s, 0.12 * s, x, y + 0.66 * s, z); }
 function windows(k: Clay, w: number, d: number, y0: number, y1: number, lit: string) { for (let y = y0; y < y1; y += 1.25) for (let i = 0; i < Math.max(1, Math.floor(w / 1.2)); i++) k.box(lit, 0.55, 0.7, 0.08, -w / 2 + 0.8 + i * ((w - 1.6) / Math.max(1, Math.floor(w / 1.2) - 1) || 0), y, d / 2 + 0.02); }
 
 function house(k: Clay, land: Land, q: Feature, i: number) {
@@ -48,7 +48,7 @@ function house(k: Clay, land: Land, q: Feature, i: number) {
     case "beach": { const h = 1.7; k.box("#c98f55", w, 0.35, d, 0, 0, 0); k.box(wall, w * 0.92, h, d * 0.86, 0, 0.35, 0); k.gable(roof, w + 0.5, 1, d + 0.7, 0, h + 0.35, 0); k.box("#fff7e6", 0.8, 1.25, 0.1, 0, 0.35, d * 0.44); for (const s of [-1, 1]) k.box("#fff7e6", 0.55, 0.55, 0.1, s * w * 0.29, 1.05, d * 0.44); break; }
   }
 }
-function tree(k: Clay, kind: string, x: number, z: number, i: number, snow: boolean, s = 1) {
+export function tree(k: Clay, kind: string, x: number, z: number, i: number, snow: boolean, s = 1) {
   k.at(x + 0.5, z + 0.5, rnd(i) * 6); const T = "#8a5f3b";
   if (kind === "palm") { for (let j = 0; j < 5; j++) k.cyl(j % 2 ? "#a87c4c" : "#9a6f42", 0.13 - j * 0.012, 0.17 - j * 0.012, 0.72, j * j * 0.03, j * 0.68, 0, 6, { rz: -j * 0.05 }); for (let a = 0; a < 8; a++) { const q = (a / 8) * 6.28; k.add(tapered(0.42, 0.09, 1.7, 0.3), a % 2 ? "#4fa855" : "#5fbb60", 0.5 + Math.cos(q) * 0.75, 3.38 - (a % 2) * 0.1, Math.sin(q) * 0.75, { ry: -q + Math.PI / 2, rx: 0.42 }); } for (let a = 0; a < 3; a++) k.ball("#8a5a34", 0.15, 0.5 + Math.cos(a * 2) * 0.2, 3.25, Math.sin(a * 2) * 0.2); }
   else if (kind === "olive") { k.cyl(T, 0.16, 0.28, 1.1, 0, 0, 0, 6, { rz: 0.12 }); k.cyl(T, 0.1, 0.15, 0.8, 0.2, 0.85, 0, 5, { rz: -0.6 }); for (const [a, b, c, r] of [[0, 1.9, 0, 0.85], [0.7, 1.75, 0.2, 0.6], [-0.65, 1.7, -0.15, 0.62], [0.1, 1.8, 0.65, 0.55]]) k.ball(["#8fa86a", "#7f9a5c", "#9cb478"][Math.floor(rnd(i + a) * 3)], r, a, b, c, 0.78); }
