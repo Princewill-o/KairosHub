@@ -44,3 +44,13 @@ jobs:
       - run: cd ios/DerivedData/Build/Products/Debug-iphonesimulator && zip -qr "$GITHUB_WORKSPACE/kairos-ios-simulator.zip" App.app
       - uses: actions/upload-artifact@v4
         with: { name: kairos-ios-simulator, path: kairos-ios-simulator.zip }
+      # For real iPhones. It has no Apple signature, so it must be signed (Apple developer account,
+      # or a personal Apple ID through a sideloading tool) before a phone will install it.
+      - name: Build for iPhone (unsigned IPA)
+        env: { KAIROS_BUILD: "${{ github.run_number }}", KAIROS_VERSION: "${{ inputs.version || '1.0' }}" }
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath ios/DerivedDevice CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" CURRENT_PROJECT_VERSION="$KAIROS_BUILD" MARKETING_VERSION="$KAIROS_VERSION" build
+          mkdir -p Payload && cp -R ios/DerivedDevice/Build/Products/Release-iphoneos/App.app Payload/
+          zip -qry Kairos-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with: { name: kairos-ios-unsigned-ipa, path: Kairos-unsigned.ipa, if-no-files-found: error }
