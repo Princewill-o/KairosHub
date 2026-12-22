@@ -58,3 +58,12 @@ test('ground dressing keeps doors clear and rugs fit the floor', async () => {
   assert.ok(plan.length > 5); for (const p of plan) { assert.ok(!(p.x < 1 && p.z < 1), 'door'); assert.equal(tiles[Math.floor(p.z)][Math.floor(p.x)], 'g'); }
   assert.deepEqual(D.openFloor(['####', '#..#', '#..#', '####'], (x, y) => x > 0 && x < 3 && y > 0 && y < 3), { x: 1, y: 1, w: 2, h: 2 });
 });
+test('carved blocks are closed, face outwards and keep their size', async () => {
+  const S = await load('./world-runtime/source/components/game/soft-shapes.ts');
+  for (const g of [S.carved(2, 1, 0.5), S.carved(0.1, 0.05, 3), S.tapered(2, 3, 2, 0.6)]) {
+    const p = g.attributes.position, edges = new Map(); let vol = 0; const k = (i) => [0, 1, 2].map((a) => Math.round(p.array[i * 3 + a] * 1e4)).join();
+    for (let i = 0; i < p.count; i += 3) { const v = [0, 1, 2].map((j) => [0, 1, 2].map((a) => p.array[(i + j) * 3 + a])); vol += (v[0][0] * (v[1][1] * v[2][2] - v[1][2] * v[2][1]) - v[0][1] * (v[1][0] * v[2][2] - v[1][2] * v[2][0]) + v[0][2] * (v[1][0] * v[2][1] - v[1][1] * v[2][0])) / 6; for (let j = 0; j < 3; j++) { const e = k(i + j) + '|' + k(i + (j + 1) % 3); edges.set(e, (edges.get(e) ?? 0) + 1); } }
+    assert.ok(vol > 0); for (const e of edges.keys()) assert.ok(edges.has(e.split('|').reverse().join('|')), 'closed');
+  }
+  const g = S.carved(2, 1, 0.5); g.computeBoundingBox(); assert.ok(Math.abs(g.boundingBox.max.x - 1) < 1e-6 && Math.abs(g.boundingBox.max.y - 0.5) < 1e-6);
+});

@@ -1,4 +1,5 @@
 "use client";
+import { prop } from "./world/props3d";
 import * as THREE from "three";
 import { look, type Avatar } from "@/game/core/cosmetics";
 import { normalizeAvatar } from "../../../../public/avatar.mjs";
@@ -31,43 +32,15 @@ export async function buildFigure(c: Costume, height = 1.15, style: "avatar" | "
 
 /** Animals for the story scenes: sheep in the pasture, lions in the den. */
 export function buildAnimal(kind: "sheep" | "lamb" | "lion"): { object: THREE.Group; update: (t: number) => void; dispose: () => void } {
-  const g = new THREE.Group();
-  const owned: { dispose: () => void }[] = [];
-  const part = (geo: THREE.BufferGeometry, color: string, x: number, y: number, z: number, parent: THREE.Object3D = g) => {
-    const m = flat(color);
-    owned.push(geo, m);
-    const mesh = new THREE.Mesh(geo, m);
-    mesh.position.set(x, y, z);
-    mesh.castShadow = true;
-    parent.add(mesh);
-    return mesh;
-  };
-  let headPart: THREE.Object3D;
-  let chest: THREE.Object3D;
-  if (kind === "lion") {
-    chest = part(new THREE.BoxGeometry(0.55, 0.42, 1.05), "#c8964f", 0, 0.35, 0);
-    headPart = new THREE.Group();
-    headPart.position.set(0, 0.55, 0.62);
-    g.add(headPart);
-    part(new THREE.CylinderGeometry(0.36, 0.4, 0.28, 7), "#8a4e22", 0, 0, -0.02, headPart).rotation.x = Math.PI / 2;
-    part(new THREE.BoxGeometry(0.34, 0.32, 0.32), "#d8a55c", 0, 0, 0.12, headPart);
-    part(new THREE.BoxGeometry(0.14, 0.1, 0.1), "#3b2a20", 0, -0.06, 0.3, headPart);
-    for (const [x, z] of [[-0.2, 0.38], [0.2, 0.38], [-0.2, -0.38], [0.2, -0.38]]) part(new THREE.BoxGeometry(0.13, 0.3, 0.13), "#c08d48", x, 0.12, z);
-    part(new THREE.BoxGeometry(0.05, 0.05, 0.6), "#c08d48", 0, 0.42, -0.8).rotation.x = -0.6;
-  } else {
-    const s = kind === "lamb" ? 0.7 : 1;
-    chest = part(new THREE.DodecahedronGeometry(0.32 * s), "#f3efe6", 0, 0.38 * s, 0);
-    chest.scale.set(1, 0.85, 1.35);
-    headPart = part(new THREE.BoxGeometry(0.17 * s, 0.2 * s, 0.24 * s), "#2b2522", 0, 0.48 * s, 0.42 * s);
-    for (const [x, z] of [[-0.13, 0.2], [0.13, 0.2], [-0.13, -0.2], [0.13, -0.2]]) part(new THREE.BoxGeometry(0.06 * s, 0.26 * s, 0.06 * s), "#2b2522", x * s, 0.13 * s, z * s);
-  }
-  const phase = Math.random() * 6;
+  const g = new THREE.Group(), phase = Math.random() * 6; let head: THREE.Object3D | undefined, tail: THREE.Object3D | undefined;
+  prop(g, kind === "lion" ? "lion" : "sheep", 0, 0, { scale: kind === "lion" ? 0.72 : kind === "lamb" ? 0.62 : 0.88, ready: (a) => { head = a.getObjectByName("head"); tail = a.getObjectByName("tail"); } });
   return {
     object: g,
     update(t) {
-      if (kind === "lion") { chest.scale.y = 1 + Math.sin(t * 1.4 + phase) * 0.03; headPart.rotation.y = Math.sin(t * 0.3 + phase) * 0.25; }
-      else headPart.position.y = (kind === "lamb" ? 0.34 : 0.48) + (Math.sin(t * 0.8 + phase) > 0.6 ? -0.18 : 0);
+      const graze = kind !== "lion" && Math.sin(t * 0.8 + phase) > 0.6; g.scale.y = 1 + Math.sin(t * 1.7 + phase) * 0.015;
+      if (head) { head.rotation.y = Math.sin(t * 0.4 + phase) * 0.35; head.rotation.x += ((graze ? 0.5 : Math.sin(t * 1.3 + phase) * 0.04) - head.rotation.x) * 0.06; }
+      if (tail) tail.rotation.y = Math.sin(t * 1.8 + phase) * 0.4;
     },
-    dispose() { owned.forEach((o) => o.dispose()); g.removeFromParent(); },
+    dispose() { g.removeFromParent(); },
   };
 }

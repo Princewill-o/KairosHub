@@ -13,6 +13,7 @@ import { buildFigure } from "../biblical-figure3d";
 import { sculptHand } from "../kairos-body";
 import { INPUT } from "@/game/core/input-state";
 import { Slot } from "./hud-slots";
+import { buildStoryLand, isGreen, landFor } from "./story-land3d";
 import { buildStoryScene, type StoryScene } from "./story-scene3d";
 import { STORY_FOUND } from "./story-state";
 
@@ -34,6 +35,7 @@ import { type Character3D, buildCharacter, npcLook, officerLook } from "../char3
 import { ARREST_SCENE } from "@/game/core/pursuit";
 import { homeFurniture } from "./home-furniture";
 import { PROP_GLOW, PROP_SOLID, prop, propsReady } from "./props3d";
+import { carved, tapered } from "../soft-shapes";
 import { backdropFor, dressWorld } from "./world-dress";
 import { newestMessage } from "../../../../../public/kharis-messages.mjs";
 import { FX_MATERIALS } from "../person-fx3d";
@@ -2258,7 +2260,7 @@ export function World3D({
       disposeGroundStyle=()=>{disposeTexture();ground.material.dispose();};
       world.add(ground);
     }
-    const dressed = map.story ? () => {} : dressWorld(scene, world, map, { bend, holes: stationHoles, indoors, outdoors: !indoors, built: isChurchMap(map.id) || map.id === "workplace-pizzazz", tall: isChurchMap(map.id), plant: (x, z) => prop(world, "house-plant", x, z) });
+    const dressed = dressWorld(scene, world, map, { bend, holes: stationHoles, indoors: indoors && !map.story, outdoors: !indoors && (!map.story || isGreen(landFor(map.story.id, map.story.chapter))), built: isChurchMap(map.id) || map.id === "workplace-pizzazz", tall: isChurchMap(map.id), plant: (x, z) => prop(world, "house-plant", x, z) });
     const signals = london ? streetSignals(world) : [];
     if (!indoors && !map.story) {
       // A landscaped apron keeps the following camera above scenery at the edge.
@@ -2293,15 +2295,8 @@ export function World3D({
     const lamps: THREE.Vector3[] = [];
     const jobs: Promise<unknown>[] = [];
     if (map.story) {
-      jobs.push(load(`/world3d/story-${map.story.id}.glb?v=3`).then(asset => {
-        // Land that carries on past the stage, so zooming out never shows the void.
-        box(world, "#c8b88f", -90, -0.2, -90, 120, -0.06, 120);
-        const stage = asset.scene.clone(true);
-        stage.position.set(15,0,13);
-        stage.traverse(node => { if (node instanceof THREE.Mesh) { node.castShadow = true; node.receiveShadow = true; } });
-        world.add(stage);
-        setStoryLoading(false);
-      }).catch(() => { setStoryLoading(false); setStoryError("The story scenery could not load. Return to the world and enter the story again."); }));
+      bendAll(buildStoryLand(world, landFor(map.story.id, map.story.chapter)));
+      setStoryLoading(false);
     } else if (indoors) {
       if (map.kind !== "train") interior(world, map, jobs, station);
       if (map.lobby) lobbyDecor(world, map);
@@ -2602,7 +2597,7 @@ export function World3D({
           sceptre.position.set(cx + 3.2, 1.6, z1 - 1.4); world.add(sceptre); cyl(world, "#f5b83d", cx + 3.2, z1 - 1.4, 0, 1.4, 0.05, 6);
           biomeMovers.push((t) => { sceptre.rotation.y = t; sceptre.position.y = 1.6 + Math.sin(t * 2) * 0.06; });
         } else if (b.theme === "den") {
-          for (let i = 0; i < 7; i++) { const h = 1.2 + rnd(i) * 1.6, xx = x0 + i * (b.w / 7); box(world, i % 2 ? "#c48a4a" : "#b07338", xx, 0, z0, xx + b.w / 7 + 0.1, h, z0 + 1 + rnd(i + 3) * 0.6); }
+          for (let i = 0; i < 7; i++) { const h = 1.6 + rnd(i) * 1.5, xx = x0 + (i + 0.5) * (b.w / 7), c = new THREE.Mesh(tapered(b.w / 7 * 1.25, h, 1.5 + rnd(i + 3) * 0.6, 0.55), mat(["#c48a4a", "#b07338", "#d29c5c"][i % 3])); c.position.set(xx, h / 2, z0 + 0.7); c.rotation.y = (rnd(i + 5) - 0.5) * 0.6; c.castShadow = c.receiveShadow = true; world.add(c); }
           for (let i = 0; i < 3; i++) {
             const lx = x0 + 2 + i * 5.2 - (i === 1 ? -0.6 : 0), lz = z0 + 3.2 + rnd(i + 7) * 1.4;
             prop(world, "lion", lx, lz, { turn: [0.5, -0.35, 0.15][i], scale: [1.05, 0.95, 1.1][i], ready: (lion) => {
@@ -2956,6 +2951,12 @@ export function World3D({
         const t = gltf.scene; t.position.set(AIRPORT.centre.x, 0, AIRPORT.centre.z);
         bendAll(t); world.add(t);
       }));
+      // The front of the terminal: doors, banners between the ribs, planters, benches and trolleys.
+      const f = new THREE.Group(), cx = AIRPORT.centre.x, fz = AIRPORT.centre.z + 5.95, put = (c: string, x: number, y: number, z: number, w: number, h: number, d: number) => { const m = new THREE.Mesh(carved(w, h, d), mat(c)); m.position.set(cx + x, y, z); m.castShadow = m.receiveShadow = true; f.add(m); };
+      for (const [x, c] of [[-10.6, "#6b3fa0"], [-6.4, "#e0ab3c"], [6.4, "#2ea289"], [10.6, "#c0563b"]] as const) { put(c, x, 2.7, fz, 1.7, 3.1, 0.12); put("#fff3de", x, 3.55, fz + 0.07, 1.1, 0.14, 0.04); put("#fff3de", x, 3.25, fz + 0.07, 0.8, 0.1, 0.04); const p = new THREE.Mesh(new THREE.ConeGeometry(0.34, 1.1, 3), mat("#fff3de")); p.position.set(cx + x, 2.3, fz + 0.1); p.rotation.set(0, 0, -0.75); p.scale.z = 0.12; f.add(p); }
+      for (const x of [-2.2, 0, 2.2]) { put("#fff3de", x, 1.3, fz, 1.9, 2.6, 0.16); for (const s of [-1, 1]) { put("#3f78b5", x + s * 0.42, 1.2, fz + 0.06, 0.76, 2.3, 0.1); put("#a9dcef", x + s * 0.42, 1.4, fz + 0.12, 0.54, 1.5, 0.04); } put("#ffd45c", x, 2.82, fz + 0.05, 1.7, 0.34, 0.14); }
+      world.add(f); bendAll(f);
+      for (const x of [-8.5, -4.4, 4.4, 8.5]) prop(world, "planter", cx + x, fz + 0.8); for (const x of [-10.6, 10.6]) prop(world, "bench", cx + x, fz + 1);
       jobs.push(loader.loadAsync("/world3d/airliner.glb?v=1").then(gltf => {
         if (disposed) return;
         airliner = gltf.scene; airliner.rotation.y = -Math.PI / 2; airliner.position.copy(airlinerHome);
@@ -3148,6 +3149,7 @@ export function World3D({
           return { root: b.root, play: (mode: string) => b.char?.play(mode) };
         },
       });
+      if (storyScene) bendAll(storyScene.object);
     }
     // People who work here: the judge in court, guards in prison, a doctor at the hospital.
     const staff: [Avatar, number, number, number][] =

@@ -48,8 +48,9 @@ try {
   let look = LOOKS.garden, scenes: Scene[] = [], ticket = 0, at = 0, moving = false, along = 0, held = false, near = -1;
   let path: THREE.CatmullRomCurve3[] = [];
   const stop = (i: number) => new THREE.Vector3(0, 0, -i * GAP);
-  const heroSpot = (i: number) => stop(i).add(new THREE.Vector3(host.clientWidth < host.clientHeight * 0.85 ? -1.05 : -1.5, 0, 1.75));
+  const heroSpot = (i: number) => stop(i).add(new THREE.Vector3(host.clientWidth < host.clientHeight * 0.85 ? -1.05 : host.clientWidth < host.clientHeight * 1.5 ? -1.12 : -1.5, 0, host.clientWidth < host.clientHeight * 0.85 ? 1.75 : 1.35));
 
+  const coverMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true, side: THREE.DoubleSide }), cloudMat = new THREE.MeshStandardMaterial({ color: "#ffffff", emissive: "#ffffff", emissiveIntensity: 0.25, flatShading: true, fog: false, roughness: 1 });
   function clear() { props.flat().forEach(freeProp); people.forEach((p) => p.ch.dispose()); scenery.forEach((o) => { (o as THREE.Mesh).geometry?.dispose(); o.traverse((c) => (c as THREE.Mesh).geometry?.dispose()); o.removeFromParent(); }); props = []; people = []; scenery = []; }
   function land() {
     const n = scenes.length, len = n * GAP + 60, g = new THREE.PlaneGeometry(90, len, 44, Math.round(len / 2.2)); g.rotateX(-Math.PI / 2);
@@ -66,8 +67,24 @@ try {
     // Stones that mark the path, and planting between the stops.
     const k = { g: new THREE.Group(), add(geo: THREE.BufferGeometry, mm: THREE.Material | string, p: [number, number, number], r: [number, number, number] = [0, 0, 0], s: number | [number, number, number] = 1) { const o = new THREE.Mesh(geo, typeof mm === "string" ? mat(mm) : mm); o.position.set(...p); o.rotation.set(...r); typeof s === "number" ? o.scale.setScalar(s) : o.scale.set(...s); o.castShadow = o.receiveShadow = true; this.g.add(o); return o; }, cyl(mm: string, p: [number, number, number], a: number, b: number, h: number, seg = 8) { return this.add(new THREE.CylinderGeometry(a, b, h, seg), mm, p); }, rock(mm: string, p: [number, number, number], s: number | [number, number, number], q = 1) { return this.add(new THREE.DodecahedronGeometry(1, 0), mm, p, [rnd(q) * 3, rnd(q + 1) * 3, 0], s); } };
     path.forEach((p, j) => { for (let i = 1; i < 11; i++) { const q = p.getPoint(i / 11), t = p.getTangent(i / 11), s = i % 2 ? 1 : -1; k.rock("#cbb996", [q.x + t.z * s * 1.75, 0.06, q.z - t.x * s * 1.75], 0.13 + rnd(i + j * 9) * 0.13, i); } for (let i = 0; i < (look.green ? 5 : 2); i++) { const z = -(j + 0.38 + rnd(i + j * 5) * 0.25) * GAP, x = i % 2 ? -(11.5 + rnd(i * 3 + j) * 5) : 7 + rnd(i * 3 + j) * 7; look.green ? tree(k as never, x, z, 1.4 + rnd(i * 7) * 0.9, ["#6f9148", "#7f9f55", "#5f8444"][i % 3], i + j * 11) : k.rock(look.dot, [x, 0.5, z], [1 + rnd(i), 0.8 + rnd(i * 5) * 1.3, 1], i + j); } });
-    set.add(k.g); scenery.push(k.g);
+    set.add(k.g); scenery.push(k.g); cover(pts); clouds();
   }
+
+  /** Grass, flowers and pebbles beside the path and round each stop, as one mesh. */
+  function cover(pts: THREE.Vector3[]) {
+    const pos: number[] = [], col: number[] = [], c = new THREE.Color(), green = look.green, blades = green ? ["#6f9f4a", "#86b356", "#5c8a40"] : ["#b79a55", "#c9ad66", "#8f9450"], petals = ["#e8657c", "#f3cb4c", "#fbf5e6", "#9a7ad8"];
+    const tri = (a: number[], b: number[], d: number[], hex: string) => { pos.push(...a, ...b, ...d); c.set(hex); for (let i = 0; i < 3; i++) col.push(c.r, c.g, c.b); };
+    const each = small ? 46 : 80;
+    scenes.forEach((_, j) => { for (let i = 0; i < each; i++) {
+      const s = j * 97 + i, a = rnd(s) * Math.PI * 2, far = 2.6 + rnd(s + 0.3) * 5.4, x = Math.cos(a) * far, z = -j * GAP - 0.8 + Math.sin(a) * far * 0.8; if (z > -j * GAP + 3.4 || Math.abs(x) < 1.6 && z > -j * GAP - 2.4) continue; let on = false; for (let q = 0; q < pts.length; q += 3) if (Math.hypot(pts[q].x - x, pts[q].z - z) < 1.7) { on = true; break; } if (on) continue;
+      if (!green && i % 3) { if (i % 3 === 1) { const r = 0.05 + rnd(s + 5) * 0.07; for (let k2 = 0; k2 < 5; k2++) { const u = k2 / 5 * Math.PI * 2, w = (k2 + 1) / 5 * Math.PI * 2; tri([x + Math.cos(w) * r, 0, z + Math.sin(w) * r], [x + Math.cos(u) * r, 0, z + Math.sin(u) * r], [x, r * 0.9, z], k2 % 2 ? "#c9ab7c" : "#b8996b"); } } continue; }
+      for (let b = 0; b < 5; b++) { const t2 = b * 1.26 + s, h = 0.12 + rnd(s + b) * 0.16, ox = Math.cos(t2) * 0.05, oz = Math.sin(t2) * 0.05; tri([x + ox - 0.022, 0, z + oz], [x + ox + 0.022, 0, z + oz], [x + ox * 2.6, h, z + oz * 2.6], blades[b % 3]); }
+      if (green && i % 4 === 0) { const y = 0.24, p = petals[Math.floor(rnd(j * 3 + Math.floor(a * 2)) * 4)]; for (let k2 = 0; k2 < 5; k2++) { const u = k2 / 5 * Math.PI * 2, w = u + 0.9; tri([x, y - 0.01, z], [x + Math.cos(u) * 0.075, y + 0.025, z + Math.sin(u) * 0.075], [x + Math.cos(w) * 0.075, y + 0.025, z + Math.sin(w) * 0.075], p); } tri([x - 0.008, 0, z], [x + 0.008, 0, z], [x, y, z], "#5c8a40"); }
+    } });
+    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals();
+    const m = new THREE.Mesh(g, coverMat); m.receiveShadow = true; set.add(m); scenery.push(m);
+  }
+  function clouds() { const g = new THREE.Group(), geo = new THREE.IcosahedronGeometry(1, 1); for (let i = 0; i < 9 + scenes.length * 3; i++) for (let j = 0; j < 4; j++) { const o = new THREE.Mesh(geo, cloudMat), r = 1.5 + rnd(i * 3 + j) * 1.2; o.position.set((rnd(i) - 0.5) * 70 + (j - 1.5) * 1.9, 13 + rnd(i * 5) * 9, 8 - i * 9 - 22); o.scale.set(r * 1.2, r * 0.5, r); g.add(o); } set.add(g); scenery.push(g); }
 
   async function open(index: number, first: number, appearance: unknown) {
     const mine = ++ticket, story = STORIES[index]; if (!story) return;
@@ -110,7 +127,7 @@ try {
   function aim(snap = false, dt = 0.016) {
     const tall = camera.aspect < 0.85;
     if (moving) { const p = heroRoot.position, a = heroRoot.rotation.y; wantEye.set(p.x - Math.sin(a) * 4.4 + 0.5, 2.5, p.z - Math.cos(a) * 4.4); wantFocus.set(p.x + Math.sin(a) * 2.2, 0.8, p.z + Math.cos(a) * 2.2); }
-    else { const s = stop(at), back = tall ? 9.6 : 5.7; wantEye.set(s.x + 0.35 + sway * 0.5, tall ? 3 : 1.95, s.z + back); wantFocus.set(s.x - 0.08, tall ? -0.25 : 0.62, s.z - 1); }
+    else { const s = stop(at), back = tall ? 8.2 : 4.9; wantEye.set(s.x + 0.35 + sway * 0.5, tall ? 2.7 : 1.75, s.z + back); wantFocus.set(s.x - 0.08, tall ? -0.05 : 0.78, s.z - 1); }
     const k = snap ? 1 : 1 - Math.exp(-dt * (moving ? 3.2 : 2.4)); eye.lerp(wantEye, k); focus.lerp(wantFocus, k); camera.position.copy(eye); camera.lookAt(focus);
   }
   const top = new THREE.Color(), low = new THREE.Color();
@@ -118,7 +135,7 @@ try {
     const night = props[i]?.some((p) => p.night), dark = props[i]?.some((p) => p.dark), glow = props[i]?.some((p) => p.glow);
     top.set(look.sky); low.set(look.low).lerp(top, 0.34); if (night) { top.set("#1f2a52"); low.set(glow ? "#a78f94" : "#5b5a86"); } else if (dark) { top.set("#434a63"); low.set("#a98a80"); } else if (glow) { low.lerp(new THREE.Color("#fff1cd"), 0.6); }
     skyMat.uniforms.top.value.lerp(top, k); skyMat.uniforms.low.value.lerp(low, k); (scene.fog as THREE.Fog).color.copy(skyMat.uniforms.low.value);
-    sun.intensity += ((night ? 0.75 : dark ? 1.25 : 2.7) - sun.intensity) * k; hemi.intensity += ((night ? 0.95 : dark ? 1.1 : 1.55) - hemi.intensity) * k; sun.color.lerp(top.set(night ? "#a9baff" : "#ffdba6"), k);
+    cloudMat.color.copy(low).lerp(new THREE.Color("#ffffff"), night ? 0.05 : dark ? 0.2 : 0.75); cloudMat.emissive.copy(cloudMat.color); sun.intensity += ((night ? 0.75 : dark ? 1.25 : 2.7) - sun.intensity) * k; hemi.intensity += ((night ? 0.95 : dark ? 1.1 : 1.55) - hemi.intensity) * k; sun.color.lerp(top.set(night ? "#a9baff" : "#ffdba6"), k);
   }
   function size() { const w = host.clientWidth || 1, h = host.clientHeight || 1; renderer.setSize(w, h); camera.aspect = w / h; camera.fov = w / h < 0.85 ? 46 : 40; camera.updateProjectionMatrix(); aim(true); }
   new ResizeObserver(size).observe(host); size();

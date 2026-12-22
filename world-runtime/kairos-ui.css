@@ -1432,3 +1432,8 @@ body { font-family: Nunito, system-ui, sans-serif; }
 
 .kx-wheelmid { display: grid; justify-items: center; gap: 8px; } .kx-wheelmid > button:first-child { min-height: 44px; padding: 0 16px; border: 3px solid var(--edge); border-radius: 999px; background: var(--gold); color: #241733; font: 800 14px Nunito, system-ui; }
 .kx-landscape:not(.kx-desk) .kx-wheelmid { display: flex; }
+
+/* One main button everywhere: the gold of the HUD, instead of the old stretched picture buttons. */
+.kp-primary, .kp-launch, .km-next, .kp-action, .km-choices.row button, .km-choices.row button:first-child, .km-choices.row button:last-child { border: 3px solid #1d1330; border-image: none; border-radius: 16px; background: #ffd45c; color: #241733; text-shadow: none; box-shadow: 0 4px 0 #1d1330; font-family: Nunito, system-ui, sans-serif; }
+.km-choices.row button:last-child { background: #fff; } .kp-primary:hover:not(:disabled), .km-next:hover, .kp-launch:hover, .kp-action:hover { background: #ffe08a; } .kp-primary:disabled { background: #ddd3e6; color: #5a4d68; }
+.ks-card { border-width: 3px; box-shadow: 0 6px 0 #1d1330; } .ks-card h2 { font-family: Fredoka, Nunito, system-ui; font-weight: 600; } .ks-card p { font: 600 15px/1.5 Nunito, system-ui; } .ks-eyebrow { font: 800 13px Nunito, system-ui !important; letter-spacing: 0; text-transform: none; } .ks-pill { font: 800 13px Nunito, system-ui; box-shadow: none; }

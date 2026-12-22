@@ -1,5 +1,6 @@
 /** Low-poly scenery for the kids' Bible walk. Every prop is original geometry, placed around a scene's centre (people stand near 0,0; -z is behind them). */
 import * as THREE from "three";
+import { carved, tapered } from "./source/components/game/soft-shapes";
 import { buildAnimal } from "./source/components/game/biblical-figure3d";
 
 export interface Prop { object: THREE.Group; update?: (t: number) => void; night?: boolean; dark?: boolean; glow?: boolean }
@@ -15,7 +16,7 @@ class Kit {
   g = new THREE.Group();
   constructor(x = 0, z = 0, r = 0) { this.g.position.set(x, 0, z); this.g.rotation.y = r; }
   add(geo: THREE.BufferGeometry, m: THREE.Material | string, p: P3 = [0, 0, 0], r: P3 = [0, 0, 0], s: P3 | number = 1) { const o = new THREE.Mesh(geo, typeof m === "string" ? mat(m) : m); o.position.set(...p); o.rotation.set(...r); typeof s === "number" ? o.scale.setScalar(s) : o.scale.set(...s); const t = (o.material as THREE.Material).transparent; o.castShadow = !t; o.receiveShadow = true; this.g.add(o); return o; }
-  box(m: THREE.Material | string, p: P3, size: P3, r: P3 = [0, 0, 0]) { return this.add(new THREE.BoxGeometry(...size), m, p, r); }
+  box(m: THREE.Material | string, p: P3, size: P3, r: P3 = [0, 0, 0]) { return this.add(carved(...size), m, p, r); }
   cyl(m: THREE.Material | string, p: P3, a: number, b: number, h: number, seg = 8, r: P3 = [0, 0, 0]) { return this.add(new THREE.CylinderGeometry(a, b, h, seg), m, p, r); }
   rock(m: THREE.Material | string, p: P3, s: P3 | number, n = 1) { return this.add(new THREE.DodecahedronGeometry(1, 0), m, p, [rnd(n) * 3, rnd(n + 1) * 3, 0], s); }
   out(more: Omit<Prop, "object"> = {}): Prop { return { object: this.g, ...more }; }
@@ -31,7 +32,15 @@ const flicker = (list: THREE.Mesh[]) => (t: number) => list.forEach((f, i) => f.
 const seaPlane = (k: Kit, w: number, d: number, color = "#4c90a8") => { const g = new THREE.PlaneGeometry(w, d, 18, 10); g.rotateX(-Math.PI / 2); return k.add(g, mat(color, { smooth: false }), [0, 0.04, 0]); };
 const ripple = (m: THREE.Mesh, h: number, speed = 1) => { const p = m.geometry.attributes.position as THREE.BufferAttribute, base = Float32Array.from(p.array as Float32Array); return (t: number) => { for (let i = 0; i < p.count; i++) p.setY(i, base[i * 3 + 1] + Math.sin(base[i * 3] * 1.3 + t * speed) * h + Math.cos(base[i * 3 + 2] * 1.7 + t * speed * 0.8) * h); p.needsUpdate = true; m.geometry.computeVertexNormals(); }; };
 const wallRing = (k: Kit, z: number, h: number, fallen = false) => { for (let i = 0; i < 13; i++) { const x = (i - 6) * 1.05; for (let r = 0; r < Math.round(h / 0.5); r++) { if (fallen && (r > 1 + rnd(i) * 1.6)) { if (rnd(i * 7 + r) > 0.45) k.box(r % 2 ? STONE : "#bfa47a", [x + (rnd(i + r) - 0.5), 0.2, z + 0.8 + rnd(i * 3 + r) * 1.5], [0.8, 0.42, 0.5], [rnd(i) * 2, rnd(r) * 3, 0]); continue; } k.box((i + r) % 3 ? STONE : "#c0a57b", [x + (r % 2 ? 0.26 : 0), r * 0.5 + 0.25, z - Math.abs(i - 6) * 0.06], [1.02, 0.48, 0.6]); } if (!fallen && i % 2 === 0) k.box("#bfa47a", [x, h + 0.2, z - Math.abs(i - 6) * 0.06], [0.55, 0.4, 0.6]); } };
-const house = (k: Kit, x: number, z: number, w: number, h: number, c = "#e0cba4") => { k.box(c, [x, h / 2, z], [w, h, w * 0.9]); k.box("#c9b086", [x, h + 0.08, z], [w + 0.14, 0.16, w * 0.9 + 0.14]); k.box("#4a3524", [x - w * 0.18, 0.5, z + w * 0.455], [w * 0.28, 1, 0.04]); k.box("#5b4631", [x + w * 0.24, h * 0.62, z + w * 0.455], [w * 0.18, 0.3, 0.04]); };
+const AWNING = ["#c0563b", "#3f7f8c", "#d99a2e", "#7a4a86"];
+const house = (k: Kit, x: number, z: number, w: number, h: number, c = "#e0cba4") => {
+  const f = z + w * 0.45, a = AWNING[Math.round(Math.abs(x * 7 + z * 3)) % 4], roof = new THREE.Color(c).offsetHSL(0, -0.04, -0.09).getStyle();
+  k.add(tapered(w, h, w * 0.9, 0.9), c, [x, h / 2, z]); k.box(roof, [x, h + 0.03, z], [w * 0.96, 0.16, w * 0.87]); for (const s of [-1, 1]) k.box(roof, [x + s * w * 0.42, h + 0.2, z], [0.12, 0.24, w * 0.84]); k.box(roof, [x, h + 0.2, f - w * 0.09], [w * 0.8, 0.2, 0.1]);
+  const dx = x - w * 0.18; k.box("#c9ab7c", [dx, 0.58, f - 0.03], [w * 0.38, 1.2, 0.08]); k.box("#5a3a26", [dx, 0.52, f], [w * 0.27, 1.02, 0.07]); k.box("#8a5f3b", [dx + w * 0.07, 0.52, f + 0.04], [0.05, 0.12, 0.03]);
+  for (let i = 0; i < 5; i++) k.box(i % 2 ? "#f4ead2" : a, [dx + (i - 2) * w * 0.095, 1.28, f + 0.17], [w * 0.095, 0.05, 0.5], [0.42, 0, 0]);
+  k.box("#c9ab7c", [x + w * 0.25, h * 0.66, f - h * 0.034], [w * 0.24, w * 0.24, 0.07]); k.box("#473225", [x + w * 0.25, h * 0.66, f - h * 0.034 + 0.03], [w * 0.16, w * 0.17, 0.05]); k.cyl("#b06a3e", [x + w * 0.36, 0.2, f + 0.18], 0.15, 0.09, 0.4, 7); k.rock("#6f9148", [x + w * 0.36, 0.48, f + 0.18], 0.17, 3);
+  for (let i = -1; i <= 1; i++) k.cyl("#7a5634", [x + i * w * 0.27, h - 0.22, f - h * 0.05 + 0.05], 0.045, 0.045, 0.24, 5, [Math.PI / 2, 0, 0]);
+};
 const animal = (kind: "sheep" | "lamb" | "lion", x: number, z: number, r: number): Prop => { const a = buildAnimal(kind); const g = new THREE.Group(); g.add(a.object); g.position.set(x, 0, z); g.rotation.y = r; return { object: g, update: a.update }; };
 const fish = (k: Kit, p: P3, s: number, c = "#7fa7b5", r = 0) => { k.add(new THREE.OctahedronGeometry(0.2 * s, 1), c, p, [0, r, 0], [1.7, 0.75, 0.5]); k.add(new THREE.ConeGeometry(0.12 * s, 0.2 * s, 4), c, [p[0] - Math.cos(r) * 0.4 * s, p[1], p[2] + Math.sin(r) * 0.4 * s], [0, r, -Math.PI / 2], [1, 1, 0.4]); };
 

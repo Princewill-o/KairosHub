@@ -2,6 +2,7 @@ import * as THREE from "three";
 import type { StoryChapter, StoryProp, PropKind } from "@/game/core/ltbs-stories";
 import { spotsFor } from "@/game/core/ltbs-stories";
 import { CHARACTERS } from "@/game/core/story-cast";
+import { carved, tapered } from "../soft-shapes";
 import { buildAnimal } from "../biblical-figure3d";
 
 /**
@@ -20,12 +21,13 @@ export interface StorySceneKit {
   colour: string;
 }
 export interface StoryScene {
+  object: THREE.Group;
   update: (t: number, player: { x: number; z: number }, found: ReadonlySet<number>) => void;
   dispose: () => void;
 }
 
 export function buildStoryScene(world: THREE.Group, scene: StoryChapter, kit: StorySceneKit): StoryScene {
-  const { box, cyl } = kit;
+  const { cyl } = kit;
   const g = new THREE.Group();
   world.add(g);
   const animals: ReturnType<typeof buildAnimal>[] = [];
@@ -45,6 +47,8 @@ export function buildStoryScene(world: THREE.Group, scene: StoryChapter, kit: St
     parent.add(m);
     return m;
   };
+  // Every block in these sets has cut corners.
+  const box: Box = (p, c, x0, y0, z0, x1, y1, z1) => mesh(carved(x1 - x0, y1 - y0, z1 - z0), c, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, p);
   const rock = (x: number, z: number, s: number, c = "#9b9284", parent: THREE.Object3D = g) => { const r = mesh(new THREE.DodecahedronGeometry(s, 0), c, x, s * 0.55, z, parent); r.rotation.set(x, z, 0); r.scale.y = 0.7; return r; };
 
   const place = (kind: PropKind, x: number, z: number, rot = 0) => {
@@ -72,7 +76,8 @@ export function buildStoryScene(world: THREE.Group, scene: StoryChapter, kit: St
       case "rocks": rock(0, 0, 0.8, "#9b9284", p); rock(0.9, 0.5, 0.5, "#8d8577", p); rock(-0.7, 0.6, 0.45, "#a8a090", p); break;
       case "brook": {
         mesh(new THREE.BoxGeometry(7, 0.05, 1.3), "#4f93b8", 0, 0.04, 0, p, { roughness: 0.2, metalness: 0.1 });
-        for (const dx of [-2.4, -0.6, 1.4, 2.8]) mesh(new THREE.BoxGeometry(0.7, 0.06, 0.12), "#a9d6ea", dx, 0.08, (dx % 2) * 0.2, p);
+for (let i = 0; i < 9; i++) { const o = mesh(new THREE.ConeGeometry(0.16 + (i % 3) * 0.05, 0.03, 3), "#8cc8de", -3 + i * 0.75, 0.075, ((i * 7) % 5 - 2) * 0.2, p); o.rotation.y = i * 1.3; }
+        for (let i = 0; i < 12; i++) rock(-3.4 + (i % 6) * 1.36, i < 6 ? 0.72 : -0.72, 0.13 + (i % 3) * 0.05, i % 2 ? "#b9b1a3" : "#cbc3b4", p);
         for (const dx of [-3.2, 3.3]) rock(dx, 0.7, 0.3, "#9b9284", p);
         break;
       }
@@ -88,7 +93,8 @@ export function buildStoryScene(world: THREE.Group, scene: StoryChapter, kit: St
         break;
       }
       case "house": {
-        box(p, "#d2b48a", -1.5, 0, -1.4, 1.5, 2.4, 1.4);
+        mesh(tapered(3, 2.4, 2.8, 0.92), "#dcc096", 0, 1.2, 0, p);
+        for (let i = 0; i < 5; i++) { const s = mesh(carved(0.27, 0.05, 0.7), i % 2 ? "#f4ead2" : kit.colour, (i - 2) * 0.27, 1.72, 1.66, p); s.rotation.x = 0.4; }
         box(p, "#c4a57c", -1.6, 2.4, -1.5, 1.6, 2.6, 1.5);
         box(p, "#5a3f2a", -0.35, 0, 1.39, 0.35, 1.5, 1.42);
         box(p, "#3a2f28", 0.7, 1.4, 1.39, 1.1, 1.8, 1.42);
@@ -96,7 +102,8 @@ export function buildStoryScene(world: THREE.Group, scene: StoryChapter, kit: St
         break;
       }
       case "wall": {
-        box(p, "#c9a86a", -3.5, 0, -0.5, 3.5, 3.4, 0.5);
+        box(p, "#b8965a", -3.5, 0, -0.42, 3.5, 3.4, 0.42);
+        for (let r = 0; r < 6; r++) for (let i = 0; i < 6; i++) box(p, ["#d2b276", "#c9a86a", "#bf9c5e"][(r * 2 + i) % 3], -3.5 + i * 1.17 + (r % 2 ? 0.02 : 0.3) - 0.02, r * 0.565 + 0.02, -0.5, Math.min(3.5, -3.5 + i * 1.17 + (r % 2 ? 1.17 : 1.45)), r * 0.565 + 0.55, 0.5);
         for (let i = -3; i <= 3; i += 1) box(p, "#c9a86a", i - 0.3, 3.4, -0.5, i + 0.2, 3.9, 0.5);
         box(p, kit.colour, -2, 2.2, 0.5, 2, 2.6, 0.55);
         break;
@@ -153,7 +160,7 @@ export function buildStoryScene(world: THREE.Group, scene: StoryChapter, kit: St
         break;
       }
       case "den": {
-        for (let i = 0; i < 22; i++) { const a = (i / 22) * Math.PI * 2; box(p, "#8d8274", Math.cos(a) * 3.2 - 0.4, 0, Math.sin(a) * 3.2 - 0.4, Math.cos(a) * 3.2 + 0.4, 1.4 + (i % 3) * 0.2, Math.sin(a) * 3.2 + 0.4); }
+        for (let i = 0; i < 18; i++) { const a = (i / 18) * Math.PI * 2, h = 1.5 + (i % 3) * 0.35; const s = mesh(tapered(1.25, h, 1, 0.62), ["#a3917a", "#8d8274", "#b5a187"][i % 3], Math.cos(a) * 3.3, h / 2, Math.sin(a) * 3.3, p); s.rotation.y = -a + (i % 2) * 0.3; }
         mesh(new THREE.CylinderGeometry(1.2, 1.2, 0.5, 10), "#a39a8a", 3.6, 0.25, -2.6, p);
         break;
       }
@@ -213,6 +220,7 @@ export function buildStoryScene(world: THREE.Group, scene: StoryChapter, kit: St
   });
 
   return {
+    object: g,
     update(t, player, found) {
       animals.forEach((a) => a.update(t));
       markers.forEach((m, i) => {

@@ -64,3 +64,9 @@ Original chunky low-poly toys, sculpted in `kairos-body.ts` and painted in `kair
 ## Kharis messages
 
 `public/kharis-messages.mjs` holds the study breakdowns. Titles, dates and passages come from the church's podcast listing; the study notes are ours and must stay labelled as not the preacher's words. Never add a quotation from a sermon without checking the recording.
+
+## Bible stories
+
+- `soft-shapes.ts`: use `carved` instead of a plain box and `tapered` for stone and mud brick, so nothing reads as a block.
+- LTBS chapters stand on `story-land3d.ts` (hills, harvest, wilds, palace, Babylon, den); `story-scene3d.ts` adds each chapter's props and people. Keep the walkway, x 11 to 19, clear.
+- Kids' walk pictures: run `scripts/capture-kids.mjs` after changing people or props.
