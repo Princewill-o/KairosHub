@@ -11,7 +11,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - run: npm install --no-save --ignore-scripts --no-package-lock ws@8 --prefix /tmp/ws && mkdir -p node_modules && cp -r /tmp/ws/node_modules/ws node_modules/
+      - run: npm ci --ignore-scripts --no-audit --no-fund
       # A push starts this at the same moment as the deployment, so give the new version time to go live.
       - if: github.event_name == 'push'
         run: sleep 150
