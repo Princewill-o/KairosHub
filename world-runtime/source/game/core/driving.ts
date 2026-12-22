@@ -110,6 +110,21 @@ export function vehicleFits(map: WorldMap, state: Pick<DrivingState, "x" | "y" |
   return true;
 }
 
+/** Clear road in front of the bumper, in pixels, looking no further than `far`. */
+export function roadAhead(map: WorldMap, state: DrivingState, far = 220) {
+  const way = state.speed < 0 ? -1 : 1;
+  for (let d = 8; d <= far; d += 8) if (!vehicleFits(map, { x: state.x + Math.cos(state.heading) * d * way, y: state.y + Math.sin(state.heading) * d * way, heading: state.heading }, true)) return d - 8;
+  return far;
+}
+/**
+ * Brake assist for touch pedals, which are only ever fully on or off: true when the car must
+ * start braking now to stop before the road runs out. Other traffic is still the driver's job.
+ */
+export function shouldAssistBrake(map: WorldMap, state: DrivingState) {
+  const speed = Math.abs(state.speed);
+  return speed > 45 && speed * speed / (2 * 280) + speed * 0.1 + 6 >= roadAhead(map, state);
+}
+
 /** Accelerate, coast, brake/reverse and steer. Small swept steps prevent tunnelling. */
 export function driveStep(map: WorldMap, state: DrivingState, input: DrivingInput, seconds: number, traffic: readonly VehicleObstacle[] = [], onCollision?: (collision: DrivingCollision) => void): DrivingState {
   let next = { ...state };

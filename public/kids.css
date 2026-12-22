@@ -84,3 +84,8 @@ html.kids-open { overflow-x: clip; }
 @media print { .kb-bar, .kb-plan-tools, .kb-near { display: none !important; } .kb { background: #fff; } .kb main { padding: 0; } .kb-steps li, .kb-script li, blockquote { break-inside: avoid; } }
 .lp-kids { background: #f3dfae; grid-template-columns: minmax(0, 1.1fr) 1fr !important; }
 @media (max-width: 800px) { .lp-kids { grid-template-columns: 1fr !important; } }
+
+@media (orientation: landscape) and (max-height: 560px) {
+  .kb-play iframe, .kb-still { width: calc(100% - min(44%, 390px)); } .kb-card { left: auto; right: 0; top: 0; bottom: 0; transform: none; width: min(44%, 390px); max-height: none; border-radius: 26px 0 0 26px; padding: calc(68px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) 20px; box-shadow: none; }
+  .kb-top { right: auto; width: calc(100% - 14px); } .kb-dots { margin-right: calc(4px + env(safe-area-inset-right)); } .kb-text { font-size: 1.06rem; } .kb-hero { min-height: 300px; }
+}

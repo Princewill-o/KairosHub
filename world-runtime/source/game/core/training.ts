@@ -55,6 +55,24 @@ export const TRAINING_STEPS: TrainingStep[] = [
   { id: "hud", title: "Your screen", text: "Here's what everything on your screen does." },
   { id: "door", title: "Into Kairos World", text: "You're ready! Walk through the door on the right to enter London." },
 ];
+/** The same steps, said the way the player is actually playing. */
+export function stepFor(step: TrainingStep, mode: "touch" | "keys" | "pad", key: (id: string) => string, pad: (id: string) => string): TrainingStep {
+  if (mode === "touch") {
+    const t: Partial<Record<StepId, Partial<TrainingStep>>> = {
+      move: { text: "Put your thumb on the stick and push the way you want to go.", keys: ["Stick"] }, turn: { text: "Drag anywhere on the picture to look around.", keys: ["Drag"] }, view: { text: "Tap View to switch between the close-up view and first person.", keys: ["View"] },
+      run: { text: "Push the stick right to its edge to run.", keys: ["Stick", "Edge"] }, jump: { text: "Tap Jump.", keys: ["Jump"] }, talk: { text: "Walk up to Hope by the window, then tap the yellow button.", keys: undefined },
+      sit: { text: "Go to the benches at the bottom right and tap Sit. Tap Stand to get up.", keys: ["Sit"] }, phone: { text: "Tap Phone. Your apps live here: travel, Bible, games, your church and more. Tap outside it to close.", keys: ["Phone"] },
+    };
+    return { ...step, alt: undefined, ...t[step.id] };
+  }
+  const n = mode === "pad" ? pad : key, L: Partial<Record<StepId, Partial<TrainingStep>>> = {
+    move: mode === "pad" ? { text: "Walk with the left stick.", keys: ["Left stick"] } : { keys: ["forward", "left", "back", "right"].map(n) }, turn: mode === "pad" ? { text: "Look around with the right stick.", keys: ["Right stick"], alt: undefined } : { keys: [n("turnLeft"), n("turnRight")] },
+    view: { text: `Press ${n("view")} to switch between the close-up view and first person.`, keys: [n("view")] }, run: { text: `Hold ${n("run")} while you walk to run.`, keys: [n("run")] }, jump: { text: `Press ${n("jump")} to jump.`, keys: [n("jump")] },
+    talk: { text: `Walk up to Hope by the window and press ${n("interact")} to talk.`, keys: [n("interact")] }, sit: { text: `Go to the benches at the bottom right and press ${n("sit")} to sit. Press it again to stand.`, keys: [n("sit")] },
+    phone: { text: `Press ${n("phone")} to open your phone. Your apps live here: travel, Bible, games, your church and more. Close it with ${mode === "pad" ? "the back button" : "Esc"}.`, keys: [n("phone")] },
+  };
+  return { ...step, ...L[step.id] };
+}
 /** The tour of the on-screen buttons, in order, by their data-hud anchor. */
 export const HUD_TOUR: { hud: string; title: string; text: string }[] = [
   { hud: "life", title: "How you're doing", text: "Energy, focus, mood, hunger, social and hygiene. Eat, sleep, see friends and wash to keep them up." },

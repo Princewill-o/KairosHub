@@ -70,6 +70,11 @@ import { isChurchMap, ukCityMap, branchChurchMap, mapForCity, cityById, cityForM
 import { UkTravel, UkJourney } from "./uk-travel";
 import { BibleBook } from "./bible-book";
 import { TrainingCoach } from "./training-coach";
+import { TouchHud } from "./touch-hud";
+import { ControlsPanel, playWithPad } from "./controls-panel";
+import { Slot } from "./hud-slots";
+import { INPUT, installKeys, loadControls, setMode } from "@/game/core/input-state";
+import { holdScreen } from "../../../../../public/controls.mjs";
 import { trainingMap, TRAINING_DONE_KEY } from "@/game/core/training";
 import { nameTagLabel } from "../../../../../public/kharis-data.mjs";
 import { PoliceVan } from "./police-van";
@@ -377,7 +382,20 @@ export function WorldApp({
   // Entering the world from the landing page opens the main menu first.
   const [menuOpen, setMenuOpen] = useState(() => { try { return new URLSearchParams(location.search).get("menu") === "1"; } catch { return false; } });
   const showMenu = !kl.mode || menuOpen;
+  const openRef = useRef(true);
   useEffect(() => { try { parent.postMessage({ type: "kairos-world:menu", open: showMenu }, location.origin); } catch { /* not embedded */ } }, [showMenu]);
+  // Your key bindings, the controller, and the things either can open.
+  useEffect(() => {
+    loadControls(); const keysOff = installKeys(), padOff = playWithPad();
+    if (INPUT.settings.turn !== "auto") void holdScreen(INPUT.settings.turn);
+    const touched = (e: PointerEvent) => { if (e.pointerType === "touch") setMode("touch"); };
+    addEventListener("pointerdown", touched, true);
+    return () => { keysOff(); padOff(); removeEventListener("pointerdown", touched, true); };
+  }, []);
+  useEffect(() => {
+    const open = (e: Event) => { const id = (e as CustomEvent<string>).detail; if (showMenu || !openRef.current) return; if (id === "phone") setPhone(true); if (id === "bible") setBibleOpen(true); if (id === "map") setMapOpen(true); if (id === "menu") setMenuOpen(true); if (id === "photo") setPhotoMode(true); };
+    addEventListener("kairos-act", open); return () => removeEventListener("kairos-act", open);
+  }, [showMenu]);
   // Escape (with nothing else open) brings up the main menu.
   useEffect(() => {
     const esc = (e: KeyboardEvent) => {
@@ -1328,6 +1346,8 @@ export function WorldApp({
     <SceneMusic scene="ltbs" />
     <WorldView key={`${mapId}:${trip}`} map={map} serverId="solo" me={{...me,avatar:playerAvatar}} arriveAt={arrive} onPortal={onPortal} onChangeServer={adventure.leave} storyPhase={adventure.phase} paused={graceOpen || fading || adventure.phase !== "explore"} />
     <StoryWorldHud adventure={adventure}/>
+    <TouchHud avatar={playerAvatar} name={me.username} seats={false} onMenu={adventure.leave} onGrace={openGrace} story />
+    <ControlsPanel />
     <div data-hud="story-wallet" data-tone="ink" className="absolute bottom-3 right-3 z-[100001] rounded-full bg-[#21172c]/90 px-4 py-2 text-xs font-black text-[#ffdd80]">{wallet.toLocaleString()} Grace</div>
     {fading && <div className="pointer-events-none absolute inset-0 z-[100020] grid place-items-center bg-[#171221] text-sm font-black text-[#ffdd80]">{sceneName}</div>}
   </div>;
@@ -1374,21 +1394,21 @@ export function WorldApp({
         goTo(destination.mapId, destination.label, spot);
       }} />}
       {building && mapId === "home" && <HomeEditor embedded onClose={() => setBuilding(false)} claimed={home.claimed} avatar={playerAvatar} owned={home.owned} current={home.current} layout={home.layout} bought={home.furniture} clout={wallet} />}
-      {mapId === "home" && !building && !homeAction && <button type="button" onClick={() => { setArrive({ x: PLAYER.x, y: PLAYER.y }); setBuilding(true); }} className="absolute top-28 right-3 z-[70] rounded-full border border-[#c8b182] bg-[#fff3d8] px-4 py-3 text-xs font-bold text-[#183b35] shadow-lg">Build & buy · arrange your home</button>}
+      {mapId === "home" && !building && !homeAction && <Slot name="ctx"><button type="button" onClick={() => { setArrive({ x: PLAYER.x, y: PLAYER.y }); setBuilding(true); }} className="absolute top-28 right-3 z-[70] rounded-full border border-[#c8b182] bg-[#fff3d8] px-4 py-3 text-xs font-bold text-[#183b35] shadow-lg">Build & buy · arrange your home</button></Slot>}
       {homeAction && <div role="status" className="absolute bottom-24 left-1/2 z-[100002] w-64 -translate-x-1/2 rounded-2xl border border-[#c8b182] bg-[#faf6ed] p-4 text-center text-[#183b35] shadow-xl">
         <p className="font-bold">{homeAction.label}</p>
         <p className="mt-1 text-xs">{Math.round(homeAction.duration / 1000)} seconds · needs improve when you finish</p>
         <button type="button" onClick={() => setHomeAction(null)} className="mt-3 min-h-11 rounded-full bg-[#183b35] px-5 text-xs font-bold text-white">Stop activity</button>
       </div>}
       {bike && mapId === "city" && (
-        <button
-          type="button"
+        <Slot name="ctx"><button
+          type="button" data-hud="action"
           onClick={() => setBike(null)}
           className="absolute bottom-3 left-1/2 z-[100001] -translate-x-1/2 rounded-full px-4 py-2 text-sm font-black text-white shadow-lg"
           style={{ background: bike.brand.colour }}
         >
           Riding {bike.brand.name} · Get off
-        </button>
+        </button></Slot>
       )}
       {dock && (
         <BikeDock
@@ -1426,40 +1446,40 @@ export function WorldApp({
         </GraceWorldPanel>
       )}
       {driving && outdoors && (
-        <button type="button" data-hud="action" data-tone="ink" onClick={() => driveCar(null)} className="absolute right-3 bottom-52 z-[100001] min-h-11 max-w-[55%] rounded-2xl bg-[#13203a] px-4 py-2 text-xs font-black text-white shadow-lg sm:bottom-3 sm:left-1/2 sm:right-auto sm:-translate-x-1/2">
+        <Slot name="ctx"><button type="button" data-hud="action" data-tone="ink" onClick={() => driveCar(null)} className="absolute right-3 bottom-52 z-[100001] min-h-11 max-w-[55%] rounded-2xl bg-[#13203a] px-4 py-2 text-xs font-black text-white shadow-lg sm:bottom-3 sm:left-1/2 sm:right-auto sm:-translate-x-1/2">
           Park {carById(driving)?.name}
-        </button>
+        </button></Slot>
       )}
       <LevelBadge xp={xpNow} />
-      <div data-hud="wallet" data-tone="ink" className="absolute top-14 right-3 z-[70] flex min-h-10 items-center gap-2 rounded-full border border-[#f2d15b]/60 bg-[#171221]/95 px-3 text-xs font-black text-[#f2d15b] shadow-lg" aria-label={offline ? `£${wallet.toLocaleString()} (your life's money)` : `${wallet.toLocaleString()} Grace in-game currency`}>
+      <Slot name="info"><div data-hud="wallet" data-tone="ink" className="absolute top-14 right-3 z-[70] flex min-h-10 items-center gap-2 rounded-full border border-[#f2d15b]/60 bg-[#171221]/95 px-3 text-xs font-black text-[#f2d15b] shadow-lg" aria-label={offline ? `£${wallet.toLocaleString()} (your life's money)` : `${wallet.toLocaleString()} Grace in-game currency`}>
         <Coins className="size-4" aria-hidden /> {offline ? `£${wallet.toLocaleString()}` : `${wallet.toLocaleString()} Grace`}
-      </div>
-      {map.id === "scripture-island" ? <>
+      </div></Slot>
+      {map.id === "scripture-island" ? <Slot name="menu">
         <button type="button" data-hud="ltbs" data-tone="violet" onClick={() => ltbsGateRef.current("kairos")} className="absolute right-3 bottom-40 z-[100001] flex min-h-11 items-center gap-1.5 rounded-full bg-[#2b1d3a] px-3 py-1.5 text-xs font-black text-[#f2c84b] shadow-lg">
           <Gamepad2 className="size-4" aria-hidden /> Back to Kairos World
         </button>
         <div className="ltbs-world-badge" aria-hidden>LTBS WORLD</div>
-      </> : <button type="button" data-hud="ltbs" data-tone="violet" onClick={() => ltbsGateRef.current("ltbs")} className="absolute right-3 bottom-40 z-[100001] flex min-h-11 items-center gap-1.5 rounded-full bg-[#6d45a2] px-3 py-1.5 text-xs font-black text-white shadow-lg">
+      </Slot> : <Slot name="menu"><button type="button" data-hud="ltbs" data-tone="violet" onClick={() => ltbsGateRef.current("ltbs")} className="absolute right-3 bottom-40 z-[100001] flex min-h-11 items-center gap-1.5 rounded-full bg-[#6d45a2] px-3 py-1.5 text-xs font-black text-white shadow-lg">
         <Gamepad2 className="size-4" aria-hidden /> Enter LTBS World
-      </button>}
+      </button></Slot>}
       {worldGate && <div className={`world-gate world-gate-${worldGate}`} role="status"><div><small>{worldGate === "ltbs" ? "LEAVING KAIROS WORLD" : "LEAVING LTBS WORLD"}</small><b>{worldGate === "ltbs" ? "LTBS" : "KAIROS WORLD"}</b><span>{worldGate === "ltbs" ? "Walk into the story. Put Scripture into practice." : "Back to London and your life."}</span></div></div>}
       {challenge && map.id === "scripture-island" && !fading && <InPersonGame kind={challenge.type} title={challenge.title} reference={challenge.reference} onClose={()=>setNativeChallenge(null)}><section aria-label={challenge.title} className="ip-game">
         <ScriptureChallenge key={challenge.id} game={challenge} onExit={()=>setNativeChallenge(null)} onAward={(id,amount)=>awardChallengeRef.current(id,amount)}/>
       </section></InPersonGame>}
       <WantedStars stars={life.stars} />
       {veil && <img src={veil.src} alt="" aria-hidden className={`kw-veil${veil.fading ? " out" : ""}`} />}
-      {parcel && !mallDept && <button type="button" data-hud="parcel" data-tone="paper" onClick={() => setMallDept("orders")} className="absolute z-[100001] px-3 py-2 text-xs font-black">{parcel}</button>}
+      {parcel && !mallDept && <Slot name="toast"><button type="button" data-hud="parcel" data-tone="paper" onClick={() => setMallDept("orders")} className="absolute z-[100001] px-3 py-2 text-xs font-black">{parcel}</button></Slot>}
       {mallDept && <MallDialog dept={mallDept} playerId={me.id} clout={wallet} onClose={() => setMallDept(null)} onPaid={(left, message) => { setWallet(left); say(message, true); }} onWear={(state) => { applyWearing(state); say("Looking sharp. Your new outfit is on.", true); }} />}
       {crashed && <div role="alert" className="ks-card ks-bottom kw-crash"><p className="ks-eyebrow">{crashed === "bike" ? "Bike crash" : "Crash"}</p><h2>Are you OK?</h2><p>Someone has called 999. An ambulance is on its way, blue lights on. Stay still; the paramedics will take you to St Thomas' Hospital.</p></div>}
       {life.sick && <p className="pointer-events-none absolute top-[104px] left-1/2 z-[60] -translate-x-1/2 rounded-full bg-[#c8322d] px-3 py-1 text-xs font-black text-white">Unwell: get medicine or see a doctor</p>}
       {nearPerson && (!jailed || map.kind === "prison") && !driving && !chat && (
-        <button type="button" data-hud="action" data-tone="violet" onClick={talk} className={cn("absolute right-3 bottom-52 z-[100001] min-h-11 rounded-full bg-[#6d45a2] px-4 py-2 text-sm font-black text-white shadow-lg", approach && "kn-approach")}>
-          <span className="flex items-center gap-2"><HeartHandshake className="size-4"/> {approach ? `${personaFor(nearPersonIndex).name} wants a word (F)` : "Talk (F)"}</span>
-        </button>
+        <Slot name="ctx"><button type="button" data-hud="action" data-tone="violet" onClick={talk} className={cn("absolute right-3 bottom-52 z-[100001] min-h-11 rounded-full bg-[#6d45a2] px-4 py-2 text-sm font-black text-white shadow-lg", approach && "kn-approach")}>
+          <span className="flex items-center gap-2"><HeartHandshake className="size-4"/> {approach ? `${personaFor(nearPersonIndex).name} wants a word` : "Talk"}</span>
+        </button></Slot>
       )}
-      {nearPerson && !jailed && !driving && !chat && <button type="button" data-hud="action" onClick={preachTo} className="absolute right-3 bottom-[264px] z-[100001] min-h-11 rounded-full border border-white/30 bg-[#21152e]/95 px-4 py-2 text-xs font-black text-white shadow-lg">Share your faith</button>}
+      {nearPerson && !jailed && !driving && !chat && <Slot name="ctx"><button type="button" data-hud="action" onClick={preachTo} className="absolute right-3 bottom-[264px] z-[100001] min-h-11 rounded-full border border-white/30 bg-[#21152e]/95 px-4 py-2 text-xs font-black text-white shadow-lg">Share your faith</button></Slot>}
       {chat && <NpcDialog e={chat} onChoose={chooseChat} onClose={() => setChat(null)} />}
-      <button type="button" data-hud="bible" data-tone="ink" onClick={() => setBibleOpen(true)} className="absolute left-3 bottom-24 z-[100001] flex min-h-11 items-center gap-2 rounded-full border border-[#f2d15b]/50 bg-[#171221] px-4 py-2 text-sm font-black text-[#f2d15b] shadow-lg"><BookOpen className="size-4"/> Bible</button>
+      <Slot name="menu"><button type="button" data-hud="bible" data-tone="ink" onClick={() => setBibleOpen(true)} className="absolute left-3 bottom-24 z-[100001] flex min-h-11 items-center gap-2 rounded-full border border-[#f2d15b]/50 bg-[#171221] px-4 py-2 text-sm font-black text-[#f2d15b] shadow-lg"><BookOpen className="size-4"/> Bible</button></Slot>
       {preaching && <MinistryDialog persona={personaFor(nearPersonIndex)} onClose={() => setPreaching(false)} onDone={message => {
         void recordKairosActivity("outreach_conversation");
         kl.credit("preach", { name: personaFor(nearPersonIndex).name });
@@ -1487,7 +1507,7 @@ export function WorldApp({
         else { setArrest(true); arrestTimer.current=setTimeout(()=>{updateLife(l=>({...clearWanted(l),hearing:{stars:l.stars,charge:wantedCharge(l)}}));setArrest(false);escort("court");},3600); }
       }}/ >}
       {arrest && <ArrestOverlay />}
-      <button type="button" onClick={() => setPhone(true)} aria-label="Open phone (P)" data-hud="phone" className="kp-launch"><Smartphone className="size-5"/><span>Phone</span></button>
+      <Slot name="none"><button type="button" onClick={() => setPhone(true)} aria-label="Open phone (P)" data-hud="phone" className="kp-launch"><Smartphone className="size-5"/><span>Phone</span></button></Slot>
       {phone && <KairosPhone avatar={lifeAvatar} gameTime={gameDate.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })} playerName={me.username}
         onClose={() => setPhone(false)}
         onMap={() => { setPhone(false); setMapOpen(true); }}
@@ -1496,7 +1516,7 @@ export function WorldApp({
         onWardrobe={() => { setPhone(false); setWardrobe(true); }}
         onPhoto={() => { setPhone(false); setPhotoMode(true); }} />}
       {photoMode && <div className="kp-photo-hint" role="status">Photo mode · HUD hidden · press P or Esc to return</div>}
-      <button type="button" data-hud="grace" data-tone="violet" onClick={()=>openGrace('home')} aria-label="Open Grace browser" className="absolute right-3 bottom-24 z-[100001] grid size-12 place-items-center rounded-2xl border-2 border-[#f1cc85] bg-[#58377b] text-[#fff1c8] shadow-lg"><span className="font-serif text-3xl italic">g</span></button>
+      <Slot name="menu"><button type="button" data-hud="grace" data-tone="violet" onClick={()=>openGrace('home')} aria-label="Open Grace browser" className="absolute right-3 bottom-24 z-[100001] grid size-12 place-items-center rounded-2xl border-2 border-[#f1cc85] bg-[#58377b] text-[#fff1c8] shadow-lg"><span className="font-serif text-3xl italic">g</span></button></Slot>
       {inmate && <div className="absolute inset-0 z-[100008] grid place-items-center bg-black/60 p-4"><section role="dialog" aria-label={inmate} className="w-full max-w-md rounded-3xl bg-[#f7f1e6] p-6 text-[#13203a]"><h2 className="text-2xl font-black">{inmate}</h2><p className="mt-3 leading-relaxed">{inmate==="Sam"?"Sam is waiting for his sentence to end. The cell doors are open, but the service corridor is watched.":"The service corridor starts through the eastern wall. The gaps alternate north and south. Watch the patrolling guards; getting caught adds time."}</p><p className="mt-3 text-xs text-[#5a6272]">Scripted character dialogue — no live chat.</p><button type="button" onClick={()=>setInmate(null)} className="mt-5 rounded-full bg-[#2b5fd9] px-5 py-2 font-black text-white">End conversation</button></section></div>}
       {mapId === "court" && life.hearing && (() => {
         const h = life.hearing;
@@ -1581,7 +1601,7 @@ export function WorldApp({
       {/* ── Kairos Life ── */}
       {showMenu && <KairosMenu initial={kl.mode ?? "online"} onResume={kl.mode ? () => setMenuOpen(false) : undefined} onPick={(m) => { setMenuOpen(false); if (m !== kl.mode) kl.setMode(m); }} />}
       {offline && !kl.life && <NewLife onBorn={(l) => { kl.begin(l); say(`${l.name.first} ${l.name.last} was born in London.`, true); }} onOnline={() => kl.setMode("online")} />}
-      {kl.mode === "online" && <button type="button" data-hud="kairos-life" className="kl-chip kl-chip-online" onClick={() => setMenuOpen(true)}><span><b>Quick play</b><small>Online · no ageing · start Kairos Life</small></span></button>}
+      {kl.mode === "online" && <Slot name="none"><button type="button" data-hud="kairos-life" className="kl-chip kl-chip-online" onClick={() => setMenuOpen(true)}><span><b>Quick play</b><small>Online · no ageing · start Kairos Life</small></span></button></Slot>}
       {lifeAlive && kl.life && <LifeChip life={kl.life} gameDate={gameDate} onOpen={() => setLifeOpen(true)} onAge={() => { kl.update((l) => ({ ...(KL.ageUp(l, Math.random, { issue: true }) as typeof l), lastDay: l.lastDay })); }} />}
       {cut && <LifeCutscene cut={cut} avatar={lifeAvatar} onDone={() => { const after = cut.after; setCut(null); after?.(); }} />}
       {lifeAlive && kl.life?.pending && !churchService && !cut && <LifeDecision life={kl.life} onChoose={(i) => { const before = kl.life!; const category = before.pending?.category ?? ""; let next = KL.choose(before, i) as typeof before & { seenLessons?: string[] }; const lesson = lessonAfter(category, (before as { seenLessons?: string[] }).seenLessons); if (lesson) { next = { ...next, seenLessons: [...(next.seenLessons ?? []), lesson.id] }; setLesson(lesson); } kl.update(() => next); if (next.notice) say(next.notice, true); }} />}
@@ -1599,11 +1619,11 @@ export function WorldApp({
         onOnline={() => { setLifeOpen(false); kl.setMode("online"); }}
         onClose={() => setLifeOpen(false)} />}
       {mapId === "church" && !churchService && kl.mode && (offline ? lifeAlive : true) && (isServiceTime(gameDate, offline) ? (
-        <button type="button" data-hud="action" data-tone="violet" className="kl-service-go" onClick={() => {
+        <Slot name="ctx"><button type="button" data-hud="action" data-tone="violet" className="kl-service-go" onClick={() => {
           const guests = (kl.life?.pickups ?? []).filter((p) => p.status === "aboard").map((p) => p.name.split(" ")[0]);
           setCut({ set: "church-arrival", eyebrow: "Sunday · 2:00pm", caption: guests.length ? `You pull up outside Kharis Church with ${guests.join(" and ")}. The doors are open and the worship has started.` : "You arrive at Kharis Church. The hall is filling up and the worship team is starting.", withYou: guests, ms: 4600, after: () => setChurchService(true) });
-        }}>Take a seat · 2pm service is on</button>
-      ) : <p role="status" className="kl-service-go kl-quiet">The sanctuary is quiet. {offline ? "The 2pm service runs from late morning to evening." : "Services are Sundays at 2pm."}</p>)}
+        }}>Take a seat · 2pm service is on</button></Slot>
+      ) : <Slot name="toast"><p role="status" className="kl-service-go kl-quiet">The sanctuary is quiet. {offline ? "The 2pm service runs from late morning to evening." : "Services are Sundays at 2pm."}</p></Slot>)}
       {churchService && <ChurchService updates={kharis} guests={(kl.life?.pickups ?? []).filter((p) => p.status === "aboard").map((p) => p.name)} onLeave={() => setChurchService(false)} onDone={() => {
         const guests = (kl.life?.pickups ?? []).filter((p) => p.status === "aboard").map((p) => p.name);
         markAttended(guests);
@@ -1625,15 +1645,15 @@ export function WorldApp({
         </div>
       )}
       {atHome && (
-        <Link href="/games/home" className="absolute right-3 bottom-3 z-[100001] rounded-full bg-[#f2d9a6] px-4 py-2 text-sm font-black text-[#0d1726] shadow-lg">
+        <Slot name="ctx"><Link href="/games/home" className="absolute right-3 bottom-3 z-[100001] rounded-full bg-[#f2d9a6] px-4 py-2 text-sm font-black text-[#0d1726] shadow-lg">
           Decorate
-        </Link>
+        </Link></Slot>
       )}
       {bus && <GraceWorldPanel address="bus-travel" onClose={()=>setBus(null)}><BusStop here={bus} stops={BUS_STOPS} onGo={busRide} onClose={() => setBus(null)} /></GraceWorldPanel>}
       {luckySpotted && !luckyOpen && (
-        <button type="button" data-hud="lucky" className="lb-spotted" style={{ ["--lb" as string]: TIERS.find((x) => x.id === luckySpotted)!.colour, ["--lb-face" as string]: luckyFace(TIERS.find((x) => x.id === luckySpotted)!.colour, TIERS.find((x) => x.id === luckySpotted)!.edge) }} onClick={() => { setLuckyOpen(luckySpotted); setLuckySpotted(null); }}>
+        <Slot name="ctx"><button type="button" data-hud="lucky" className="lb-spotted" style={{ ["--lb" as string]: TIERS.find((x) => x.id === luckySpotted)!.colour, ["--lb-face" as string]: luckyFace(TIERS.find((x) => x.id === luckySpotted)!.colour, TIERS.find((x) => x.id === luckySpotted)!.edge) }} onClick={() => { setLuckyOpen(luckySpotted); setLuckySpotted(null); }}>
           <span className="lb-mini" aria-hidden /> You spotted a {TIERS.find((x) => x.id === luckySpotted)!.name}! Mine it
-        </button>
+        </button></Slot>
       )}
       {luckyOpen && <LuckyBlock tier={luckyOpen} onDone={(o) => {
         setLuckyOpen(null);
@@ -1641,13 +1661,15 @@ export function WorldApp({
         else setWallet((w) => Math.max(0, w + o.coins));
         say(`${o.title}: ${o.text}`, true);
       }} />}
+      {!showMenu && !photoMode && !(building && mapId === "home") && !(offline && !kl.life) && <TouchHud avatar={lifeAvatar} name={lifeName} money={offline ? `£${wallet.toLocaleString()}` : `${wallet.toLocaleString()} Grace`} xp={xpNow} car={Boolean(driving && outdoors)} bike={Boolean(bike && outdoors)} seats={isChurchMap(map.id) || Boolean(map.seats)} onMenu={() => setMenuOpen(true)} onGrace={openGrace} />}
+      <ControlsPanel />
       <NowPlaying />
-      {injury && <div className="kw-injury" data-hud="injury" role="status">{injury.kind === "wheelchair" ? "In a wheelchair" : "On crutches"} <small>after {injury.cause} · healing</small></div>}
+      {injury && <Slot name="toast"><div className="kw-injury" data-hud="injury" role="status">{injury.kind === "wheelchair" ? "In a wheelchair" : "On crutches"} <small>after {injury.cause} · healing</small></div></Slot>}
       {van && <PoliceVan dest={van} />}
       {nearFamily && !chat && (
-        <button type="button" className="kw-family-talk" data-hud="family-talk" onClick={() => talkFamily(nearFamily)}>
+        <Slot name="ctx"><button type="button" className="kw-family-talk" data-hud="family-talk" onClick={() => talkFamily(nearFamily)}>
           Talk to {nearFamily.name.split(" ")[0]} <small>({nearFamily.relation})</small>
-        </button>
+        </button></Slot>
       )}
       {mapId === "train-carriage" && <NextStationBoard ride={RIDE} />}
       {bibleOpen && <BibleBook onClose={() => setBibleOpen(false)} />}
@@ -1684,7 +1706,7 @@ export function WorldApp({
           return true;
         }}
       />
-      {!atHome && <MiniMap map={map} searchArea={pursuit} waypoint={waypoint} onOpen={() => setMapOpen(true)} onArrive={arrived} />}
+      {!atHome && <Slot name="map"><MiniMap map={map} searchArea={pursuit} waypoint={waypoint} onOpen={() => setMapOpen(true)} onArrive={arrived} /></Slot>}
       {tube && <GraceWorldPanel address="grace-line" onClose={()=>setTube(null)}><TubeMap here={tube} stations={STATIONS} onGo={ride} onClose={() => setTube(null)} /></GraceWorldPanel>}
       {room && (
         <div className="pointer-events-none absolute inset-x-0 top-16 mx-auto w-fit rounded-full bg-brand px-4 py-2 text-sm font-black" role="status">

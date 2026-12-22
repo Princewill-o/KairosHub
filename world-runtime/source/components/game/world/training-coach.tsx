@@ -7,8 +7,11 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { CAMERA_VIEW, SEAT } from "@/game/core/camera-view";
-import { HUD_TOUR, TRAINING_SPOTS, TRAINING_STEPS, type StepId } from "@/game/core/training";
+import { HUD_TOUR, TRAINING_SPOTS, TRAINING_STEPS, stepFor, type StepId } from "@/game/core/training";
 import { SkinBust } from "../skin-bust";
+import { INPUT } from "@/game/core/input-state";
+import { keyLabel, keyOf, padLabel, padOf } from "../../../../../public/controls.mjs";
+import { useControls, useInputMode, useTouchLayout } from "./hud-slots";
 import type { Avatar } from "@/game/core/cosmetics";
 
 const GUIDE = { skinUrl: "/skins/youth-worker.png" } as unknown as Avatar;
@@ -20,7 +23,8 @@ export function TrainingCoach({ player, phoneOpen, onFinish, onSkip }: { player:
   const [stamp, setStamp] = useState<string | null>(null);
   const [tour, setTour] = useState(0);
   const [spot, setSpot] = useState<DOMRect | null>(null);
-  const step = TRAINING_STEPS[i];
+  const mode = useInputMode(), touch = useTouchLayout(), s = useControls();
+  const raw = TRAINING_STEPS[i], step = raw && stepFor(raw, mode === "pad" ? "pad" : touch ? "touch" : "keys", (id) => keyLabel(keyOf(s, id)), (id) => padLabel(INPUT.padKind, padOf(s, id)));
   const base = useRef({ x: player.x, y: player.y, yaw: CAMERA_VIEW.yaw, mode: CAMERA_VIEW.mode, run: 0 });
   const done = useRef<Set<StepId>>(new Set());
 
@@ -49,7 +53,7 @@ export function TrainingCoach({ player, phoneOpen, onFinish, onSkip }: { player:
       if (step.id === "move" && moved > 1.5) complete("move");
       if (step.id === "turn" && Math.abs(CAMERA_VIEW.yaw - b.yaw) > 0.7) complete("turn");
       if (step.id === "view" && CAMERA_VIEW.mode !== b.mode) complete("view");
-      if (step.id === "run") { if (keys.has("shift") && moved > 0.2) b.run += 0.2; if (b.run > 1) complete("run"); b.x = player.x; b.y = player.y; }
+      if (step.id === "run") { if ((keys.has("shift") || INPUT.run) && moved > 0.2) b.run += 0.2; if (b.run > 1) complete("run"); b.x = player.x; b.y = player.y; }
       if (step.id === "pad") { const t = TRAINING_SPOTS.target; if (Math.abs(player.x / 32 - (t.x + 0.5)) < 1.6 && Math.abs(player.y / 32 - (t.y + 0.5)) < 1.6) complete("pad"); }
       if (step.id === "sit" && SEAT.seat) complete("sit");
       if (step.id === "phone" && phoneOpen) complete("phone");
@@ -63,8 +67,8 @@ export function TrainingCoach({ player, phoneOpen, onFinish, onSkip }: { player:
     if (step?.id !== "hud") { setSpot(null); return; }
     const find = () => {
       for (let k = tour; k < HUD_TOUR.length; k++) {
-        const el = document.querySelector(`[data-hud="${HUD_TOUR[k].hud}"]`);
-        if (el && el.getBoundingClientRect().width > 0) { if (k !== tour) setTour(k); setSpot(el.getBoundingClientRect()); return; }
+        const el = [...document.querySelectorAll(`[data-hud="${HUD_TOUR[k].hud}"], [data-touch="${HUD_TOUR[k].hud}"]`)].find((x) => x.getBoundingClientRect().width > 0);
+        if (el) { if (k !== tour) setTour(k); setSpot(el.getBoundingClientRect()); return; }
       }
       setSpot(null);
     };

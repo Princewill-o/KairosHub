@@ -2,9 +2,8 @@
 .world-toolbar-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}.world-guide{width:min(900px,calc(100vw - 32px));max-height:calc(100dvh - 32px);box-sizing:border-box;padding:28px;border:1px solid #d8c8ed;border-radius:24px;background:#faf7ff;color:#291b3b;box-shadow:0 24px 90px #0006;overflow:auto}.world-guide::backdrop{background:#130e24b8}.world-guide h1{font-size:clamp(25px,4vw,36px);line-height:1.15;margin:18px 0 10px;color:#291b3b}.world-guide h2{font-size:18px;margin:0 0 12px;color:#593980}.world-guide p{font-size:14px;line-height:1.65;margin:10px 0}.world-guide-intro{color:#665775}.world-guide-top{display:flex;align-items:center;justify-content:space-between;gap:12px}.world-guide-top .eyebrow{color:#7049a8;font-size:10px}.world-guide-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:22px 0}.world-guide-grid section{padding:20px;border:1px solid #e2d6ef;border-radius:18px;background:#fff}.world-guide dl{margin:0}.world-guide dl>div{display:grid;grid-template-columns:80px 1fr;gap:8px;margin:10px 0;font-size:13px;line-height:1.6}.world-guide dt{font-weight:700}.world-guide dd{margin:0}.world-guide kbd{border:1px solid #d7c9e7;border-bottom-width:3px;border-radius:5px;padding:1px 5px;background:#f6f0fd;font-family:inherit;font-weight:700;white-space:nowrap}.world-guide-bottom{display:flex;justify-content:flex-end}.world-guide button:focus-visible,.world-help:focus-visible{outline:3px solid #b88610;outline-offset:3px}@media(max-width:650px){.world-toolbar{flex-wrap:wrap;gap:8px}.world-toolbar-actions{gap:6px}.world-guide{padding:18px}.world-guide-grid{grid-template-columns:1fr}.world-guide-grid section{padding:16px}.world-guide-top .eyebrow{max-width:150px;line-height:1.5}}
 .world-locked strong{cursor:default}.world-locked a{color:#ffdb72;text-underline-offset:4px}.world-locked a:focus-visible{outline:3px solid #ffdb72;outline-offset:5px}
 /* The main menu is the whole screen: hide the site's world dock while it's up. */
-.kairos-world-shell.menu-open .world-dock, .kairos-world-shell.menu-open .world-location { display: none !important; }
+.kairos-world-shell.panel-open .world-dock, .kairos-world-shell.panel-open .world-location, .kairos-world-shell.menu-open .world-dock, .kairos-world-shell.menu-open .world-location { display: none !important; }
 
-@font-face { font-family: "Kairos Pixel"; src: url("/fonts/press-start-2p.woff2") format("woff2"); font-display: swap; }
 /* Low-poly dock: faceted ink-outlined slab, chunky buttons, a gem-cut Grace mark. */
 .kairos-world-shell .world-dock {
   gap: 6px; padding: 6px 10px; border: 3px solid #120c18; border-radius: 0; backdrop-filter: none;
@@ -16,7 +15,7 @@
   box-shadow: none; filter: drop-shadow(0 4px 0 #120c18);
 }
 .kairos-world-shell .world-dock button {
-  border-radius: 0; min-height: 40px; padding: 8px 14px; font: 400 10px/1 "Kairos Pixel", ui-monospace, monospace; letter-spacing: .02em;
+  border-radius: 0; min-height: 40px; padding: 8px 14px; font: 600 15px/1 Fredoka, ui-monospace, monospace; letter-spacing: .02em;
   clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
   background: linear-gradient(160deg, #4a3866 0 50%, #3d2d57 50.2%); color: #f9f2e5;
 }
@@ -26,14 +25,14 @@
   background: linear-gradient(160deg, #ffe09a 0 45%, #f1cc85 45.2% 75%, #d9ab5f 75.2%);
 }
 .kairos-world-shell .grace-mark {
-  width: 30px; height: 30px; border-radius: 0; font: 400 14px/1 "Kairos Pixel", ui-monospace, monospace; color: #fff1c8; text-shadow: 2px 2px 0 #120c18;
+  width: 30px; height: 30px; border-radius: 0; font: 600 21px/1 Fredoka, ui-monospace, monospace; color: #fff1c8; text-shadow: 2px 2px 0 #120c18;
   clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
   background:
     linear-gradient(30deg, #4c2a7a 0 50%, transparent 50.2%),
     linear-gradient(150deg, #8a5bd6 0 50%, #6b3fa0 50.2%);
 }
 .kairos-world-shell .world-location {
-  border-radius: 0; border: 2px solid #120c18; font-family: "Kairos Pixel", ui-monospace, monospace; font-size: 9px;
+  border-radius: 0; border: 2px solid #120c18; font-family: Fredoka, ui-monospace, monospace; font-size: 14px;
   clip-path: polygon(6px 0, calc(100% - 6px) 0, 100% 50%, calc(100% - 6px) 100%, 6px 100%, 0 50%);
 }
 /* Motion-graphics entrances for the site-level panels. */
@@ -42,3 +41,7 @@
 .kairos-world-shell .grace-window[open] { animation: mgs-iris .6s cubic-bezier(.6, 0, .2, 1); }
 .kairos-world-shell .world-dock { animation: mgs-dock .7s cubic-bezier(.2, .9, .3, 1); }
 @media (prefers-reduced-motion: reduce) { .kairos-world-shell .grace-window[open], .kairos-world-shell .world-dock { animation: none; } }
+
+.safe-probe { position: fixed; visibility: hidden; pointer-events: none; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+/* On touch the game's own menu holds these, so the whole screen is the world. */
+@media (pointer: coarse) { .kairos-world-shell .world-dock, .kairos-world-shell .world-location { display: none !important; } }

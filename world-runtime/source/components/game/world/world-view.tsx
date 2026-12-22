@@ -24,7 +24,7 @@ import { RIDE, TRAIN_CALL } from "./train-state";
 import { advanceRide, rideFrame } from "@/game/core/ride";
 
 import type { WorldAffiliation } from "@/game/core/affiliation";
-import { driveStep, nearestDrivingSpot, nudgePedestrianFromTraffic, vehicleFits, type DrivingCollision, type VehicleObstacle } from "@/game/core/driving";
+import { driveStep, shouldAssistBrake, nearestDrivingSpot, nudgePedestrianFromTraffic, vehicleFits, type DrivingCollision, type VehicleObstacle } from "@/game/core/driving";
 import { frameBudget } from "@/game/core/frame-budget";
 import type { HomeAction } from "@/game/core/homes";
 import type { Pursuit } from "@/game/core/pursuit";
@@ -37,6 +37,9 @@ import { TILE, WALK_SPEED, type Portal, type WorldMap, portalAt, roomAt, safeSpo
 import { nearbyPlayers, VISIBLE_PLAYERS } from "@/game/core/world-network";
 import { cn } from "@/lib/utils";
 import { advanceJump, JUMP_IMPULSE } from "@/game/core/jump";
+import { INPUT, boundKey, stopInput } from "@/game/core/input-state";
+import { keyLabel } from "../../../../../public/controls.mjs";
+import { Slot, useControls, useTouchLayout } from "./hud-slots";
 
 const SPRITE_H = 64;
 const SPRITE_W = 64;
@@ -131,52 +134,6 @@ function Sprite({
         </span>
         {org && <span className="mt-0.5 rounded-full bg-[#6bc6ff] px-2 py-0.5 text-[10px] font-black text-[#0d1726]">✓ {org}</span>}
       </div>
-    </div>
-  );
-}
-
-function Joystick({ onMove, driving = false }: { onMove: (dx: number, dy: number) => void; driving?: boolean }) {
-  const base = useRef<HTMLDivElement>(null);
-  const [knob, setKnob] = useState({ x: 0, y: 0 });
-  const active = useRef<number | null>(null);
-  const update = (e: React.PointerEvent) => {
-    const r = base.current!.getBoundingClientRect();
-    let dx = e.clientX - (r.left + r.width / 2);
-    let dy = e.clientY - (r.top + r.height / 2);
-    const max = r.width / 2;
-    const len = Math.hypot(dx, dy);
-    if (len > max) {
-      dx = (dx / len) * max;
-      dy = (dy / len) * max;
-    }
-    setKnob({ x: dx, y: dy });
-    onMove(dx / max, dy / max);
-  };
-  const end = () => {
-    active.current = null;
-    setKnob({ x: 0, y: 0 });
-    onMove(0, 0);
-  };
-  return (
-    <div
-      ref={base}
-      role="application"
-      aria-label={driving ? "Drive: up to accelerate, down to brake or reverse, left or right to steer" : "Move joystick"}
-      className="pointer-events-auto relative size-24 touch-none rounded-full border-2 border-white/20 bg-black/40 sm:size-28"
-      onPointerDown={(e) => {
-        active.current = e.pointerId;
-        e.currentTarget.setPointerCapture(e.pointerId);
-        update(e);
-      }}
-      onPointerMove={(e) => active.current === e.pointerId && update(e)}
-      onPointerUp={end}
-      onPointerCancel={end}
-      onLostPointerCapture={end}
-    >
-      <div
-        className="absolute top-1/2 left-1/2 size-11 rounded-full bg-[#8fb4ff] shadow-[0_4px_0_0_rgba(0,0,0,0.5)]"
-        style={{ transform: `translate(calc(-50% + ${knob.x}px), calc(-50% + ${knob.y}px))` }}
-      />
     </div>
   );
 }
@@ -279,7 +236,6 @@ export function WorldView({
   const pausedRef = useRef(paused);
   pausedRef.current = paused;
   const keys = useRef(new Set<string>());
-  const stick = useRef({ x: 0, y: 0 });
   const target = useRef<{ x: number; y: number } | null>(null);
   /** Camera position in world px, shared with the click handler. */
   const camRef = useRef({ x: 0, y: 0 });
@@ -314,7 +270,8 @@ export function WorldView({
   const pos = useRef({ ...start.current, d: 1 as 1 | -1, walking: false, heading: arriveAt?.heading ?? 0, speed: 0, jumpHeight: 0, jumpVelocity: 0 });
   const myChat = useRef<{ text: string; until: number } | null>(null);
   const [near, setNear] = useState<Portal | null>(null);
-  const [touch, setTouch] = useState(false);
+  const touch = useTouchLayout();
+  useControls();
   const [hidden, setHidden] = useState<Set<string>>(new Set());
   pausedRef.current = paused;
   const getChat3d = useCallback(() => myChat.current, []);
@@ -335,7 +292,7 @@ export function WorldView({
     const destination = car ? (vehicleFits(map, candidate) ? candidate : nearestDrivingSpot(map, requested)) : safeSpot(map, requested.x, requested.y);
     if (destination) Object.assign(pos.current, destination, { speed: 0, walking: false });
     keys.current.clear();
-    stick.current = { x: 0, y: 0 };
+    stopInput();
     target.current = null;
   }, [map, car, arriveAt]);
 
@@ -363,13 +320,6 @@ export function WorldView({
     const ro = new ResizeObserver(fit);
     ro.observe(vp);
     return () => ro.disconnect();
-  }, []);
-
-  useEffect(() => {
-    const query = window.matchMedia("(pointer: coarse)");
-    const changed = () => setTouch(query.matches || navigator.maxTouchPoints > 0);
-    changed(); query.addEventListener("change", changed);
-    return () => query.removeEventListener("change", changed);
   }, []);
 
   const unavailable3d=useCallback(()=>setGraphicsState("unavailable"),[]);
@@ -449,7 +399,7 @@ export function WorldView({
       }
     };
     const up = (e: KeyboardEvent) => keys.current.delete(e.key.toLowerCase());
-    const blur = () => { keys.current.clear(); stick.current = { x: 0, y: 0 }; };
+    const blur = () => { keys.current.clear(); stopInput(); };
     window.addEventListener("keydown", down);
     window.addEventListener("keyup", up);
     window.addEventListener("blur", blur);
@@ -486,7 +436,7 @@ export function WorldView({
       last = now;
       if (pausedRef.current) {
         keys.current.clear();
-        stick.current = { x: 0, y: 0 };
+        stopInput();
         target.current = null;
         pos.current.speed = 0;
       }
@@ -497,12 +447,15 @@ export function WorldView({
       let dx = (k.has("d") || (!walkView && k.has("arrowright")) ? 1 : 0) - (k.has("a") || (!walkView && k.has("arrowleft")) ? 1 : 0);
       let dy = (k.has("s") || k.has("arrowdown") ? 1 : 0) - (k.has("w") || k.has("arrowup") ? 1 : 0);
       let turn = walkView ? (k.has("arrowright") ? 1 : 0) - (k.has("arrowleft") ? 1 : 0) : 0;
-      if (!dx && !dy && (stick.current.x || stick.current.y)) {
-        // Touch stick: push sideways to turn while walking, like a thumbstick in a car game.
-        dy = stick.current.y;
-        if (walkView) { turn = stick.current.x; dx = Math.abs(stick.current.y) < 0.25 ? stick.current.x * 0.6 : 0; }
-        else dx = stick.current.x;
+      const pushed = Math.hypot(INPUT.x, INPUT.y);
+      if (!dx && !dy && pushed > 0) {
+        // Thumbstick: walk any way you push. The view swings round gently after you unless that's turned off.
+        dx = INPUT.x; dy = INPUT.y; target.current = null;
+        if (walkView && INPUT.mode === "touch" && INPUT.settings.follow && dy < 0.35) turn += INPUT.x * 0.62;
+        if (SEAT.seat && pushed > 0.55) standUp();
       }
+      if (walkView) turn += INPUT.lookX * INPUT.settings.look;
+      if (carRef.current && (INPUT.gas || INPUT.brake)) dy = INPUT.brake > INPUT.gas ? INPUT.brake : -INPUT.gas;
       if (!carRef.current) {
         const steered = steerInput(CAMERA_VIEW.mode, CAMERA_VIEW.yaw, dx, dy, dt, turn);
         dx = steered.dx; dy = steered.dy; CAMERA_VIEW.yaw = steered.yaw;
@@ -520,7 +473,7 @@ export function WorldView({
         ...TRAFFIC_BOXES.filter((t): t is NonNullable<typeof t> => Boolean(t)),
         ...NPC_SPOTS.map((person, i) => ({ ...person, hw: 5, hh: 5, kind: "pedestrian" as const, id: `resident-${i}` })),
       ] : [];
-      const driven = driving ? driveStep(map, p, { throttle: pausedRef.current ? 0 : -dy, steer: pausedRef.current ? 0 : dx, brake: pausedRef.current || k.has(" "), maxSpeed: (map.id === "m25" ? 175 : 96) * speedRef.current }, dt,
+      const driven = driving ? driveStep(map, p, { throttle: pausedRef.current ? 0 : -dy, steer: pausedRef.current ? 0 : dx, brake: pausedRef.current || k.has(" ") || INPUT.mode === "touch" && shouldAssistBrake(map, p), maxSpeed: (map.id === "m25" ? 175 : 96) * speedRef.current }, dt,
         obstacles, (impact) => { collision = impact; }) : null;
       if (driven && map.art === "london" && !pausedRef.current) {
         const violation = checkRoadViolation(before, driven, Date.now(), { collision, pedestrians: NPC_SPOTS.map(person => ({ x: person.x / TILE, y: person.y / TILE })) });
@@ -536,7 +489,7 @@ export function WorldView({
         if (hard || bikeHit) { lastCrash.current = now; crashRef.current?.(hard ? "car" : "bike"); }
       }
       if (SEAT.seat && !driving) { dx = 0; dy = 0; }
-      const running = k.has("shift") && !driving && !bikeRef.current ? 1.65 : 1;
+      const running = (k.has("shift") || INPUT.run) && !driving && !bikeRef.current ? 1.65 : 1;
       let next = driven ?? (SEAT.seat ? { x: p.x, y: p.y } : step(map, p, dx, dy, dt, speedRef.current * running));
       if (map.kind === "station") {
         const elapsed = now - TRAIN_CALL.at;
@@ -683,7 +636,7 @@ export function WorldView({
       drawPhase(phaseCanvas.current, phaseLevel.current, now, reduced);
       if (phases && phase >= 1) {
         portalPhase.current = { id: null, start: 0 }; phaseLevel.current = 0;
-        target.current = null; keys.current.clear(); stick.current = { x: 0, y: 0 };
+        target.current = null; keys.current.clear(); stopInput();
         portalCallback.current(portal!);
       }
       // Aboard: once the doors are open, walking out through them puts you on the platform.
@@ -691,7 +644,7 @@ export function WorldView({
           rideFrame(now - advanceRide(RIDE.current, now).at).canAlight) {
         target.current = null;
         keys.current.clear();
-        stick.current = { x: 0, y: 0 };
+        stopInput();
         portalCallback.current(portal);
       }
       if (!pausedRef.current && moved && dy > 0 && map.kind === "station" &&
@@ -700,7 +653,7 @@ export function WorldView({
         if (boardingPortal) {
           target.current = null;
           keys.current.clear();
-          stick.current = { x: 0, y: 0 };
+          stopInput();
           portalCallback.current(boardingPortal);
         }
       }
@@ -711,7 +664,7 @@ export function WorldView({
         if (portal && (doorIds.has(portal.id) || isStairway(map, portal) || portal.id.startsWith("slip-")) && moved && !pausedRef.current && now - mountedAt > 1200) {
           target.current = null;
           keys.current.clear();
-          stick.current = { x: 0, y: 0 };
+          stopInput();
           portalCallback.current(portal);
         }
       }
@@ -736,10 +689,10 @@ export function WorldView({
       className="relative h-full w-full touch-none overflow-hidden bg-[#0d1726] select-none"
     >
       <canvas ref={phaseCanvas} data-hud="portal-phase" aria-hidden className="pointer-events-none absolute inset-0 z-[99990] h-full w-full" style={{ opacity: 0, imageRendering: "pixelated" }} />
-      <details data-hud="settings" data-tone="ink" aria-label="Graphics settings" className="absolute bottom-14 left-3 z-[100000] flex max-w-[calc(100%-1.5rem)] flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-white/20 bg-[#13203a]/95 px-3 py-2 text-xs text-white" onPointerDown={e=>e.stopPropagation()}>
+      {!touch && <details data-hud="settings" data-tone="ink" aria-label="Graphics settings" className="absolute bottom-14 left-3 z-[100000] flex max-w-[calc(100%-1.5rem)] flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-white/20 bg-[#13203a]/95 px-3 py-2 text-xs text-white" onPointerDown={e=>e.stopPropagation()}>
         <summary className="cursor-pointer py-1 font-bold">Settings</summary>
         <label>Graphics <select aria-label="3D graphics quality" value={quality} onChange={e=>{const next=readVisualQuality(e.target.value);setQuality(next);try{localStorage.setItem("world-graphics",next);}catch{/* Optional. */}}} className="ml-1 min-h-9 rounded bg-[#243c4b] px-1 font-bold text-white"><option value="auto">Balanced</option><option value="cinematic">Cinematic · more GPU</option><option value="low">Performance</option></select></label>
-      </details>
+      </details>}
       <div
         ref={layer}
         data-world
@@ -831,7 +784,7 @@ export function WorldView({
 
       {/* HUD */}
       {map.kind === "station" && <TrainTimes />}
-      <div data-hud="topbar" className="world-lobby-bar pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-3">
+      <Slot name="info"><div data-hud="topbar" className="world-lobby-bar pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-3">
         <button type="button" data-hud="place" data-tone="ink" onClick={onChangeServer} className="pointer-events-auto min-h-11 max-w-[calc(100%-4rem)] rounded-2xl border border-[#c8b182]/40 bg-[#183b35]/95 px-3 py-2 text-left text-xs text-[#fff3d8] shadow-[0_8px_24px_rgba(12,30,28,0.18)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c8b182]" aria-label={`Change server · ${map.name}`}>
           <span className="block truncate font-black">{map.name}</span>
           
@@ -845,7 +798,7 @@ export function WorldView({
         <div data-hud="online" data-tone="ink" hidden={Boolean(map.story)} className="rounded-2xl bg-black/70 px-3 py-2 text-xs font-black text-white backdrop-blur" aria-live="polite">
           {world.count} here
         </div>
-      </div>
+      </div></Slot>
 
       {(world.status === "offline" || world.status === "reconnecting") && (
         <div className="pointer-events-none absolute inset-x-0 top-20 mx-auto w-fit rounded-full bg-[#ffd166] px-4 py-2 text-sm font-black text-[#0d1726]" role="status">
@@ -869,23 +822,20 @@ export function WorldView({
         </p>
       )}
       {near && !(map.kind === "station" && near.id === "board") && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-28 flex justify-center md:bottom-8">
+        <Slot name="ctx"><div className="kx-portal pointer-events-none absolute inset-x-0 bottom-28 flex justify-center md:bottom-8">
           <button
             type="button"
             onClick={enter}
             className="arcade-btn pointer-events-auto min-h-11 max-w-[calc(100%-7rem)] rounded-2xl bg-[#f2d9a6] px-4 py-2.5 text-center text-xs leading-snug font-black whitespace-normal text-[#0d1726] sm:max-w-md sm:rounded-full sm:px-6 sm:text-sm"
           >
-            {near.label} {touch ? "" : "(E)"}
+            {near.label} {touch ? "" : `(${keyLabel(boundKey("interact"))})`}
           </button>
-        </div>
+        </div></Slot>
       )}
 
       <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-        {touch ? <div className="flex items-end gap-2"><Joystick driving={Boolean(car)} onMove={(x, y) => {
-          stick.current = { x, y };
-          if (x || y) target.current = null;
-        }} />{!car && <button type="button" aria-label="Jump" onClick={() => { if (!pausedRef.current && pos.current.jumpHeight === 0) pos.current.jumpVelocity = JUMP_IMPULSE; }} className="pointer-events-auto min-h-12 rounded-full bg-[#f0c84b] px-5 font-black text-[#21152e]">Jump</button>}{car && <span className="max-w-28 rounded-lg bg-black/65 p-2 text-[10px] leading-relaxed text-white">↑ Accelerate<br />↓ Brake / reverse<br />← → Steer</span>}</div> : (
-          <p data-hud="hint" data-tone="ink" className="max-w-[min(78%,30rem)] rounded-xl bg-black/60 px-3 py-2 text-[10px] text-[#d8d4e0] sm:text-xs">{car ? "W / ↑ accelerate · S / ↓ reverse · A D steer · Space brake" : isChurchMap(map.id) ? "WASD move · ← → turn · Shift run · C sit in a pew · H hands · E interact" : "WASD move · ← → turn · Shift run · Space jump · F/G hands · E interact"}</p>
+        {touch ? null : (
+          <p data-hud="hint" data-tone="ink" className="max-w-[min(78%,30rem)] rounded-xl bg-black/60 px-3 py-2 text-[10px] text-[#d8d4e0] sm:text-xs">{(() => { const K = (id: string) => keyLabel(boundKey(id)), move = `${K("forward")}${K("left")}${K("back")}${K("right")}`; return car ? `${K("forward")} accelerate · ${K("back")} reverse · ${K("left")} ${K("right")} steer · ${K("jump")} brake` : isChurchMap(map.id) ? `${move} move · ${K("turnLeft")} ${K("turnRight")} turn · ${K("run")} run · ${K("sit")} sit in a pew · ${K("hands")} hands · ${K("interact")} use` : `${move} move · ${K("turnLeft")} ${K("turnRight")} turn · ${K("run")} run · ${K("jump")} jump · ${K("talk")}/${K("push")} hands · ${K("interact")} use · ${K("phone")} phone`; })()}</p>
         )}
       </div>
     </div>

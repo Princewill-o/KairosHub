@@ -22,6 +22,7 @@ export function mountKairosWorld(root,profile,{initialRoute=null}={}){
  root.innerHTML=`<section class="kairos-world-shell" aria-label="Kairos World"><div class="world-stage"><iframe title="Kairos World — explore and enter Bible stories" allow="autoplay; fullscreen; gamepad; microphone" src="/world/index.html?map=city&menu=1${worldModeParam()}"></iframe><div class="world-loading" role="status"><h1>Entering Kairos World</h1><p>Preparing your adventure…</p><button class="secondary world-retry" hidden>Try again</button></div></div><nav class="world-dock" aria-label="World apps"><button class="open-grace" data-grace="home"><b class="grace-mark" aria-hidden="true">g</b> Grace</button><button data-grace="atlas">World map</button><button data-grace="social">Social</button><button class="world-help" data-optional>How to play</button><button class="world-fullscreen" aria-label="Toggle browser fullscreen">⛶</button></nav><span class="world-location">London Square · Kairos World</span><dialog class="grace-window" aria-label="Grace in-game browser"></dialog>${worldInstructions()}</section>`;
  const frame=root.querySelector('iframe'),loading=root.querySelector('.world-loading'),retry=root.querySelector('.world-retry');
  addEventListener('message',e=>{if(e.origin===location.origin&&e.data?.type==='kairos-world:menu')root.querySelector('.kairos-world-shell')?.classList.toggle('menu-open',!!e.data.open);});
+ addEventListener('message',e=>{if(e.origin===location.origin&&e.source===frame.contentWindow&&e.data?.type==='kairos-world:panel')root.querySelector('.kairos-world-shell')?.classList.toggle('panel-open',!!e.data.open);});
  const guide=root.querySelector('.world-guide');
  root.querySelector('.world-help').onclick=()=>{const f=root.querySelector('iframe');try{f.contentWindow.postMessage({type:'kairos-world:replay-training'},location.origin);f.focus();}catch{grace.open('help');}};
  guide.addEventListener('close',()=>{frame.inert=false;frame.focus();});
@@ -38,9 +39,13 @@ export function mountKairosWorld(root,profile,{initialRoute=null}={}){
   if(type==='grace')grace.open(graceRoute(event.data.route));
   if(type==='location'){root.querySelector('.world-location').textContent=`${String(event.data.name||'Kairos World').slice(0,60)} · ${event.data.world==='ltbs'?'LTBS World':'Kairos World'}`;root.querySelector('.grace-window').dataset.island=String(event.data.mapId||'city');}
  };
+ // Phones tell only the outer page where the notch and home bar are: pass that on to the game inside.
+ const probe=document.createElement('i');probe.className='safe-probe';root.append(probe);
+ const edges=()=>{try{const s=getComputedStyle(probe),d=frame.contentDocument?.documentElement;if(d)for(const [k,v]of [['--sat',s.paddingTop],['--sar',s.paddingRight],['--sab',s.paddingBottom],['--sal',s.paddingLeft]])d.style.setProperty(k,v);}catch{}};
+ frame.addEventListener('load',edges);addEventListener('resize',edges);const turned=()=>setTimeout(edges,250);screen.orientation?.addEventListener?.('change',turned);
  const timer=setTimeout(()=>{if(!loading.hidden){loading.querySelector('p').textContent='The world is taking longer to load. Try again if it does not appear.';retry.hidden=false;}},45000);
  window.addEventListener('message',listener);frame.addEventListener('load',send);
  retry.onclick=()=>{retry.hidden=true;frame.src='/world/index.html?map=city'+worldModeParam();};
  root.querySelector('.world-fullscreen').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await root.querySelector('.kairos-world-shell').requestFullscreen();}catch{}};
- return {dispose(){grace.dispose();clearTimeout(timer);window.removeEventListener('message',listener);frame.removeEventListener('load',send);frame.remove();document.documentElement.classList.remove('world-playing');}};
+ return {dispose(){grace.dispose();clearTimeout(timer);window.removeEventListener('message',listener);frame.removeEventListener('load',send);removeEventListener('resize',edges);screen.orientation?.removeEventListener?.('change',turned);frame.remove();document.documentElement.classList.remove('world-playing');}};
 }

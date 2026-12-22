@@ -24,7 +24,7 @@ export function GraceWorldPanel({
         event.preventDefault();
         onClose();
       }}
-      className="m-auto h-[calc(100dvh-40px)] max-h-none w-[calc(100vw-40px)] max-w-6xl overflow-hidden rounded-2xl border border-[#b39ac7] bg-[#fbf4e2] p-0 text-[#30213e] shadow-2xl backdrop:bg-[#17102070] max-sm:h-dvh max-sm:w-screen max-sm:rounded-none"
+      className="gwp m-auto h-[calc(100dvh-40px)] max-h-none w-[calc(100vw-40px)] max-w-6xl overflow-hidden rounded-2xl border border-[#b39ac7] bg-[#fbf4e2] p-0 text-[#30213e] shadow-2xl backdrop:bg-[#17102070] max-sm:h-dvh max-sm:w-screen max-sm:rounded-none"
     >
       <div className="flex h-full flex-col">
         <header className="flex shrink-0 items-center justify-between bg-[#292035] px-4 py-3 text-[#fff4df]">

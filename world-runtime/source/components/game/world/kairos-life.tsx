@@ -1,4 +1,5 @@
 "use client";
+import { Slot } from "./hud-slots";
 /**
  * Kairos Life inside Kairos World. Offline play ages you one year per in-game
  * day; online quick play keeps friends and the world without ageing.
@@ -151,7 +152,7 @@ export function LifeChip({ life, gameDate, onOpen, onAge }: { life: Life; gameDa
   const p = (gameDate.getUTCHours() * 60 + gameDate.getUTCMinutes()) / 1440;
   const r = 15, c = 2 * Math.PI * r;
   return (
-    <div data-hud="kairos-life" className="kl-life-hud">
+    <Slot name="life"><div data-hud="kairos-life" className="kl-life-hud">
       <button type="button" className="kl-chip" onClick={onOpen} aria-label={`Kairos Life: ${life.name.first}, age ${life.age}. Open life`}>
         <svg viewBox="0 0 40 40" aria-hidden><circle cx="20" cy="20" r={r} className="kl-ring-bg" /><circle cx="20" cy="20" r={r} className="kl-ring" strokeDasharray={`${c * p} ${c}`} transform="rotate(-90 20 20)" /><text x="20" y="25" textAnchor="middle">{life.age}</text></svg>
         <span><b>{life.name.first}</b><small>{st.label} · Health {life.health} · Walk {life.faith.walk}</small></span>
@@ -160,7 +161,7 @@ export function LifeChip({ life, gameDate, onOpen, onAge }: { life: Life; gameDa
       <button type="button" className="kl-age" onClick={onAge} disabled={!!life.pending} aria-label={`Add a year: become ${life.age + 1}. New challenges will come.`} title="Add a year">
         <span aria-hidden>+1</span><small aria-hidden>age</small>
       </button>
-    </div>
+    </div></Slot>
   );
 }
 

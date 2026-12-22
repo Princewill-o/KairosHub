@@ -11,6 +11,8 @@ import { BIBLE_STORIES } from "@/game/core/ltbs-stories";
 import { CHARACTERS, HEROES, type Character } from "@/game/core/story-cast";
 import { buildFigure } from "../biblical-figure3d";
 import { sculptHand } from "../kairos-body";
+import { INPUT } from "@/game/core/input-state";
+import { Slot, useTouchLayout } from "./hud-slots";
 import { buildStoryScene, type StoryScene } from "./story-scene3d";
 import { STORY_FOUND } from "./story-state";
 
@@ -2095,6 +2097,7 @@ export function World3D({
     return 1.65;
   });
   const [view, setView] = useState(CAMERA_VIEW.mode);
+  const touchLayout = useTouchLayout();
   useEffect(() => { const on = (e: Event) => setView((e as CustomEvent).detail); addEventListener("kairos-camera-view", on); return () => removeEventListener("kairos-camera-view", on); }, []);
   const zoomRef = useRef(zoom);
   zoomRef.current = zoom;
@@ -2176,13 +2179,21 @@ export function World3D({
       scene.add(camera);
     }
     // Drag the view to turn in the close and first-person views.
-    let dragX: number | null = null;
-    const dragDown = (e: PointerEvent) => { if (CAMERA_VIEW.mode !== "classic" && e.button === 0) dragX = e.clientX; };
-    const dragMove = (e: PointerEvent) => { if (dragX === null) return; CAMERA_VIEW.yaw += (e.clientX - dragX) * 0.006; dragX = e.clientX; };
-    const dragUp = () => { if (dragX !== null && CAMERA_VIEW.mode === "first") CAMERA_VIEW.punchAt = CAMERA_VIEW.punchAt; dragX = null; };
+    // Each finger is followed on its own, so a thumb on the stick never turns the view; two fingers here pinch to zoom.
+    const fingers = new Map<number, { x: number; y: number }>();
+    let spread = 0;
+    const apart = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+    const dragDown = (e: PointerEvent) => { if (e.button !== 0) return; fingers.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (fingers.size === 2) spread = apart(); };
+    const dragMove = (e: PointerEvent) => {
+      const at = fingers.get(e.pointerId); if (!at) return;
+      const dx = e.clientX - at.x; at.x = e.clientX; at.y = e.clientY;
+      if (fingers.size === 2) { const now = apart(); if (spread > 0 && !overview) setZoom((v) => Math.max(.75, Math.min(2.4, v * now / spread))); spread = now; return; }
+      if (CAMERA_VIEW.mode !== "classic") CAMERA_VIEW.yaw += dx * 0.006 * INPUT.settings.look;
+    };
+    const dragUp = (e: PointerEvent) => { fingers.delete(e.pointerId); spread = 0; };
     host.current?.addEventListener("pointerdown", dragDown);
     window.addEventListener("pointermove", dragMove);
-    window.addEventListener("pointerup", dragUp);
+    window.addEventListener("pointerup", dragUp); window.addEventListener("pointercancel", dragUp);
 
     // ?time=day|dusk|night previews the lighting; otherwise it follows UK time.
     const forced = map.story ? "day" : new URLSearchParams(window.location.search).get("time");
@@ -4530,7 +4541,7 @@ export function World3D({
 
     return () => {
       cancelAnimationFrame(raf);
-      host.current?.removeEventListener("pointerdown", dragDown); window.removeEventListener("pointermove", dragMove); window.removeEventListener("pointerup", dragUp);
+      host.current?.removeEventListener("pointerdown", dragDown); window.removeEventListener("pointermove", dragMove); window.removeEventListener("pointerup", dragUp); window.removeEventListener("pointercancel", dragUp);
       disposed = true;
       for (const body of bodies) body.dispose();
       for (const f of family) { f.label.remove(); f.bubble.remove(); }
@@ -4590,13 +4601,13 @@ export function World3D({
   return <>
     <div ref={host} className="absolute inset-0" aria-label={`${map.name} in 3D`} role="img" />
     {map.story && storyError && <div role="status" className="pointer-events-none absolute inset-x-4 top-20 z-[100003] mx-auto w-fit rounded-xl bg-[#21172c]/95 px-5 py-3 text-sm font-bold text-[#ffdd80]">{storyError}</div>}
-    {!overview && <div data-hud="zoom" data-tone="ink" aria-label="Camera zoom" className="absolute right-3 top-[234px] z-[100001] flex items-center gap-1 rounded-full border border-white/20 bg-[#21152e]/95 p-1 text-xs font-black text-white shadow-lg">
+    {!overview && <Slot name="tools"><div data-hud="zoom" data-tone="ink" aria-label="Camera zoom" className="absolute right-3 top-[234px] z-[100001] flex items-center gap-1 rounded-full border border-white/20 bg-[#21152e]/95 p-1 text-xs font-black text-white shadow-lg">
       <button type="button" aria-label="Zoom out" disabled={zoom<=.75} onClick={()=>setZoom(value=>Math.max(.75,value-.15))} className="grid size-11 place-items-center rounded-full text-xl hover:bg-white/15 disabled:opacity-30">−</button>
       <button type="button" aria-label="Reset zoom to 165 percent" onClick={()=>setZoom(1.65)} className="min-h-11 min-w-14 rounded-full px-2 tabular-nums hover:bg-white/15">{Math.round(zoom*100)}%</button>
       <button type="button" aria-label="Zoom in" disabled={zoom>=2.4} onClick={()=>setZoom(value=>Math.min(2.4,value+.15))} className="grid size-11 place-items-center rounded-full text-xl hover:bg-white/15 disabled:opacity-30">+</button>
-    </div>}
-    {!overview && <button type="button" data-hud="camera-view" aria-label={`Camera view: ${CAMERA_LABEL[view]}. Press V to change.`} onClick={(e) => { CAMERA_VIEW.mode = nextMode(CAMERA_VIEW.mode); window.dispatchEvent(new CustomEvent("kairos-camera-view", { detail: CAMERA_VIEW.mode })); e.currentTarget.blur(); }} className="absolute right-3 top-[290px] z-[100001] min-h-11 rounded-full border border-white/20 bg-[#21152e]/95 px-3 text-xs font-black text-white shadow-lg hover:bg-[#33204a]">View · {CAMERA_LABEL[view]} <span className="opacity-60">V</span></button>}
-    {!overview && view === "first" && <p data-hud="camera-hint" className="pointer-events-none absolute bottom-[120px] left-1/2 z-[100001] -translate-x-1/2 rounded-full bg-black/45 px-3 py-1 text-xs font-bold text-white">W/S walk · A/D or drag to turn · F punch · V change view</p>}
+    </div></Slot>}
+    {!overview && !touchLayout && <button type="button" data-hud="camera-view" aria-label={`Camera view: ${CAMERA_LABEL[view]}. Press V to change.`} onClick={(e) => { CAMERA_VIEW.mode = nextMode(CAMERA_VIEW.mode); window.dispatchEvent(new CustomEvent("kairos-camera-view", { detail: CAMERA_VIEW.mode })); e.currentTarget.blur(); }} className="absolute right-3 top-[290px] z-[100001] min-h-11 rounded-full border border-white/20 bg-[#21152e]/95 px-3 text-xs font-black text-white shadow-lg hover:bg-[#33204a]">View · {CAMERA_LABEL[view]} <span className="opacity-60">V</span></button>}
+    {!overview && !touchLayout && view === "first" && <p data-hud="camera-hint" className="pointer-events-none absolute bottom-[120px] left-1/2 z-[100001] -translate-x-1/2 rounded-full bg-black/45 px-3 py-1 text-xs font-bold text-white">W/S walk · A/D or drag to turn · F punch · V change view</p>}
     {!overview && map.art === "london" && <CityBroadcast {...news} />}
   </>;
 }

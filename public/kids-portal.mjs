@@ -2,6 +2,7 @@
 // a verse, questions and a star at each stop, and lesson plans for teachers.
 import { ERAS, STORIES, lessonPlan, storyAt } from "./kids-bible.mjs";
 import { createAvatarStore } from "./avatar.mjs";
+import { startPad } from "./controls.mjs";
 
 const KEY = "kairos-kids-walk:v1";
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -24,7 +25,7 @@ export function mountKids(root, { route = "kids" } = {}) {
   let walk = readWalk(), cleanup = [];
   const quiet = () => { try { speechSynthesis.cancel(); } catch { /* no voice on this device */ } };
   const speak = (text, done) => { quiet(); try { const u = new SpeechSynthesisUtterance(text); u.lang = "en-GB"; u.rate = 0.92; u.onend = () => done?.(); const v = speechSynthesis.getVoices().find((x) => x.lang === "en-GB"); if (v) u.voice = v; speechSynthesis.speak(u); return true; } catch { return false; } };
-  document.documentElement.classList.add("kids-open"); cleanup.push(quiet, () => document.documentElement.classList.remove("kids-open"));
+  document.documentElement.classList.add("kids-open"); cleanup.push(startPad({ menu: () => root, back: () => { location.hash = part ? (part === "teach" && id ? "#kids/teach" : "#kids") : "#landing"; } }), quiet, () => document.documentElement.classList.remove("kids-open"));
   const bar = (mode) => `<header class="kb-bar"><a class="kb-brand" href="#landing"><img src="/assets/brand/dove-badge.svg" alt="">Kairos Kids</a><nav aria-label="Kids portal"><a href="#kids" ${mode === "kids" ? 'aria-current="page"' : ""}>Bible walk</a><a href="#kids/teach" ${mode === "teach" ? 'aria-current="page"' : ""}>For teachers</a></nav></header>`;
 
   if (part === "teach") id && storyAt(id) >= 0 ? plan(STORIES[storyAt(id)]) : teachers();

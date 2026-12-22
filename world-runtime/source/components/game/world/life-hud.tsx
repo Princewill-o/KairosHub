@@ -1,4 +1,5 @@
 "use client";
+import { Slot } from "./hud-slots";
 
 import { useEffect, useState } from "react";
 
@@ -65,7 +66,7 @@ export function LifeHud({ avatar, name, quests, onLocate }: { avatar: Avatar; na
   const todo = quests.filter((q) => !q.done && !localDone[q.id]).length;
 
   return (
-    <>
+    <Slot name="info">
       {/* Today's tasks */}
       <div data-hud="tasks" data-tone="paper" className={cn(card, "absolute top-[68px] left-3 z-[50] w-[min(200px,calc(100%-120px))] px-2.5 py-1 sm:w-[248px] xl:w-[264px]")}>
         <button type="button" onClick={() => setOpen((o) => !o)} className="flex min-h-11 w-full items-center gap-2 text-left text-xs font-black sm:text-sm" aria-expanded={open} aria-controls="city-quests">
@@ -130,7 +131,7 @@ export function LifeHud({ avatar, name, quests, onLocate }: { avatar: Avatar; na
       </div>
 
       {/* You and your needs */}
-      <div data-hud="life" data-tone="paper" className={cn(card, "absolute bottom-16 left-3 z-[50] hidden max-w-[240px] items-center gap-2 py-1.5 pr-2.5 pl-1.5 lg:flex xl:max-w-[280px] [@media(max-height:650px)]:!hidden")}>
+      <div data-hud="life" data-tone="paper" className={cn(card, "absolute bottom-16 left-3 z-[50] hidden max-w-[240px] items-center gap-2 py-1.5 pr-2.5 pl-1.5 lg:flex xl:max-w-[280px]")}>
         <div className="grid size-14 shrink-0 place-items-end overflow-hidden rounded-[10px] border-[3px] border-[#203b38] bg-[linear-gradient(#8fb4ff,#c9dcff)] shadow-[inset_0_-6px_0_rgba(0,0,0,0.12)]">
           <SkinBust avatar={avatar} size={52} />
         </div>
@@ -163,7 +164,7 @@ export function LifeHud({ avatar, name, quests, onLocate }: { avatar: Avatar; na
           {last ? ACTIVITIES[last].label : hint}
         </p>
       )}
-    </>
+    </Slot>
   );
 }
 
@@ -171,7 +172,7 @@ export function LifeHud({ avatar, name, quests, onLocate }: { avatar: Avatar; na
 export function LevelBadge({ xp }: { xp: number }) {
   const lp = levelProgress(xp);
   return (
-    <div data-hud="xp" data-tone="paper" className="pointer-events-none absolute top-3 left-1/2 z-[60] hidden -translate-x-1/2 items-center gap-2 rounded-full border border-[#d4c7ad] bg-[#faf6ed]/[0.98] py-1.5 pr-3 pl-1.5 text-[#203b38] shadow-[0_8px_24px_rgba(12,30,28,0.16)] lg:flex">
+    <Slot name="info"><div data-hud="xp" data-tone="paper" className="pointer-events-none absolute top-3 left-1/2 z-[60] hidden -translate-x-1/2 items-center gap-2 rounded-full border border-[#d4c7ad] bg-[#faf6ed]/[0.98] py-1.5 pr-3 pl-1.5 text-[#203b38] shadow-[0_8px_24px_rgba(12,30,28,0.16)] lg:flex">
       <span className="grid size-7 place-items-center rounded-full bg-[#254e46] text-sm font-black text-[#f7e3b6] ring-1 ring-[#c8b182]">{lp.level}</span>
       <span className="text-xs leading-tight font-black">
         {levelTitle(lp.level)}
@@ -182,6 +183,6 @@ export function LevelBadge({ xp }: { xp: number }) {
       <span className="text-[10px] font-bold text-[#13203a]/60 tabular-nums">
         {lp.into}/{lp.needed} XP
       </span>
-    </div>
+    </div></Slot>
   );
 }

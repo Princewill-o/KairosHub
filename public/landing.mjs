@@ -1,5 +1,6 @@
 import {bibleGames} from './bible/content.mjs';
 import {heroScene, guide} from './bible/mascot.mjs';
+import {startPad} from './controls.mjs';
 export function mountLanding(root){
  root.innerHTML=`<div class="landing-page">
  <header class="lp-nav"><a class="lp-brand" href="#landing"><img src="assets/brand/dove-badge.svg" alt="">KairosGames World</a><nav aria-label="Landing navigation"><a class="lp-church" href="https://kharis.org">Kharis Church &#8599;</a><a class="lp-family-link" href="#kids">Kids Bible walk</a><a class="lp-family-link" href="#character">Character studio</a><a class="lp-family-link" href="#account">Sign in</a><a class="lp-start" href="#world">Enter the world →</a></nav></header>
@@ -15,5 +16,6 @@ export function mountLanding(root){
  <footer class="lp-footer"><a class="lp-brand" href="#landing">KairosGames World</a><span>A little play. A bigger story.</span><a class="lp-church" href="https://kharis.org">Back to Kharis Church &#8599;</a></footer></div>`;
  root.querySelectorAll('[href="#landing-games"]').forEach(a=>a.onclick=e=>{e.preventDefault();root.querySelector('#landing-games').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});});
 
- return {dispose(){}};
+ const pad=startPad({menu:()=>root});
+ return {dispose(){pad();}};
 }

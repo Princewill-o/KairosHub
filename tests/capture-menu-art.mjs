@@ -18,10 +18,11 @@ const SHOTS = {
   park: { q: 'map=city&mode=online&cutscene=park', wait: 5000 },
 };
 const names = process.argv[2]?.split(',') ?? Object.keys(SHOTS);
-const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const b = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const p = await b.newPage({ viewport: { width: 1600, height: 900 } });
 await p.goto(`${base}/#world`); await p.waitForTimeout(4000);
 const frame = () => p.frames().find((f) => f.url().includes('/world/index.html'));
+await frame().evaluate(() => { localStorage.setItem('kairos-training-done', '1'); });
 for (const name of names) {
   const s = SHOTS[name];
   await frame().goto(`${base}/world/index.html?${s.q}`);
@@ -29,6 +30,7 @@ for (const name of names) {
   try { await frame().click("button[aria-label='Skip the tutorial']", { timeout: 2000 }); } catch {}
   await p.waitForTimeout(s.wait);
   await frame().addStyleTag({ content: 'body *{visibility:hidden!important} canvas{visibility:visible!important}' });
+  await frame().evaluate(() => document.querySelectorAll('canvas').forEach((c) => { if (c.getBoundingClientRect().width < 500) c.style.setProperty('visibility', 'hidden', 'important'); }));
   await p.addStyleTag({ content: 'body *{visibility:hidden!important} iframe{visibility:visible!important}' });
   await p.waitForTimeout(400);
   await p.screenshot({ path: `/tmp/menu-${name}.png` });
