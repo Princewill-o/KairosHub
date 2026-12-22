@@ -1,7 +1,7 @@
 "use client";
 /**
- * Places for HUD pieces to live on a touch screen. A piece is written where its
- * logic is; on touch it is shown inside a named place (which lays its contents
+ * Places for HUD pieces to live, the same on web and phone. A piece is written where its
+ * logic is; it is shown inside a named place (which lays its contents
  * out in a row or column), so buttons can never sit on top of each other.
  */
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
@@ -22,9 +22,8 @@ export function useInputMode(): Mode { return useSyncExternalStore(onControls, (
 export function useControls() { return useSyncExternalStore(onControls, () => INPUT.settings, () => INPUT.settings); }
 /** Is this a touch device? Its layout stays put even while a controller is in use. */
 export function useTouchLayout() { return useSyncExternalStore((f) => { const q = matchMedia("(pointer: coarse)"); q.addEventListener("change", f); return () => q.removeEventListener("change", f); }, () => matchMedia("(pointer: coarse)").matches, () => false); }
-/** On touch: shown in the named place (or nowhere while that place is closed). Otherwise: exactly where it is. */
+/** Shown in the named place, or nowhere while that place is closed. */
 export function Slot({ name, children }: { name: string; children: ReactNode }) {
-  const touch = useTouchLayout(), host = useSyncExternalStore(subscribe, () => store.hosts.get(name) ?? null, () => null);
-  if (!touch) return <>{children}</>;
+  const host = useSyncExternalStore(subscribe, () => store.hosts.get(name) ?? null, () => null);
   return host ? createPortal(children, host) : null;
 }

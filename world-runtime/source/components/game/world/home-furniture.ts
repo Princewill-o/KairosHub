@@ -1,6 +1,7 @@
 import * as THREE from "three";
 
 import { furnitureById, type Placed } from "@/game/core/homes";
+import { prop } from "./props3d";
 
 const cube = new THREE.BoxGeometry(1, 1, 1);
 const ball = new THREE.SphereGeometry(1, 12, 8);
@@ -28,6 +29,10 @@ export function homeFurniture(p: Placed, style = 0) {
     const mesh = new THREE.Mesh(ball, material(c)); mesh.position.set(x, y, z); mesh.scale.set(sx, sy, sz); g.add(mesh); return mesh;
   };
   const legs = (height = 0.7) => { for (const x of [0.2, w - 0.2]) for (const z of [0.2, d - 0.2]) box(brass, x, height / 2, z, 0.09, height, 0.09); };
+  // Pieces from the Blockbench set, fitted to the space the item takes up.
+  if (type === "sofa") { prop(g, "sofa", w / 2, d / 2, { scale: [(w - 0.1) / 2.05, 1, Math.min(1.15, (d - 0.04) / 0.97)] }); return g; }
+  if (type === "plant") { prop(g, "house-plant", w / 2, d / 2, { scale: 1.15 }); return g; }
+  if (type === "shelf") { prop(g, "bookshelf", w / 2, d / 2, { scale: [(w - 0.06) / 1.5, 1, 1] }); return g; }
   if (type === "bed") {
     legs(0.35); box(oak, w / 2, 0.42, d / 2, w - 0.18, 0.28, d - 0.16);
     box(cream, w / 2, 0.68, d / 2, w - 0.3, 0.3, d - 0.26);

@@ -1,6 +1,7 @@
 "use client";
 /**
- * The touch screen layout, for phones and tablets either way round.
+ * The game's one HUD, on the web, on phones and on tablets, either way round.
+ * See docs/design/hud.md for what is always shown, shown in context, or opened on demand.
  *
  * Left thumb moves, right thumb acts, and the sky between them turns the view.
  * Status and menus open as sheets: up from the bottom in portrait, in from the
@@ -8,12 +9,18 @@
  * lines up above the action buttons instead of floating over the game.
  */
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as Press, type ReactNode } from "react";
-import { ArrowUp, Book, Camera, ChevronsUp, CircleHelp, Eye, Globe2, Hand, House, Menu, Settings2, Smartphone, Users, X } from "lucide-react";
+import { ArrowUp, Book, BookOpen, Brain, Camera, Check, Droplets, Expand, Flag, HeartPulse, Map as MapIcon, Smile, Utensils, Zap, ChevronsUp, CircleHelp, Eye, Globe2, Hand, House, Menu, Settings2, Smartphone, Users, X } from "lucide-react";
 import type { Avatar } from "@/game/core/cosmetics";
 import { SEAT } from "@/game/core/camera-view";
 import { INPUT, act, buzz, openPanel, saveControls, setMode, stopInput, tapKey } from "@/game/core/input-state";
 import { levelProgress } from "@/game/core/progression";
-import { stickFrom } from "../../../../../public/controls.mjs";
+import { gameDateAt } from "@/game/core/game-clock";
+import { NEEDS, weatherAt } from "@/game/core/needs";
+import { boundKey } from "@/game/core/input-state";
+import { lowNeeds, nextGoal } from "@/game/core/hud-rules";
+import { useNeeds } from "./use-needs";
+import { useQuestDone, type Quest } from "./life-hud";
+import { keyLabel, stickFrom } from "../../../../../public/controls.mjs";
 import { SkinBust } from "../skin-bust";
 import { SlotHost, useControls, useInputMode, useTouchLayout } from "./hud-slots";
 
@@ -68,7 +75,37 @@ function Stick({ car, editing, turn }: { car: boolean; editing: boolean; turn: T
   </div>;
 }
 
-export function TouchHud({ avatar, name, money, xp = 0, car = false, bike = false, seats, onMenu, onGrace, story = false }: { avatar: Avatar; name: string; money?: string; xp?: number; car?: boolean; bike?: boolean; seats: boolean; onMenu: () => void; onGrace: (route?: string) => void; story?: boolean }) {
+const NEED_ICON: Record<string, ReactNode> = { energy: <Zap />, focus: <Brain />, mood: <Smile />, hunger: <Utensils />, social: <Users />, hygiene: <Droplets /> };
+/** Needs stay out of sight until one runs low; then it appears with how much is left. */
+function LowNeeds({ onOpen }: { onOpen: () => void }) {
+  const { needs } = useNeeds();
+  if (!needs) return null;
+  return <>{lowNeeds(needs as unknown as Record<string, number>).map((n) => { const d = NEEDS.find((x) => x.id === n.id); return <button key={n.id} type="button" className={`kx-need ${n.urgent ? "is-urgent" : ""}`} aria-label={`${d?.label ?? n.id} is low: ${n.value} out of 100`} title={`${d?.label ?? n.id} is low`} onClick={onOpen} style={{ ["--n" as string]: `${n.value}%`, ["--c" as string]: d?.colour }}><i>{NEED_ICON[n.id] ?? <HeartPulse />}</i></button>; })}</>;
+}
+/** One goal at a time. Tap it to be shown the way. */
+function Goal({ quests, onLocate, onOpen }: { quests: Quest[]; onLocate?: (q: Quest) => boolean; onOpen: () => void }) {
+  const local = useQuestDone(quests), g = nextGoal(quests, local), [flash, setFlash] = useState(false), was = useRef(g?.done ?? 0);
+  useEffect(() => { if (g && g.done > was.current) { setFlash(true); const t = setTimeout(() => setFlash(false), 2600); was.current = g.done; return () => clearTimeout(t); } was.current = g?.done ?? 0; }, [g?.done]);
+  if (!g) return null;
+  if (flash) return <p className="kx-goal is-done" role="status"><Check aria-hidden /> <span>Goal done!</span></p>;
+  if (!g.quest) return null;
+  const q = g.quest;
+  return <button type="button" className="kx-goal" data-touch="tasks" onClick={() => { buzz("light"); if (!onLocate?.(q)) onOpen(); }}><Flag aria-hidden /><span>{q.title}</span><small>{g.done}/{g.total}</small></button>;
+}
+function Clock() {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 5000); return () => clearInterval(t); }, []);
+  const w = weatherAt(new Date(now));
+  return <span className="kx-clock" title={w.kind}>{gameDateAt(now).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" })}<i>{w.temp}°</i></span>;
+}
+/** Where you just arrived: a title that leaves on its own. */
+function PlaceTitle({ place }: { place: string }) {
+  const [on, setOn] = useState(true);
+  useEffect(() => { setOn(true); const t = setTimeout(() => setOn(false), 3400); return () => clearTimeout(t); }, [place]);
+  return on && place ? <p className="kx-place" role="status">{place}</p> : null;
+}
+
+export function TouchHud({ avatar, name, money, xp = 0, car = false, bike = false, seats, onMenu, onGrace, story = false, place = "", quests = [], onLocate }: { avatar: Avatar; name: string; money?: string; xp?: number; car?: boolean; bike?: boolean; seats: boolean; onMenu: () => void; onGrace: (route?: string) => void; story?: boolean; place?: string; quests?: Quest[]; onLocate?: (q: Quest) => boolean }) {
   const touch = useTouchLayout(), mode = useInputMode(), s = useControls(), turn = useTurn();
   const [sheet, setSheet] = useState<null | "you" | "menu">(null), [busy, setBusy] = useState(false), [seated, setSeated] = useState(!!SEAT.seat), [editing, setEditing] = useState(false);
   const box = useRef<HTMLElement>(null);
@@ -77,12 +114,12 @@ export function TouchHud({ avatar, name, money, xp = 0, car = false, bike = fals
   useEffect(() => { const f = (e: Event) => { const d = (e as CustomEvent<string>).detail; if (d === "sit" || d === "stand") setSeated(d === "sit"); }; addEventListener("kairos-seat", f); return () => removeEventListener("kairos-seat", f); }, []);
   useEffect(() => { const f = () => { setSheet(null); setEditing(true); }; addEventListener("kairos-edit-touch", f); return () => removeEventListener("kairos-edit-touch", f); }, []);
   useEffect(() => { if (sheet) box.current?.querySelector<HTMLElement>("button")?.focus({ preventScroll: true }); if (!sheet) return; const k = (e: KeyboardEvent) => { if (e.key === "Escape") { e.stopPropagation(); e.preventDefault(); setSheet(null); } }; addEventListener("keydown", k, true); return () => removeEventListener("keydown", k, true); }, [sheet]);
-  if (!touch) return null;
-  const lp = levelProgress(xp), hidden = busy && !editing, playing = !hidden && !sheet && (mode !== "pad" || editing);
+  const lp = levelProgress(xp), hidden = busy && !editing, playing = touch && !hidden && !sheet && (mode !== "pad" || editing);
+  const Dock = ({ id, label, icon, on }: { id: string; label: string; icon: ReactNode; on: () => void }) => <button type="button" className={`kx-dock-${id}`} data-touch={id} aria-label={`${label} (${keyLabel(boundKey(id))})`} onClick={(e) => { e.currentTarget.blur(); on(); }}>{icon}<b>{label}</b><kbd>{keyLabel(boundKey(id))}</kbd></button>;
   const go = (f: () => void) => () => { buzz("light"); setSheet(null); setTimeout(f, 30); };
   const Tile = ({ icon, label, on }: { icon: ReactNode; label: string; on: () => void }) => <button type="button" className="kx-tile" onClick={go(on)}><span aria-hidden>{icon}</span>{label}</button>;
   const edit = { editing, turn };
-  return <div className={`kx kx-${turn} ${s.hand === "left" ? "kx-left" : ""} ${hidden ? "kx-off" : ""} ${editing ? "kx-editing" : ""}`} style={{ ["--kx" as string]: s.size, ["--kx-fade" as string]: s.fade } as CSSProperties}>
+  return <div className={`kx kx-${touch ? turn : "landscape kx-desk"} ${touch && s.hand === "left" ? "kx-left" : ""} ${hidden ? "kx-off" : ""} ${editing ? "kx-editing" : ""}`} style={{ ["--kx" as string]: s.size, ["--kx-fade" as string]: s.fade } as CSSProperties}>
     <div className="kx-top">
       <div className="kx-tl">
         <button type="button" className="kx-you" data-touch="life" aria-label={`${name}, level ${lp.level}${money ? `, ${money}` : ""}. Open your status`} onClick={() => { buzz(); setSheet("you"); }}>
@@ -90,9 +127,11 @@ export function TouchHud({ avatar, name, money, xp = 0, car = false, bike = fals
           <span className="kx-who"><b>{name}</b>{money ? <small data-touch="wallet">{money}</small> : <small>Bible story</small>}<i aria-hidden><u style={{ width: `${Math.round(lp.fraction * 100)}%` }} /></i></span>
         </button>
         <SlotHost name="life" className="kx-life" />
+        {!story && <div className="kx-now"><LowNeeds onOpen={() => setSheet("you")} />{!car && <Goal quests={quests} onLocate={onLocate} onOpen={() => setSheet("you")} />}</div>}
       </div>
-      <div className="kx-tr"><SlotHost name="map" className="kx-map" /><button type="button" className="kx-round" data-touch="settings" aria-label="Open the menu" onClick={() => { buzz(); setSheet("menu"); }}><Menu aria-hidden /></button></div>
+      <div className="kx-tr"><div className="kx-mapbox"><SlotHost name="map" className="kx-map" />{!story && <Clock />}</div><button type="button" className="kx-round" data-touch="settings" aria-label="Open the menu" onClick={() => { buzz(); setSheet("menu"); }}><Menu aria-hidden /></button></div>
     </div>
+    {!story && <PlaceTitle place={place} />}
     <SlotHost name="toast" className="kx-toast" />
     {playing && <>
       <Stick key={`${turn}${car}`} car={car} {...edit} />
@@ -112,6 +151,11 @@ export function TouchHud({ avatar, name, money, xp = 0, car = false, bike = fals
         </div>
       </div>
     </>}
+    {!touch && !hidden && !sheet && !story && <nav className="kx-dock" aria-label="Quick actions">
+      <Dock id="phone" label="Phone" icon={<Smartphone aria-hidden />} on={() => act("phone")} />
+      <Dock id="bible" label="Bible" icon={<BookOpen aria-hidden />} on={() => act("bible")} />
+      <Dock id="map" label="Map" icon={<MapIcon aria-hidden />} on={() => act("map")} />
+    </nav>}
     {!playing && !hidden && !sheet && <div className="kx-right"><SlotHost name="ctx" className="kx-ctx" /></div>}
     {sheet && <div className="kx-shade" onClick={() => setSheet(null)}>
       <section ref={box} className={`kx-sheet kx-sheet-${sheet}`} role="dialog" aria-modal="true" aria-label={sheet === "you" ? "Your status" : "Menu"} onClick={(e) => e.stopPropagation()}>
@@ -126,6 +170,7 @@ export function TouchHud({ avatar, name, money, xp = 0, car = false, bike = fals
               {!story && <Tile icon={<Camera />} label="Photo mode" on={() => window.dispatchEvent(new CustomEvent("kairos-act", { detail: "photo" }))} />}
               <Tile icon={<Settings2 />} label="Controls" on={() => window.dispatchEvent(new CustomEvent("kairos-open-controls"))} />
               {!story && <Tile icon={<CircleHelp />} label="How to play" on={() => window.dispatchEvent(new CustomEvent("kairos-replay-training"))} />}
+              {!touch && <Tile icon={<Expand />} label="Full screen" on={() => { try { (window.parent.document.querySelector(".world-fullscreen") as HTMLElement | null)?.click(); } catch { /* not embedded */ } }} />}
               <Tile icon={<House />} label={story ? "Leave the story" : "Main menu"} on={onMenu} />
             </div>
             <SlotHost name="tools" className="kx-tools" />

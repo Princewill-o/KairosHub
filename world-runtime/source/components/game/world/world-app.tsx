@@ -291,7 +291,7 @@ export function WorldApp({
     if (!luckySpotted) { LUCKY_WORLD.current = null; return; }
     const t = TIERS.find((x) => x.id === luckySpotted)!;
     const a = Math.random() * Math.PI * 2;
-    LUCKY_WORLD.current = { tier: luckySpotted, url: luckyFaceUrl(t.colour, t.edge), x: PLAYER.x / TILE + Math.cos(a) * 3, z: PLAYER.y / TILE + Math.sin(a) * 3 };
+    LUCKY_WORLD.current = { tier: luckySpotted, url: luckyFaceUrl(t.id), colour: t.colour, x: PLAYER.x / TILE + Math.cos(a) * 3, z: PLAYER.y / TILE + Math.sin(a) * 3 };
   }, [luckySpotted]);
   const [lifeHub, setLifeHub] = useState(false);
   useEffect(() => {
@@ -1645,14 +1645,14 @@ export function WorldApp({
         </div>
       )}
       {atHome && (
-        <Slot name="ctx"><Link href="/games/home" className="absolute right-3 bottom-3 z-[100001] rounded-full bg-[#f2d9a6] px-4 py-2 text-sm font-black text-[#0d1726] shadow-lg">
+        <Slot name="menu"><Link href="/games/home" className="absolute right-3 bottom-3 z-[100001] rounded-full bg-[#f2d9a6] px-4 py-2 text-sm font-black text-[#0d1726] shadow-lg">
           Decorate
         </Link></Slot>
       )}
       {bus && <GraceWorldPanel address="bus-travel" onClose={()=>setBus(null)}><BusStop here={bus} stops={BUS_STOPS} onGo={busRide} onClose={() => setBus(null)} /></GraceWorldPanel>}
       {luckySpotted && !luckyOpen && (
-        <Slot name="ctx"><button type="button" data-hud="lucky" className="lb-spotted" style={{ ["--lb" as string]: TIERS.find((x) => x.id === luckySpotted)!.colour, ["--lb-face" as string]: luckyFace(TIERS.find((x) => x.id === luckySpotted)!.colour, TIERS.find((x) => x.id === luckySpotted)!.edge) }} onClick={() => { setLuckyOpen(luckySpotted); setLuckySpotted(null); }}>
-          <span className="lb-mini" aria-hidden /> You spotted a {TIERS.find((x) => x.id === luckySpotted)!.name}! Mine it
+        <Slot name="ctx"><button type="button" data-hud="lucky" className="lb-spotted" style={{ ["--lb" as string]: TIERS.find((x) => x.id === luckySpotted)!.colour, ["--lb-face" as string]: luckyFace(luckySpotted) }} onClick={() => { setLuckyOpen(luckySpotted); setLuckySpotted(null); }}>
+          <span className="lb-mini" aria-hidden /> You spotted {/^[EO]/.test(TIERS.find((x) => x.id === luckySpotted)!.name) ? "an" : "a"} {TIERS.find((x) => x.id === luckySpotted)!.name}! Open it
         </button></Slot>
       )}
       {luckyOpen && <LuckyBlock tier={luckyOpen} onDone={(o) => {
@@ -1661,7 +1661,7 @@ export function WorldApp({
         else setWallet((w) => Math.max(0, w + o.coins));
         say(`${o.title}: ${o.text}`, true);
       }} />}
-      {!showMenu && !photoMode && !(building && mapId === "home") && !(offline && !kl.life) && <TouchHud avatar={lifeAvatar} name={lifeName} money={offline ? `£${wallet.toLocaleString()}` : `${wallet.toLocaleString()} Grace`} xp={xpNow} car={Boolean(driving && outdoors)} bike={Boolean(bike && outdoors)} seats={isChurchMap(map.id) || Boolean(map.seats)} onMenu={() => setMenuOpen(true)} onGrace={openGrace} />}
+      {!showMenu && !photoMode && !(building && mapId === "home") && !(offline && !kl.life) && <TouchHud avatar={lifeAvatar} name={lifeName} money={offline ? `£${wallet.toLocaleString()}` : `${wallet.toLocaleString()} Grace`} xp={xpNow} car={Boolean(driving && outdoors)} bike={Boolean(bike && outdoors)} seats={isChurchMap(map.id) || Boolean(map.seats)} onMenu={() => setMenuOpen(true)} onGrace={openGrace} place={map.name} quests={quests} onLocate={(q) => { const kind = placeForTask(q.tag, q.title); if (!kind || mapId !== "city") return false; setWaypoint(nearest(kind)); return true; }} />}
       <ControlsPanel />
       <NowPlaying />
       {injury && <Slot name="toast"><div className="kw-injury" data-hud="injury" role="status">{injury.kind === "wheelchair" ? "In a wheelchair" : "On crutches"} <small>after {injury.cause} · healing</small></div></Slot>}

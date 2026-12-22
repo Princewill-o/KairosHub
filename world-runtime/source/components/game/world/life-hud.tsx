@@ -29,17 +29,9 @@ export interface Quest {
 
 const card = "pointer-events-auto rounded-2xl border border-[#d4c7ad] bg-[#faf6ed]/[0.98] text-[#203b38] shadow-[0_8px_24px_rgba(12,30,28,0.16),inset_0_1px_0_rgba(255,255,255,0.9)]";
 
-/** The Sims-style overlay: today's tasks, the clock and weather, money, and your needs. */
-export function LifeHud({ avatar, name, quests, onLocate }: { avatar: Avatar; name: string; quests: Quest[]; onLocate?: (q: Quest) => boolean }) {
-  const { needs, last } = useNeeds();
-  const [now, setNow] = useState<Date | null>(null);
-  const [open, setOpen] = useState(false);
+/** Which of today's tasks are finished, including the ones tracked only on this device. */
+export function useQuestDone(quests: Quest[]) {
   const [localDone, setLocalDone] = useState<Record<string, boolean>>({});
-  useEffect(() => {
-    setNow(new Date());
-    const t = setInterval(() => setNow(new Date()), 1000);
-    return () => clearInterval(t);
-  }, []);
   useEffect(() => {
     const refresh = () => {
       const next: Record<string, boolean> = {};
@@ -59,6 +51,20 @@ export function LifeHud({ avatar, name, quests, onLocate }: { avatar: Avatar; na
     window.addEventListener("kairos-outreach-updated", refresh);
     return () => window.removeEventListener("kairos-outreach-updated", refresh);
   }, [quests]);
+  return localDone;
+}
+
+/** The Sims-style overlay: today's tasks, the clock and weather, money, and your needs. */
+export function LifeHud({ avatar, name, quests, onLocate }: { avatar: Avatar; name: string; quests: Quest[]; onLocate?: (q: Quest) => boolean }) {
+  const { needs, last } = useNeeds();
+  const [now, setNow] = useState<Date | null>(null);
+  const [open, setOpen] = useState(false);
+  const localDone = useQuestDone(quests);
+  useEffect(() => {
+    setNow(new Date());
+    const t = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(t);
+  }, []);
   if (!now || !needs) return null;
   const w = weatherAt(now);
   const WIcon = w.kind === "Light rain" ? CloudRain : w.kind === "Drizzle" ? CloudDrizzle : w.kind === "Cloudy" ? Cloud : Sun;

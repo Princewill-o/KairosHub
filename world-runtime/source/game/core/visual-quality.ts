@@ -31,7 +31,7 @@ export function visualProfile(
     samples: 0,
     bloom: cinematic && !mobile,
     bloomStrength: 0.035,
-    exposure: 0.98,
+    exposure: performance ? 1.08 : 0.9,
   };
 }
 

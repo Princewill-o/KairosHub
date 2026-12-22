@@ -12,7 +12,7 @@ import { CHARACTERS, HEROES, type Character } from "@/game/core/story-cast";
 import { buildFigure } from "../biblical-figure3d";
 import { sculptHand } from "../kairos-body";
 import { INPUT } from "@/game/core/input-state";
-import { Slot, useTouchLayout } from "./hud-slots";
+import { Slot } from "./hud-slots";
 import { buildStoryScene, type StoryScene } from "./story-scene3d";
 import { STORY_FOUND } from "./story-state";
 
@@ -33,6 +33,8 @@ export { NPC_SPOTS } from "./art";
 import { type Character3D, buildCharacter, npcLook, officerLook } from "../char3d";
 import { ARREST_SCENE } from "@/game/core/pursuit";
 import { homeFurniture } from "./home-furniture";
+import { PROP_GLOW, PROP_SOLID, prop, propsReady } from "./props3d";
+import { LIGHT, SUN_OFFSET, toonFragment, type Phase } from "@/game/core/world-light";
 import { makeNameplate, updateNameplateSpeech } from "./nameplate";
 import { PASSENGERS, RIDE, TRAIN_CALL } from "./train-state";
 import { M25 } from "@/game/core/world";
@@ -95,6 +97,15 @@ export interface Mover3D {
 const FOCUS = { value: new THREE.Vector3() };
 /** Curvature (z, x): strong outdoors, off indoors. */
 const BEND = { value: new THREE.Vector2(0.0055, 0.0012) };
+/** The two tones and the rim every material is lit with; changes with the time of day. */
+const TOON = { shade: { value: new THREE.Color(LIGHT.day.shade) }, lit: { value: new THREE.Color(LIGHT.day.lit) }, rim: { value: new THREE.Vector4(1, 1, 1, 0) } };
+const toonTarget = new THREE.Color();
+function toneTo(phase: Phase, blend = 1) {
+  const l = LIGHT[phase];
+  TOON.shade.value.lerp(toonTarget.set(l.shade), blend); TOON.lit.value.lerp(toonTarget.set(l.lit), blend);
+  toonTarget.set(l.rim); const r = TOON.rim.value;
+  r.set(r.x + (toonTarget.r - r.x) * blend, r.y + (toonTarget.g - r.y) * blend, r.z + (toonTarget.b - r.z) * blend, r.w + (l.rimPower - r.w) * blend);
+}
 function bend(m: THREE.Material) {
   if (m.userData.bent) return;
   m.userData.bent = true;
@@ -102,6 +113,8 @@ function bend(m: THREE.Material) {
     sh.uniforms.uFocus = FOCUS;
     sh.uniforms.uBend = BEND;
     sh.vertexShader = curvedVertexShader(sh.vertexShader);
+    sh.uniforms.uShade = TOON.shade; sh.uniforms.uLit = TOON.lit; sh.uniforms.uRim = TOON.rim;
+    sh.fragmentShader = toonFragment(sh.fragmentShader);
   };
   m.needsUpdate = true;
 }
@@ -127,7 +140,7 @@ function inkOutline(root: THREE.Object3D) {
   });
   for (const m of targets) { const hull = new THREE.Mesh(m.geometry, INK_HULL); hull.userData.ink = true; hull.renderOrder = -1; m.add(hull); }
 }
-bend(CURVED_DEPTH);
+bend(CURVED_DEPTH); bend(PROP_SOLID); bend(PROP_GLOW);
 const bendAll = (o: THREE.Object3D) =>
   o.traverse((c) => {
     const mesh = c as THREE.Mesh;
@@ -390,10 +403,10 @@ async function placeCar(g: THREE.Group, model: string) {
 }
 
 const GROUND: Record<string, [string, number]> = {
-  g: ["#a6bd7e", 0.05],
-  f: ["#97b677", 0.05],
-  T: ["#a6bd7e", 0.05],
-  "-": ["#e9e1d0", 0.12],
+  g: ["#97cc70", 0.05],
+  f: ["#86bf66", 0.05],
+  T: ["#97cc70", 0.05],
+  "-": ["#ecdfc6", 0.12],
   _: ["#ecd8a4", 0.08],
   "=": ["#586171", 0],
   ":": ["#586171", 0],
@@ -425,7 +438,7 @@ function groundMesh(tiles: string[], highland: boolean, holes = new Set<string>(
       let hex = hex0;
       // A soft checker on grass and paving, like hand-laid tiles.
       if ((x + y) % 2 && (ch === "-" || ch === "X" || ch === "L")) hex = "#e2d9c6";
-      if ((x * 7 + y * 3) % 5 === 0 && (ch === "g" || ch === "T" || ch === "k")) hex = "#a8bf80";
+      if ((x * 7 + y * 3) % 5 === 0 && (ch === "g" || ch === "T" || ch === "k")) hex = "#8ccb62";
       // Kharis Forest: bright faceted greens and a winding dirt trail.
       const n = ((x * 73856093) ^ (y * 19349663)) >>> 0;
       const wave = Math.sin(x * .33 + y * .11) + Math.cos(y * .29 - x * .07);
@@ -602,12 +615,7 @@ function artFrontage(g: THREE.Group, x: number, z: number, width: number, varian
   g.add(mural);
 }
 
-function architecturalPlanter(g: THREE.Group, x: number, z: number) {
-  box(g, "#324b47", x - 0.35, 0.14, z - 0.22, x + 0.35, 0.55, z + 0.22);
-  box(g, ARCH.brass, x - 0.36, 0.5, z - 0.23, x + 0.36, 0.56, z + 0.23);
-  box(g, "#476f59", x - 0.28, 0.56, z - 0.17, x + 0.28, 0.86, z + 0.17);
-  box(g, "#719579", x - 0.2, 0.86, z - 0.13, x + 0.2, 1.02, z + 0.13);
-}
+function architecturalPlanter(g: THREE.Group, x: number, z: number) { prop(g, "planter", x, z, { y: 0.12, scale: 0.72 }); }
 
 let telephoneHeader: THREE.Mesh | null = null;
 const TELEPHONE_ROOF = new THREE.SphereGeometry(1, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2);
@@ -1590,17 +1598,7 @@ function officeCabinet(g: THREE.Group, x: number, z: number) {
   box(g, "#506369", x + 0.7, 0.9, z + 0.92, x + 0.74, 1.17, z + 0.96);
 }
 
-function heritageLamp(g: THREE.Group, x: number, z: number) {
-  const iron = "#293d3c";
-  box(g, iron, x + 0.34, 0.12, z + 0.34, x + 0.66, 0.38, z + 0.66);
-  box(g, iron, x + 0.45, 0.38, z + 0.45, x + 0.55, 2.55, z + 0.55);
-  box(g, iron, x + 0.27, 2.5, z + 0.27, x + 0.73, 2.58, z + 0.73);
-  box(g, "#f3d99d", x + 0.32, 2.58, z + 0.32, x + 0.68, 3.05, z + 0.68);
-  for (const dx of [0.28, 0.68]) for (const dz of [0.28, 0.68]) box(g, iron, x + dx, 2.57, z + dz, x + dx + 0.04, 3.08, z + dz + 0.04);
-  box(g, iron, x + 0.23, 3.05, z + 0.23, x + 0.77, 3.15, z + 0.77);
-  box(g, iron, x + 0.35, 3.15, z + 0.35, x + 0.65, 3.26, z + 0.65);
-  box(g, iron, x + 0.47, 3.26, z + 0.47, x + 0.53, 3.42, z + 0.53);
-}
+function heritageLamp(g: THREE.Group, x: number, z: number) { prop(g, "street-lamp", x + 0.5, z + 0.5, { y: 0.12, scale: 0.98 }); }
 
 function interior(world: THREE.Group, map: WorldMap, jobs: Promise<unknown>[], station: boolean) {
   const g = new THREE.Group();
@@ -1738,6 +1736,7 @@ function interior(world: THREE.Group, map: WorldMap, jobs: Promise<unknown>[], s
           box(g, "#4a4fb8", x + 0.05, 0.5, y + 0.7, x + w - 0.05, 1.0, y + 0.8);
         } else {
           const model = TILE_MODEL[ch];
+          if (ch === "p") { prop(g, "house-plant", x + 0.5, y + 0.5, { scale: 0.95 }); x += 1; continue; }
           // Long runs (desk rows, counters) get one model per two tiles.
           const step = w > 2 ? 2 : w;
           for (let i = 0; i < w; i += step) jobs.push(place(g, `/world3d/furniture/${model}.glb`, x + i + 0.05, y + 0.05, Math.min(step, w - i) - 0.1, 0.9));
@@ -2097,7 +2096,6 @@ export function World3D({
     return 1.65;
   });
   const [view, setView] = useState(CAMERA_VIEW.mode);
-  const touchLayout = useTouchLayout();
   useEffect(() => { const on = (e: Event) => setView((e as CustomEvent).detail); addEventListener("kairos-camera-view", on); return () => removeEventListener("kairos-camera-view", on); }, []);
   const zoomRef = useRef(zoom);
   zoomRef.current = zoom;
@@ -2145,7 +2143,7 @@ export function World3D({
 
     const scene = new THREE.Scene();
     sceneRef.current = scene;
-    const sky = highland ? "#bfe3ff" : "#d6e4df";
+    const sky = LIGHT.day.sky;
     scene.background = new THREE.Color(sky);
     scene.fog = new THREE.Fog(sky, 40, 84);
     // Outdoor fog is fully opaque by 70 units; don't draw hidden city blocks
@@ -2198,9 +2196,11 @@ export function World3D({
     // ?time=day|dusk|night previews the lighting; otherwise it follows UK time.
     const forced = map.story ? "day" : new URLSearchParams(window.location.search).get("time");
     let phase = forced === "day" || forced === "dusk" || forced === "night" ? forced : ukPhase();
-    const hemi = new THREE.HemisphereLight(phase === "night" ? "#b2c5e0" : phase === "dusk" ? "#f5d3b0" : "#fff4db", phase === "night" ? "#455a57" : "#8e9d7d", phase === "night" ? 1.15 : 1.3);
+    const lamp0 = LIGHT[indoors ? "indoors" : phase as Phase];
+    toneTo(indoors ? "indoors" : phase as Phase);
+    const hemi = new THREE.HemisphereLight(lamp0.above, lamp0.below, lamp0.ambient);
     scene.add(hemi);
-    const sun = new THREE.DirectionalLight(phase === "night" ? "#a7b9d2" : phase === "dusk" ? "#ffc89a" : "#fff6e6", phase === "night" ? 0.32 : 0.85);
+    const sun = new THREE.DirectionalLight(lamp0.sun, lamp0.strength);
     sun.castShadow = visual.shadows;
     sun.shadow.mapSize.set(visual.shadowSize, visual.shadowSize);
     Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 22, bottom: -22, near: 1, far: 80 });
@@ -2209,7 +2209,7 @@ export function World3D({
     sun.shadow.radius = 4;
     scene.add(sun, sun.target);
     if (phase !== "day" && !indoors) {
-      const atmosphere=phase==="night"?"#17293f":"#d6b1a0";
+      const atmosphere = lamp0.sky;
       scene.background = new THREE.Color(atmosphere);
       scene.fog = new THREE.Fog(atmosphere, 38, 80);
     }
@@ -2217,11 +2217,6 @@ export function World3D({
       scene.background = new THREE.Color(map.kind === "home" ? "#e7dfd0" : "#1d1a2b");
       scene.fog = null;
       // Electric indoor lighting stays warm and legible after sunset.
-      hemi.color.set("#fff8ec");
-      hemi.groundColor.set("#b8b5ab");
-      sun.color.set("#fff5df");
-      hemi.intensity = 1.25;
-      sun.intensity = 0.65;
     }
 
     let presentation: ReturnType<typeof cinematicRenderer>;
@@ -2551,13 +2546,11 @@ export function World3D({
           box(world, "#46a6cf", x0, 0.01, z1 - 1.3, x1, 0.05, z1 - 0.7);                                   // the brook (five smooth stones)
           for (let i = 0; i < 5; i++) { const st = new THREE.Mesh(new THREE.DodecahedronGeometry(0.13, 0), mat("#d6d2c8")); st.position.set(x0 + 2 + i * 0.4, 0.08, z1 - 1); world.add(st); }
           for (let i = 0; i < 5; i++) {
-            const sheep = new THREE.Group();
-            box(sheep, "#f6f2ea", -0.3, 0.22, -0.2, 0.3, 0.62, 0.2); box(sheep, "#2a2230", 0.28, 0.42, -0.12, 0.5, 0.64, 0.12);
-            for (const [lx, lz] of [[-0.2, -0.12], [0.2, -0.12], [-0.2, 0.12], [0.2, 0.12]]) box(sheep, "#2a2230", lx - 0.04, 0, lz - 0.04, lx + 0.04, 0.24, lz + 0.04);
             const hx = x0 + 1.5 + rnd(i + 20) * (b.w - 3), hz = z0 + 2 + rnd(i + 30) * (b.h - 3.5);
-            sheep.position.set(hx, 0, hz); world.add(sheep);
-            biomeMovers.push((t) => { const a = t * 0.25 + i * 1.3; sheep.position.set(hx + Math.cos(a) * 0.6, Math.abs(Math.sin(t * 3 + i)) * 0.03, hz + Math.sin(a) * 0.3); sheep.rotation.y = -a; });
+            const sheep = prop(world, "sheep", hx, hz, { scale: [1, 0.72, 1.1, 0.85, 1][i], ready: (o) => { const head = o.getObjectByName("head"); if (head) biomeMovers.push((t) => { head.rotation.x = Math.max(0, Math.sin(t * 0.7 + i * 2)) * 0.7; }); } });
+            biomeMovers.push((t) => { const a = t * 0.25 + i * 1.3; sheep.position.set(hx + Math.cos(a) * 0.6, Math.abs(Math.sin(t * 3 + i)) * 0.03, hz + Math.sin(a) * 0.3); sheep.rotation.y = -a + Math.PI; });
           }
+          prop(world, "round-tree", x1 - 1.2, z0 + 1, { scale: 1.1 }); prop(world, "round-tree", x0 + 0.8, z0 + 1.1, { scale: 0.85, turn: 2 }); prop(world, "signpost", x1 - 1, z1 - 1.6, { turn: -0.3 });
           cyl(world, "#6b4a2b", x0 + 1.2, z0 + 3, 0, 1.4, 0.05, 6); cyl(world, "#6b4a2b", x0 + 1.2, z0 + 3, 1.3, 1.36, 0.25, 6);        // shepherd's crook post
         } else if (b.theme === "field") {
           for (let zz = z0 + 0.5; zz < z1 - 0.3; zz += 0.55) for (let xx = x0 + 0.4; xx < x1 - 0.3; xx += 0.45) {
@@ -2567,6 +2560,7 @@ export function World3D({
             biomeMovers.push((t) => { stalk.rotation.z = Math.sin(t * 1.6 + xx * 0.7) * 0.12; });
           }
           for (const [sx, sz] of [[x1 - 2.4, z1 - 1.2], [x1 - 3.6, z1 - 0.8]]) { cyl(world, "#d9b04a", sx, sz, 0, 0.8, 0.22, 7, 0.12); cyl(world, "#a77f2d", sx, sz, 0.35, 0.45, 0.24, 7); }
+          prop(world, "market-stall", x0 + 2.2, z0 + 1.2, { scale: 0.85 }); prop(world, "cafe-table", x0 + 4.9, z0 + 1.5, { scale: 0.75 });
           cyl(world, "#a6a2a8", x0 + 1.6, z1 - 1.4, 0, 0.6, 0.55, 8); cyl(world, "#46a6cf", x0 + 1.6, z1 - 1.4, 0.55, 0.6, 0.42, 8);   // well
         } else if (b.theme === "palace") {
           box(world, "#6b3fa0", cx - 0.8, 0.01, pz + 2, cx + 0.8, 0.04, z1);                                      // royal carpet
@@ -2581,19 +2575,14 @@ export function World3D({
         } else if (b.theme === "den") {
           for (let i = 0; i < 7; i++) { const h = 1.2 + rnd(i) * 1.6, xx = x0 + i * (b.w / 7); box(world, i % 2 ? "#c48a4a" : "#b07338", xx, 0, z0, xx + b.w / 7 + 0.1, h, z0 + 1 + rnd(i + 3) * 0.6); }
           for (let i = 0; i < 3; i++) {
-            const lion = new THREE.Group(), lx = x0 + 2 + i * 5.2 - (i === 1 ? -0.6 : 0), lz = z0 + 3.2 + rnd(i + 7) * 1.4;
-            box(lion, "#d9a441", -0.45, 0.25, -0.22, 0.45, 0.68, 0.22);
-            box(lion, "#8a4f1f", 0.32, 0.38, -0.32, 0.72, 0.98, 0.32); box(lion, "#e2b25a", 0.62, 0.5, -0.17, 0.86, 0.8, 0.17);
-            for (const [ax, az] of [[-0.32, -0.14], [0.3, -0.14], [-0.32, 0.14], [0.3, 0.14]]) box(lion, "#c08f35", ax - 0.06, 0, az - 0.06, ax + 0.06, 0.28, az + 0.06);
-            box(lion, "#d9a441", -0.75, 0.55, -0.03, -0.45, 0.61, 0.03);
-            lion.position.set(lx, 0, lz); lion.rotation.y = i === 1 ? Math.PI : i * 0.6 - 0.3; world.add(lion);
-            biomeMovers.push((t) => { lion.scale.y = 1 + Math.sin(t * 1.4 + i) * 0.03; });
+            const lx = x0 + 2 + i * 5.2 - (i === 1 ? -0.6 : 0), lz = z0 + 3.2 + rnd(i + 7) * 1.4;
+            prop(world, "lion", lx, lz, { turn: [0.5, -0.35, 0.15][i], scale: [1.05, 0.95, 1.1][i], ready: (lion) => {
+              const tail = lion.getObjectByName("tail"), head = lion.getObjectByName("head");
+              biomeMovers.push((t) => { if (tail) tail.rotation.y = Math.sin(t * 1.7 + i * 2) * 0.45; if (head) { head.rotation.y = Math.sin(t * 0.5 + i * 1.9) * 0.4; head.rotation.x = Math.sin(t * 1.3 + i) * 0.05; } });
+            } });
           }
           for (const tx of [cx - 2.4, cx + 2.4]) {
-            cyl(world, "#5a3d2a", tx, pz + 1.6, 0, 1.5, 0.07, 6);
-            const flame = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.42, 5), new THREE.MeshBasicMaterial({ color: "#ffb347", toneMapped: false }));
-            flame.position.set(tx, 1.72, pz + 1.6); world.add(flame);
-            biomeMovers.push((t) => { flame.scale.set(1, 0.85 + Math.abs(Math.sin(t * 9 + tx)) * 0.35, 1); });
+            prop(world, "torch", tx, pz + 1.6, { ready: (torch) => { const flame = torch.getObjectByName("glow"); if (flame) biomeMovers.push((t) => { flame.scale.set(1, 1 + Math.sin(t * 9 + tx) * 0.05, 1); }); } });
           }
         }
         storyBoard(b);
@@ -2662,7 +2651,7 @@ export function World3D({
         } else if (t.kind === "lamp") {
           jobs.push(place(g, "/world3d/roads/light-square.glb", t.x, t.y, 1, 1, 0.1));
           lamps.push(new THREE.Vector3(t.x + 0.5, 2, t.y + 0.5));
-        } else if (t.kind === "bench") box(g, "#8a5a36", t.x + 0.05, 0.35, t.y + 0.4, t.x + 0.95, 0.45, t.y + 0.7);
+        } else if (t.kind === "bench") prop(g, "bench", t.x + 0.5, t.y + 0.5, { y: 0.05, scale: 0.8 });
       }
     } else {
       const L = buildLondon();
@@ -2692,15 +2681,10 @@ export function World3D({
           lamps.push(new THREE.Vector3(t.x + 0.5, 2, t.y + 0.5));
         } else if (t.kind === "phonebox") {
           telephoneBox(g, t.x, t.y);
-        } else if (t.kind === "postbox") cyl(g, "#c8322d", t.x + 0.5, t.y + 0.5, 0.1, 1.15, 0.24, 14);
+        } else if (t.kind === "postbox") prop(g, "postbox", t.x + 0.5, t.y + 0.5, { y: 0.1 });
         else if (t.kind === "bench") {
-          for (let slat = 0; slat < 3; slat++) box(g, "#b18b60", t.x + 0.05, 0.35, t.y + 0.4 + slat * 0.1, t.x + 0.95, 0.43, t.y + 0.48 + slat * 0.1);
-          box(g, "#b18b60", t.x + 0.05, 0.43, t.y + 0.35, t.x + 0.95, 0.75, t.y + 0.4);
-          for (const leg of [0.15, 0.8]) box(g, "#263e3b", t.x + leg, 0.1, t.y + 0.36, t.x + leg + 0.06, 0.6, t.y + 0.7);
-          for (const edge of [0.07, 0.87]) {
-            box(g, "#263e3b", t.x + edge, 0.4, t.y + 0.45, t.x + edge + 0.05, 0.69, t.y + 0.51);
-            box(g, "#263e3b", t.x + edge, 0.65, t.y + 0.38, t.x + edge + 0.05, 0.71, t.y + 0.73);
-          }
+          prop(g, "bench", t.x + 0.5, t.y + 0.5, { y: 0.12, scale: 0.8 });
+          if ((t.x + t.y) % 3 === 0) prop(g, "bin", t.x + 1.3, t.y + 0.4, { y: 0.12, scale: 0.8 });
         } else if (t.kind === "busstop") {
           box(g, "#263e3b", t.x - 0.1, 1.9, t.y + 0.25, t.x + 1.1, 2, t.y + 0.75);
           box(g, ARCH.brass, t.x - 0.1, 1.86, t.y + 0.73, t.x + 1.1, 1.91, t.y + 0.77);
@@ -3398,7 +3382,7 @@ export function World3D({
       };
     });
     let lastPunch = CAMERA_VIEW.punchAt, lastPush = CAMERA_VIEW.pushAt ?? 0;
-    let luckyMesh: THREE.Mesh | null = null;
+    let luckyMesh: THREE.Group | null = null;
     let injuryKind: string | null = null, injuryProp: THREE.Group | null = null;
     let arrestStart = 0;
     const crossingNpcs = london ? crossingPedestrianPoses(Date.now()).map((pose, i) => {
@@ -3719,14 +3703,15 @@ export function World3D({
       if (!indoors) {
         phase = forced === "day" || forced === "dusk" || forced === "night" ? forced : ukPhase();
         const blend = 1 - Math.exp(-dt * 1.5);
-        const night = phase === "night", dusk = phase === "dusk";
-        const atmosphere = night ? "#17293f" : dusk ? "#d6b1a0" : sky;
-        (scene.background as THREE.Color).lerp(lightingColour.set(atmosphere), blend);
+        const night = phase === "night", dusk = phase === "dusk", l = LIGHT[phase as Phase];
+        toneTo(phase as Phase, blend);
+        (scene.background as THREE.Color).lerp(lightingColour.set(l.sky), blend);
         if (scene.fog instanceof THREE.Fog) scene.fog.color.copy(scene.background as THREE.Color);
-        hemi.color.lerp(lightingColour.set(night ? "#b2c5e0" : dusk ? "#f5d3b0" : "#fff4db"), blend);
-        hemi.groundColor.lerp(lightingColour.set(night ? "#455a57" : "#8e9d7d"), blend);
-        sun.color.lerp(lightingColour.set(night ? "#a7b9d2" : dusk ? "#ffc89a" : "#fff6e6"), blend);
-        const strength = night ? 0.32 : dusk ? 0.55 : ["Sunny", "Bright"].includes(weatherKind) ? 0.85 : 0.55;
+        hemi.color.lerp(lightingColour.set(l.above), blend);
+        hemi.groundColor.lerp(lightingColour.set(l.below), blend);
+        hemi.intensity += (l.ambient - hemi.intensity) * blend;
+        sun.color.lerp(lightingColour.set(l.sun), blend);
+        const strength = ["Sunny", "Bright"].includes(weatherKind) ? l.strength : l.dull;
         sun.intensity += (strength - sun.intensity) * blend;
         lampLights.forEach(light => { light.intensity += ((night ? 3.5 : dusk ? 1.2 : 0) - light.intensity) * blend; });
         river.material.color.lerp(lightingColour.set(night ? "#63848b" : "#a3c7bf"), blend);
@@ -3737,7 +3722,6 @@ export function World3D({
         weatherKind = map.story ? "Sunny" : weatherAt(new Date()).kind;
         precipitation.visible = !reduce && ["Light rain", "Drizzle", "Snow"].includes(weatherKind);
         precipitationMaterial.size = weatherKind === "Snow" ? 0.09 : 0.045;
-        sun.intensity = phase === "night" ? 0.32 : ["Sunny", "Bright"].includes(weatherKind) ? 0.85 : 0.55;
         if (scene.fog instanceof THREE.Fog) { scene.fog.near = weatherKind === "Fog" ? 18 : 34; scene.fog.far = weatherKind === "Fog" ? 46 : 70; }
       }
       if (precipitation.visible) {
@@ -3946,7 +3930,7 @@ export function World3D({
       playerLabel.style.transform = "translate(-50%, -100%)";
       updateNameplateSpeech(playerLabel, getChat?.());
       playerLabel.style.visibility = overview || getHomeAction?.() || CAMERA_VIEW.mode === "first" ? "hidden" : "visible"; // no floating name in your own eyes
-      sun.position.set(focus.x - 10, 22, focus.z + 12);
+      sun.position.set(focus.x + SUN_OFFSET[0], SUN_OFFSET[1], focus.z + SUN_OFFSET[2]);
       sun.target.position.copy(focus);
 
       // Other players.
@@ -4183,18 +4167,17 @@ export function World3D({
           }
         }
       });
-      // A lucky block in the world: textured pixel cube that bobs and spins; punch it to mine.
+      // A lucky block in the world: a wrapped box that bobs and turns; punch it to mine.
       {
-        const L = (globalThis as { __kairosLucky?: { current: { url: string; x: number; z: number } | null } }).__kairosLucky?.current ?? null;
+        const L = (globalThis as { __kairosLucky?: { current: { url: string; colour?: string; x: number; z: number } | null } }).__kairosLucky?.current ?? null;
         if (L && (!luckyMesh || luckyMesh.userData.url !== L.url)) {
-          if (luckyMesh) { world.remove(luckyMesh); luckyMesh.geometry.dispose(); }
-          const tex = new THREE.TextureLoader().load(L.url); tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.NearestFilter; tex.colorSpace = THREE.SRGBColorSpace;
-          luckyMesh = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.9, 0.9), new THREE.MeshBasicMaterial({ map: tex }));
-          luckyMesh.userData.url = L.url; world.add(luckyMesh);
+          if (luckyMesh) world.remove(luckyMesh);
+          luckyMesh = prop(world, "blessing-box", L.x, L.z, { tint: L.colour ?? "#f2c230", ready: (o) => bendAll(o) });
+          luckyMesh.userData.url = L.url;
         }
-        if (!L && luckyMesh) { world.remove(luckyMesh); luckyMesh.geometry.dispose(); luckyMesh = null; }
+        if (!L && luckyMesh) { world.remove(luckyMesh); luckyMesh = null; }
         if (L && luckyMesh) {
-          luckyMesh.position.set(L.x, 0.75 + Math.sin(secs * 2.2) * 0.12, L.z);
+          luckyMesh.position.set(L.x, 0.3 + Math.sin(secs * 2.2) * 0.12, L.z);
           luckyMesh.rotation.y = secs * 0.9;
           if (CAMERA_VIEW.punchAt !== lastPunch && Math.hypot(me.root.position.x - L.x, me.root.position.z - L.z) < 2.2) window.dispatchEvent(new Event("kairos-lucky-mine"));
         }
@@ -4490,7 +4473,7 @@ export function World3D({
     raf = requestAnimationFrame(frame);
     // Share repeated geometry instead of expanding every copy into vertex buffers.
     // Spatial batches retain useful frustum culling across the city.
-    void Promise.allSettled(jobs).then(async () => {
+    void Promise.allSettled(jobs).then(propsReady).then(async () => {
       if (disposed) return;
       // Two frames after everything has loaded, the new scene is ready to show.
       requestAnimationFrame(() => requestAnimationFrame(() => { if (!disposed) window.dispatchEvent(new Event(SCENE_READY)); }));
@@ -4505,7 +4488,7 @@ export function World3D({
         if (!m.isMesh || m === water || m.userData.homeScreen || rings.includes(m) || (m as unknown as THREE.SkinnedMesh).isSkinnedMesh || Array.isArray(m.material)) return;
         let spin = false;
         for (let a: THREE.Object3D | null = m; a; a = a.parent) if (a.userData.spin || a.userData.train) spin = true;
-        if (spin || m.geometry.attributes.color) return;
+        if (spin || m.name === "tail" || m.name === "head" || (m.name === "glow" && map.story) || (m.geometry.attributes.color && !m.userData.prop)) return;
         // These scenery meshes never move. Keep their baked world transforms
         // instead of rebuilding thousands of matrices on every render.
         m.updateMatrixWorld(true);
@@ -4606,8 +4589,8 @@ export function World3D({
       <button type="button" aria-label="Reset zoom to 165 percent" onClick={()=>setZoom(1.65)} className="min-h-11 min-w-14 rounded-full px-2 tabular-nums hover:bg-white/15">{Math.round(zoom*100)}%</button>
       <button type="button" aria-label="Zoom in" disabled={zoom>=2.4} onClick={()=>setZoom(value=>Math.min(2.4,value+.15))} className="grid size-11 place-items-center rounded-full text-xl hover:bg-white/15 disabled:opacity-30">+</button>
     </div></Slot>}
-    {!overview && !touchLayout && <button type="button" data-hud="camera-view" aria-label={`Camera view: ${CAMERA_LABEL[view]}. Press V to change.`} onClick={(e) => { CAMERA_VIEW.mode = nextMode(CAMERA_VIEW.mode); window.dispatchEvent(new CustomEvent("kairos-camera-view", { detail: CAMERA_VIEW.mode })); e.currentTarget.blur(); }} className="absolute right-3 top-[290px] z-[100001] min-h-11 rounded-full border border-white/20 bg-[#21152e]/95 px-3 text-xs font-black text-white shadow-lg hover:bg-[#33204a]">View · {CAMERA_LABEL[view]} <span className="opacity-60">V</span></button>}
-    {!overview && !touchLayout && view === "first" && <p data-hud="camera-hint" className="pointer-events-none absolute bottom-[120px] left-1/2 z-[100001] -translate-x-1/2 rounded-full bg-black/45 px-3 py-1 text-xs font-bold text-white">W/S walk · A/D or drag to turn · F punch · V change view</p>}
+    {!overview && <Slot name="tools"><button type="button" data-hud="camera-view" aria-label={`Camera view: ${CAMERA_LABEL[view]}. Press V to change.`} onClick={(e) => { CAMERA_VIEW.mode = nextMode(CAMERA_VIEW.mode); window.dispatchEvent(new CustomEvent("kairos-camera-view", { detail: CAMERA_VIEW.mode })); e.currentTarget.blur(); }} className="absolute right-3 top-[290px] z-[100001] min-h-11 rounded-full border border-white/20 bg-[#21152e]/95 px-3 text-xs font-black text-white shadow-lg hover:bg-[#33204a]">View · {CAMERA_LABEL[view]} <span className="opacity-60">V</span></button></Slot>}
+    {!overview && INPUT.mode !== "touch" && view === "first" && <p data-hud="camera-hint" className="pointer-events-none absolute bottom-[120px] left-1/2 z-[100001] -translate-x-1/2 rounded-full bg-black/45 px-3 py-1 text-xs font-bold text-white">W/S walk · A/D or drag to turn · F punch · V change view</p>}
     {!overview && map.art === "london" && <CityBroadcast {...news} />}
   </>;
 }

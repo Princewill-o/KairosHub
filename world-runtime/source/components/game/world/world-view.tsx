@@ -689,10 +689,10 @@ export function WorldView({
       className="relative h-full w-full touch-none overflow-hidden bg-[#0d1726] select-none"
     >
       <canvas ref={phaseCanvas} data-hud="portal-phase" aria-hidden className="pointer-events-none absolute inset-0 z-[99990] h-full w-full" style={{ opacity: 0, imageRendering: "pixelated" }} />
-      {!touch && <details data-hud="settings" data-tone="ink" aria-label="Graphics settings" className="absolute bottom-14 left-3 z-[100000] flex max-w-[calc(100%-1.5rem)] flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-white/20 bg-[#13203a]/95 px-3 py-2 text-xs text-white" onPointerDown={e=>e.stopPropagation()}>
-        <summary className="cursor-pointer py-1 font-bold">Settings</summary>
+      <Slot name="tools"><details data-hud="settings" data-tone="ink" aria-label="Graphics settings" className="absolute bottom-14 left-3 z-[100000] flex max-w-[calc(100%-1.5rem)] flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-white/20 bg-[#13203a]/95 px-3 py-2 text-xs text-white" onPointerDown={e=>e.stopPropagation()}>
+        <summary className="cursor-pointer py-1 font-bold">Graphics</summary>
         <label>Graphics <select aria-label="3D graphics quality" value={quality} onChange={e=>{const next=readVisualQuality(e.target.value);setQuality(next);try{localStorage.setItem("world-graphics",next);}catch{/* Optional. */}}} className="ml-1 min-h-9 rounded bg-[#243c4b] px-1 font-bold text-white"><option value="auto">Balanced</option><option value="cinematic">Cinematic · more GPU</option><option value="low">Performance</option></select></label>
-      </details>}
+      </details></Slot>
       <div
         ref={layer}
         data-world
@@ -801,9 +801,9 @@ export function WorldView({
       </div></Slot>
 
       {(world.status === "offline" || world.status === "reconnecting") && (
-        <div className="pointer-events-none absolute inset-x-0 top-20 mx-auto w-fit rounded-full bg-[#ffd166] px-4 py-2 text-sm font-black text-[#0d1726]" role="status">
+        <Slot name="toast"><div className="pointer-events-none absolute inset-x-0 top-20 mx-auto w-fit rounded-full bg-[#ffd166] px-4 py-2 text-sm font-black text-[#0d1726]" role="status">
           {world.status === "offline" ? "You're offline. Keep walking, we'll sync when you're back." : "Reconnecting…"}
-        </div>
+        </div></Slot>
       )}
       {world.status === "full" && (
         <div className="absolute inset-0 grid place-items-center bg-black/70 p-6 text-center">
@@ -828,14 +828,14 @@ export function WorldView({
             onClick={enter}
             className="arcade-btn pointer-events-auto min-h-11 max-w-[calc(100%-7rem)] rounded-2xl bg-[#f2d9a6] px-4 py-2.5 text-center text-xs leading-snug font-black whitespace-normal text-[#0d1726] sm:max-w-md sm:rounded-full sm:px-6 sm:text-sm"
           >
-            {near.label} {touch ? "" : `(${keyLabel(boundKey("interact"))})`}
+            {near.label}{touch ? null : <kbd>{keyLabel(boundKey("interact"))}</kbd>}
           </button>
         </div></Slot>
       )}
 
       <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         {touch ? null : (
-          <p data-hud="hint" data-tone="ink" className="max-w-[min(78%,30rem)] rounded-xl bg-black/60 px-3 py-2 text-[10px] text-[#d8d4e0] sm:text-xs">{(() => { const K = (id: string) => keyLabel(boundKey(id)), move = `${K("forward")}${K("left")}${K("back")}${K("right")}`; return car ? `${K("forward")} accelerate · ${K("back")} reverse · ${K("left")} ${K("right")} steer · ${K("jump")} brake` : isChurchMap(map.id) ? `${move} move · ${K("turnLeft")} ${K("turnRight")} turn · ${K("run")} run · ${K("sit")} sit in a pew · ${K("hands")} hands · ${K("interact")} use` : `${move} move · ${K("turnLeft")} ${K("turnRight")} turn · ${K("run")} run · ${K("jump")} jump · ${K("talk")}/${K("push")} hands · ${K("interact")} use · ${K("phone")} phone`; })()}</p>
+          <p key={`${map.id}${car}`} data-hud="hint" data-tone="ink" className="max-w-[min(78%,30rem)] rounded-xl bg-black/60 px-3 py-2 text-[10px] text-[#d8d4e0] sm:text-xs">{(() => { const K = (id: string) => keyLabel(boundKey(id)), move = `${K("forward")}${K("left")}${K("back")}${K("right")}`; return car ? `${K("forward")} accelerate · ${K("back")} reverse · ${K("left")} ${K("right")} steer · ${K("jump")} brake` : isChurchMap(map.id) ? `${move} move · ${K("turnLeft")} ${K("turnRight")} turn · ${K("run")} run · ${K("sit")} sit in a pew · ${K("hands")} hands · ${K("interact")} use` : `${move} move · ${K("turnLeft")} ${K("turnRight")} turn · ${K("run")} run · ${K("jump")} jump · ${K("talk")}/${K("push")} hands · ${K("interact")} use · ${K("phone")} phone`; })()}</p>
         )}
       </div>
     </div>

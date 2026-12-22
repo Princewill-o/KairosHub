@@ -221,6 +221,7 @@ export function workplaceMap(id: string): WorldMap | null {
   if (!w) return null;
   const g = new Grid(26, 20, ".");
   g.border("#");
+  const practical = ["pizzazz", "tescow"].includes(id);
   if (id === "pizzazz") {
     // Collision for the Blender pizzeria (public/world3d/pizzazz-interior.glb).
     g.fill(1, 1, 24, 1, "|");            // back prep counters
@@ -236,7 +237,6 @@ export function workplaceMap(id: string): WorldMap | null {
   g.fill(18, 14, 5, 1, "s");
   g.set(20, 12, "o");
   g.set(2, 2, "p"); g.set(23, 2, "p");
-  const practical = ["pizzazz", "tescow"].includes(id);
   if (!practical) {
     // Perimeter storage and a planted break corner leave the work aisles clear.
     g.fill(4, 1, 3, 1, "b");

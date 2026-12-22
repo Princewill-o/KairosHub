@@ -44,4 +44,5 @@
 
 .safe-probe { position: fixed; visibility: hidden; pointer-events: none; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
 /* On touch the game's own menu holds these, so the whole screen is the world. */
-@media (pointer: coarse) { .kairos-world-shell .world-dock, .kairos-world-shell .world-location { display: none !important; } }
+/* Everything on this bar now lives in the game's own menu, on every screen. */
+.kairos-world-shell .world-dock, .kairos-world-shell .world-location { display: none !important; }
