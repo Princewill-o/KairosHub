@@ -7,7 +7,7 @@ import * as THREE from "three";
 import { prop } from "./world/props3d";
 import { carved } from "./soft-shapes";
 
-export type AnimalKind = "sheep" | "lamb" | "lion" | "bear" | "donkey" | "goat" | "camel" | "horse" | "ox" | "dog" | "puppy" | "cat" | "pigeon" | "dove" | "duck" | "hen" | "squirrel";
+export type AnimalKind = "sheep" | "lamb" | "lion" | "bear" | "donkey" | "goat" | "camel" | "horse" | "ox" | "dog" | "puppy" | "cat" | "pigeon" | "dove" | "duck" | "hen" | "squirrel" | "giraffe" | "zebra";
 export interface Animal { object: THREE.Group; play: (mode: "idle" | "walk" | "run" | "eat" | "roar" | "sit" | "fly") => void; update: (t: number) => void; dispose: () => void }
 interface Four { body: [number, number, number]; leg: number; thick: number; coat: string; dark: string; muzzle: string; neck: [number, number]; head: [number, number, number]; ears: "up" | "flop" | "round" | "long"; tail: "tuft" | "bush" | "stub" | "curl" | "long"; horns?: "goat" | "ox"; hump?: boolean; mane?: string; load?: string; patch?: string }
 const FOUR: Partial<Record<AnimalKind, Four>> = {
@@ -20,6 +20,8 @@ const FOUR: Partial<Record<AnimalKind, Four>> = {
   dog: { body: [0.22, 0.22, 0.46], leg: 0.23, thick: 0.065, coat: "#d9a05c", dark: "#a36d36", muzzle: "#fbeedb", neck: [0.13, 0.12], head: [0.2, 0.18, 0.2], ears: "flop", tail: "curl", patch: "#fbeedb" },
   puppy: { body: [0.17, 0.17, 0.3], leg: 0.13, thick: 0.055, coat: "#f1e3cb", dark: "#8a5c3a", muzzle: "#ffffff", neck: [0.08, 0.1], head: [0.2, 0.18, 0.18], ears: "flop", tail: "curl", patch: "#8a5c3a" },
   cat: { body: [0.16, 0.17, 0.36], leg: 0.17, thick: 0.045, coat: "#6f6a78", dark: "#4b4754", muzzle: "#f4efe8", neck: [0.09, 0.09], head: [0.18, 0.16, 0.15], ears: "up", tail: "long" },
+  giraffe: { body: [0.44, 0.52, 0.95], leg: 1.05, thick: 0.12, coat: "#f0c063", dark: "#a8682f", muzzle: "#fbe6bd", neck: [1.55, 0.2], head: [0.21, 0.22, 0.44], ears: "round", tail: "tuft", mane: "#a8682f", patch: "#c98a3f" },
+  zebra: { body: [0.4, 0.44, 0.92], leg: 0.6, thick: 0.11, coat: "#fbfaf5", dark: "#2f2a35", muzzle: "#3a3440", neck: [0.44, 0.23], head: [0.21, 0.24, 0.44], ears: "up", tail: "tuft", mane: "#2f2a35", patch: "#4a4452" },
   squirrel: { body: [0.1, 0.12, 0.19], leg: 0.06, thick: 0.03, coat: "#b8683a", dark: "#8f4a26", muzzle: "#f7e7d3", neck: [0.05, 0.06], head: [0.11, 0.1, 0.12], ears: "up", tail: "bush" },
 };
 const mats = new Map<string, THREE.MeshStandardMaterial>();

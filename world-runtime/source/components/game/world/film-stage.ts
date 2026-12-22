@@ -2,7 +2,7 @@
 import * as THREE from "three";
 import type { Act, Film, Fx, Role, Step, V3 } from "@/game/core/film";
 import type { Avatar } from "@/game/core/cosmetics";
-import { CHARACTERS } from "@/game/core/story-cast";
+import { personOf } from "../../../../walk-cast";
 import { buildCharacter, type Character3D } from "../kairos-human3d";
 import { skinLook } from "../skin-look";
 import { buildFigure } from "../biblical-figure3d";
@@ -19,7 +19,7 @@ const TALKABLE = /^(idle|think|sit|read|sad)$/;
 export function createStage(film: Film, avatar: Avatar, reduced: boolean): Stage {
   const coarse = matchMedia("(pointer: coarse)").matches, renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance", preserveDrawingBuffer: location.search.includes("filmfreeze") });
   renderer.setPixelRatio(Math.min(coarse ? 1.6 : 2, devicePixelRatio)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.outputColorSpace = THREE.SRGBColorSpace;
-  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(36, 16 / 9, 0.1, 160), L = LIGHT[film.mood ?? "day"], land = film.place === "land", middle = land ? new THREE.Vector3(15, 0, 10) : new THREE.Vector3(0, 0, 0);
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(36, 16 / 9, 0.1, 160), L = LIGHT[film.mood ?? "day"], land = film.place === "land" || film.place === "walk", middle = land ? new THREE.Vector3(15, 0, 10) : new THREE.Vector3(0, 0, 0);
   scene.add(new THREE.HemisphereLight(L[0], L[1], L[2])); const sun = new THREE.DirectionalLight(L[3], L[4]), reach = land ? 15 : 7.5; sun.position.set(middle.x + 6, 12, middle.z + 8); sun.target.position.copy(middle); sun.castShadow = true; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.035; sun.shadow.mapSize.set(coarse ? 1024 : 2048, coarse ? 1024 : 2048); Object.assign(sun.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 1, far: 50 }); scene.add(sun, sun.target);
   const set = buildFilmSet(film, reduced); scene.add(set.object); scene.background = new THREE.Color(set.sky); if (land || ["street", "park", "playground"].includes(film.place)) scene.fog = new THREE.Fog(set.sky, land ? 26 : 16, land ? 70 : 44);
   const cast = new Map<string, Player>(), crowds = new Map<string, Crowd>(); let alive = true, time = 0, stepAt = 0, stepLen = 4, step: Step = film.steps[0], pending: { at: number; run: () => void }[] = [], shake = 0, speaker: Player | null = null;
@@ -30,14 +30,14 @@ export function createStage(film: Film, avatar: Avatar, reduced: boolean): Stage
   const enter = async (r: Role) => {
     let o: THREE.Object3D, c: Character3D | undefined, a: Animal | undefined, car = false; const [kind, id] = r.who.split(":");
     if (kind === "animal") { a = animal(id as AnimalKind); o = a.object; o.scale.setScalar(r.h ?? 1); } else if (kind === "car") { o = filmCar(id || "#c8664a"); car = true; }
-    else { c = r.who === "you" ? await buildCharacter(avatar, r.h ?? 1.6) : CHARACTERS[r.who] ? await buildFigure(CHARACTERS[r.who].costume, r.h ?? CHARACTERS[r.who].height ?? 1.15) : await buildCharacter(lookFor(r.who), r.h ?? 1.6, null, "avatar", r.kin ? { skin: skinLook(avatar).skin } : undefined); o = c.object; }
+    else { c = r.who === "you" ? await buildCharacter(avatar, r.h ?? 1.6) : personOf(r.who) ? await buildFigure(personOf(r.who)!.costume, r.h ?? personOf(r.who)!.height ?? 1.15) : await buildCharacter(lookFor(r.who), r.h ?? 1.6, null, "avatar", r.kin ? { skin: skinLook(avatar).skin } : undefined); o = c.object; }
     if (!alive) { c?.dispose(); a?.dispose(); return; }
     o.position.set(r.at[0], r.y ?? 0, r.at[1]); scene.add(o); const p: Player = { o, c, a, role: r, pose: "idle", to: null, speed: 1.5, then: "idle", yaw: 0, held: null, car }; cast.set(r.id, p); pose(p, r.pose ?? "idle"); hold(p, r.prop);
   };
   const act = (x: Act) => {
     const crowd = crowds.get(x.who); if (crowd) { if (x.play) crowd.play(x.play); return; }
     const p = cast.get(x.who); if (!p) return; if (x.prop !== undefined) hold(p, x.prop); if (x.y !== undefined) p.o.position.y = x.y;
-    if (x.to) { p.to = new THREE.Vector3(x.to[0], p.o.position.y, x.to[1]); p.speed = (x.run ? 3.4 : 1.35) * (p.car ? 3 : 1) * Math.max(0.8, (p.role.h ?? CHARACTERS[p.role.who]?.height ?? 1.3) / 1.4); p.then = x.then ?? x.play ?? "idle"; pose(p, x.run ? "run" : "walk"); if (reduced) { p.o.position.copy(p.to); p.to = null; pose(p, p.then); } }
+    if (x.to) { p.to = new THREE.Vector3(x.to[0], p.o.position.y, x.to[1]); p.speed = (x.run ? 3.4 : 1.35) * (p.car ? 3 : 1) * Math.max(0.8, (p.role.h ?? personOf(p.role.who)?.height ?? 1.3) / 1.4); p.then = x.then ?? x.play ?? "idle"; pose(p, x.run ? "run" : "walk"); if (reduced) { p.o.position.copy(p.to); p.to = null; pose(p, p.then); } }
     else if (x.play) pose(p, x.play);
     const f = spot(x.face, x.to ? new THREE.Vector3(x.to[0], 0, x.to[1]) : p.o.position); if (f !== null) { if (x.to) p.role = { ...p.role, face: x.face }; p.yaw = f; }
   };

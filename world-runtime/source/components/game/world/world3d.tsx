@@ -39,6 +39,7 @@ import { PROP_GLOW, PROP_SOLID, prop, propsReady } from "./props3d";
 import { carved, tapered } from "../soft-shapes";
 import { backdropFor, dressWorld } from "./world-dress";
 import { addWildlife } from "./wildlife3d";
+import { buildGrandLobby, buildLand } from "./lands3d";
 import { newestMessage } from "../../../../../public/kharis-messages.mjs";
 import { FX_MATERIALS } from "../person-fx3d";
 import { LIGHT, SUN_OFFSET, toonFragment, type Phase } from "@/game/core/world-light";
@@ -2214,7 +2215,7 @@ export function World3D({
 
     // ?time=day|dusk|night previews the lighting; otherwise it follows UK time.
     const forced = map.story ? "day" : new URLSearchParams(window.location.search).get("time");
-    let phase = forced === "day" || forced === "dusk" || forced === "night" ? forced : ukPhase();
+    let phase = map.land && map.land.kind !== "town" ? (["bethlehem", "olive-garden", "worship-field"].includes(map.land.id) ? "dusk" : "day") : forced === "day" || forced === "dusk" || forced === "night" ? forced : ukPhase();
     const lamp0 = LIGHT[indoors ? "indoors" : phase as Phase];
     toneTo(indoors ? "indoors" : phase as Phase);
     const hemi = new THREE.HemisphereLight(lamp0.above, lamp0.below, lamp0.ambient);
@@ -2256,16 +2257,18 @@ export function World3D({
     if(london) for(const thing of buildLondon().things) if(thing.kind==="station")
       for(let y=thing.y;y<thing.y+thing.h;y++) for(let x=thing.x;x<thing.x+thing.w;x++) stationHoles.add(`${x},${y}`);
     if(map.island) for(let y=STREET_STAIRS.y;y<STREET_STAIRS.y+STREET_STAIRS.h;y++) for(let x=STREET_STAIRS.x;x<STREET_STAIRS.x+STREET_STAIRS.w;x++) stationHoles.add(`${x},${y}`);
-    if (!indoors && !map.story) {
+    if (map.look !== undefined || map.grand || map.land) CAMERA_VIEW.yaw = map.look ?? -Math.PI / 2;
+    const scenery = map.land ? buildLand(world, map, { bend, light: quality === "low" }) : map.corners?.length ? buildLand(world, map, { bend, light: quality === "low", only: map.corners }) : map.grand ? buildGrandLobby(world, map, { bend: () => {}, light: quality === "low" }) : null;
+    if (!indoors && !map.story && !map.land) {
       const ground=groundMesh(tiles, highland,stationHoles,map.id === "woodland");
       const disposeTexture=london?applyGroundStyle(ground):()=>{};
       disposeGroundStyle=()=>{disposeTexture();ground.material.dispose();};
       world.add(ground);
     }
-    const dressed = dressWorld(scene, world, map, { bend, holes: stationHoles, indoors: indoors && !map.story, outdoors: !indoors && (!map.story || isGreen(landFor(map.story.id, map.story.chapter))), built: isChurchMap(map.id) || map.id === "workplace-pizzazz", tall: isChurchMap(map.id), plant: (x, z) => prop(world, "house-plant", x, z) });
-    const wildlife = !indoors && !map.story ? addWildlife(world, map, { bend, from: { x: Math.floor(PLAYER.x / TILE), y: Math.floor(PLAYER.y / TILE) }, light: quality === "low" }) : null;
+    const dressed = dressWorld(scene, world, map, { bend, holes: stationHoles, indoors: indoors && !map.story && !map.grand, outdoors: !indoors && !map.land && (!map.story || isGreen(landFor(map.story.id, map.story.chapter))), built: isChurchMap(map.id) || map.id === "workplace-pizzazz", tall: isChurchMap(map.id), plant: (x, z) => prop(world, "house-plant", x, z) });
+    const wildlife = !indoors && !map.story && !map.land ? addWildlife(world, map, { bend, from: { x: Math.floor(PLAYER.x / TILE), y: Math.floor(PLAYER.y / TILE) }, light: quality === "low" }) : null;
     const signals = london ? streetSignals(world) : [];
-    if (!indoors && !map.story) {
+    if (!indoors && !map.story && !map.land) {
       // A landscaped apron keeps the following camera above scenery at the edge.
       const apron = (x0: number, z0: number, x1: number, z1: number) => box(world, "#63765b", x0, -0.7, z0, x1, -0.35, z1);
       if (map.island) {
@@ -2301,7 +2304,7 @@ export function World3D({
       bendAll(buildStoryLand(world, landFor(map.story.id, map.story.chapter)));
       setStoryLoading(false);
     } else if (indoors) {
-      if (map.kind !== "train") interior(world, map, jobs, station);
+      if (map.kind !== "train" && !map.grand) interior(world, map, jobs, station);
       if (map.lobby) lobbyDecor(world, map);
       if (map.kind === "home") {
         const style = Number(map.art?.split("-")[1] ?? 0);
@@ -2367,6 +2370,8 @@ export function World3D({
         world.add(train);
         spinners.push(train);
       }
+    } else if (map.land) {
+      /* Everything here comes from buildLand. */
     } else if (outdoors) {
       for (let y = 0; y < map.rows; y++)
         for (let x = 0; x < map.cols; x++) {
@@ -3075,7 +3080,7 @@ export function World3D({
 
     let disposed = false;
     const mountainMaterials: THREE.Material[] = [];
-    if (!indoors && !map.story) jobs.push(loader.loadAsync("/world3d/mountain-surround.glb?v=lowpoly-tunnels-1").then(asset => {
+    if (!indoors && !map.story && !map.land) jobs.push(loader.loadAsync("/world3d/mountain-surround.glb?v=lowpoly-tunnels-1").then(asset => {
       if (disposed) {
         asset.scene.traverse(node => {
           if (!(node instanceof THREE.Mesh)) return;
@@ -3737,11 +3742,11 @@ export function World3D({
       }
       doorLight.intensity = (litDoor?.open ?? 0) * 2.4;
       if (!indoors) {
-        phase = forced === "day" || forced === "dusk" || forced === "night" ? forced : ukPhase();
+        phase = map.land && map.land.kind !== "town" ? (["bethlehem", "olive-garden", "worship-field"].includes(map.land.id) ? "dusk" : "day") : forced === "day" || forced === "dusk" || forced === "night" ? forced : ukPhase();
         const blend = 1 - Math.exp(-dt * 1.5);
         const night = phase === "night", dusk = phase === "dusk", l = LIGHT[phase as Phase];
         toneTo(phase as Phase, blend);
-        (scene.background as THREE.Color).lerp(lightingColour.set(l.sky), blend);
+        (scene.background as THREE.Color).lerp(lightingColour.set(map.land && map.land.kind !== "town" ? map.land.pal.sky : l.sky), blend);
         if (scene.fog instanceof THREE.Fog) scene.fog.color.copy(scene.background as THREE.Color);
         hemi.color.lerp(lightingColour.set(l.above), blend);
         hemi.groundColor.lerp(lightingColour.set(l.below), blend);
@@ -3755,7 +3760,7 @@ export function World3D({
       if (!indoors && now >= nextWeather) {
         nextWeather = now + 10_000;
         // Bible stories are always clear, so the scene reads at every zoom.
-        weatherKind = map.story ? "Sunny" : weatherAt(new Date()).kind;
+        weatherKind = map.land && map.land.kind !== "town" ? (map.land.snow ? "Snow" : "Sunny") : map.story ? "Sunny" : weatherAt(new Date()).kind;
         precipitation.visible = !reduce && ["Light rain", "Drizzle", "Snow"].includes(weatherKind);
         precipitationMaterial.size = weatherKind === "Snow" ? 0.09 : 0.045;
         if (scene.fog instanceof THREE.Fog) { scene.fog.near = weatherKind === "Fog" ? 18 : 34; scene.fog.far = weatherKind === "Fog" ? 46 : 70; }
@@ -3872,8 +3877,8 @@ export function World3D({
       const fx = Math.cos(CAMERA_VIEW.yaw), fz = Math.sin(CAMERA_VIEW.yaw), jumpY = p.jumpHeight ?? 0;
       const sitDrop = SEAT.seat ? 0.32 : 0;
       if (view === "behind") {
-        camera.position.set(mx - fx * 3.1, 2.05 + jumpY - sitDrop, mz - fz * 3.1);
-        camera.lookAt(mx + fx * 2.2, 0.95 + jumpY, mz + fz * 2.2);
+        camera.position.set(mx - fx * (map.grand ? 4 : 3.1), (map.grand ? 1.75 : 2.05) + jumpY - sitDrop, mz - fz * (map.grand ? 4 : 3.1));
+        camera.lookAt(mx + fx * 2.2, (map.grand ? 2.05 : 0.95) + jumpY, mz + fz * 2.2);
       } else if (view === "first") {
         const bob = p.walking && !reduce ? Math.sin(secs * 9) * 0.025 : 0;
         camera.position.set(mx + fx * 0.12, 1.02 + jumpY + bob - sitDrop, mz + fz * 0.12);
@@ -4503,7 +4508,7 @@ export function World3D({
         }
       }
       for (const c of cyclists) seatRider(c.body, c.bike, c.body.root.rotation.y, c.moving, secs * 8 + c.at * 10);
-      dressed(reduce ? 0 : secs, camera); wildlife?.update(secs, { x: PLAYER.x / TILE, z: PLAYER.y / TILE }, reduce);
+      dressed(reduce ? 0 : secs, camera); scenery?.update(secs, reduce); wildlife?.update(secs, { x: PLAYER.x / TILE, z: PLAYER.y / TILE }, reduce);
       presentation.render(dt * 1000);
       raf = requestAnimationFrame(frame);
     };
@@ -4578,7 +4583,7 @@ export function World3D({
       renderer.domElement.removeEventListener("click", onClick);
       renderer.domElement.removeEventListener("wheel", onWheel);
       renderer.domElement.removeEventListener("webglcontextlost",contextLost);
-      presentation.dispose(); wildlife?.dispose();
+      presentation.dispose(); wildlife?.dispose(); scenery?.dispose();
       if (VEIL.take === takeVeil) VEIL.take = null;
       motionPreference.removeEventListener("change",motionChanged);
       sun.shadow.map?.dispose();

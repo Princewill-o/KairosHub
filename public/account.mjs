@@ -2,6 +2,7 @@
 // code we send. Uses the family backend (/api/family) so the same login opens the
 // family dashboard, Kharis branch sync and progress across devices.
 import { familyApi } from "./family-client.mjs";
+import { openPlayers, releaseSync } from "./players.mjs";
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
@@ -10,7 +11,8 @@ export function mountAccount(root, { mode = "signin", query = "" } = {}) {
   const q = new URLSearchParams(query);
   const page = (inner) => {
     if (dead) return;
-    root.innerHTML = `<main class="acc-page"><a class="acc-back" href="#landing">‹ Kairos home</a><section class="acc-card"><img class="acc-logo" src="/brand/kairos-life-wordmark-game.png" alt="Kairos Life">${inner}</section><p class="acc-verse">“The LORD bless thee, and keep thee.” <b>Numbers 6:24</b></p></main>`;
+    root.innerHTML = `<main class="acc-page"><a class="acc-back" href="#landing">‹ Kairos home</a><section class="acc-card"><img class="acc-logo" src="/brand/kairos-life-wordmark-game.png" alt="Kairos Life">${inner}</section><button type="button" class="acc-btn acc-soft acc-players">Players on this device</button><p class="acc-verse">“The LORD bless thee, and keep thee.” <b>Numbers 6:24</b></p></main>`;
+    root.querySelector(".acc-players").onclick = () => openPlayers({ logout: () => familyApi("/logout", {}) });
   };
   const say = (text, good = false) => { const el = root.querySelector("[data-acc-msg]"); if (el) { el.textContent = text; el.className = good ? "acc-msg good" : "acc-msg"; el.focus(); } };
 
@@ -44,7 +46,7 @@ export function mountAccount(root, { mode = "signin", query = "" } = {}) {
     f.onsubmit = async (e) => {
       e.preventDefault();
       const b = f.querySelector("[type=submit]"); b.disabled = true;
-      try { const r = await familyApi("/verify", { email, code: new FormData(f).get("code") }); signedIn(r.parent, true); }
+      try { const r = await familyApi("/verify", { email, code: new FormData(f).get("code") }); releaseSync(localStorage); signedIn(r.parent, true); }
       catch (err) { say(err.message); } finally { b.disabled = false; }
     };
     root.querySelector("#acc-resend").onclick = async (e) => {
@@ -81,7 +83,7 @@ export function mountAccount(root, { mode = "signin", query = "" } = {}) {
       try {
         const r = await familyApi(up ? "/signup" : "/login", { email, password: d.get("password"), ...(up ? { name: d.get("name"), age: Number(d.get("age")), consent: d.get("consent") === "on" } : {}) });
         if (r.verify) verify(r.email || email);
-        else signedIn(r.parent, up);
+        else { releaseSync(localStorage); signedIn(r.parent, up); }
       } catch (err) {
         if (err.data?.verify) verify(err.data.email || email, "", err.message);
         else say(err.message);

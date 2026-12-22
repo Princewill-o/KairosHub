@@ -1,0 +1,20 @@
+/** Costumes for the Bible Walk: the kids' walk cast, plus the prophets, judges and kings it doesn't have. Our own designs. */
+import { CHARACTERS, type Costume } from "./source/game/core/story-cast";
+import { castMember } from "./kids-cast";
+type Member = { name: string; costume: Costume; height?: number };
+const GREY = "#d8d5cb", INK = "#241a18", SKINS = ["#a6734d", "#8a5a3c", "#c08b62", "#6e4630", "#b98660"]; let n = 0;
+const man = (name: string, robe: string, mantle?: string, more: Partial<Costume> = {}, height = 1.15): Member => ({ name, height, costume: { skin: SKINS[n++ % 5], hair: "curly", hairColor: INK, beard: "short", robe, sash: "#6a4527", ...(mantle ? { mantle } : {}), ...more } });
+const old = (name: string, robe: string, mantle?: string, more: Partial<Costume> = {}) => man(name, robe, mantle, { hairColor: GREY, beard: "full", ...more });
+const woman = (name: string, robe: string, veil = "#eadfc6"): Member => ({ name, height: 1.1, costume: { skin: SKINS[n++ % 5], hair: "long", hairColor: INK, robe, sash: "#b8893c", head: "veil", veil } });
+const king = (name: string, robe: string, mantle: string) => man(name, robe, mantle, { beard: "full", trim: "#e2b13a", sash: "#e2b13a", head: "crown" });
+export const WALK_CAST: Record<string, Member> = {
+  hagar: woman("Hagar", "#c97a3f", "#f0d9a6"), lot: man("Lot", "#7a8a5a", "#c9a15a"), rebekah: woman("Rebekah", "#4f8a8a", "#f2dcc0"), rachel: woman("Rachel", "#b05a7a", "#f0e4cc"), "isaac-man": man("Isaac", "#c9a06a", "#6f8f5a"), caleb: man("Caleb", "#8f5a3a", "#d9b45a", { build: "broad" }), balaam: old("Balaam", "#6a4a8a", "#d9c07a", { head: "turban", veil: "#d9c07a", prop: "staff" }),
+  ehud: man("Ehud", "#5f7a4a", "#8a5a3c"), deborah: woman("Deborah", "#7a3f8a", "#e8c97a"), jephthah: man("Jephthah", "#8a4a3a", undefined, { armour: true, prop: "spear" }), samson: man("Samson", "#c9873f", undefined, { hair: "long", beard: "full", build: "broad" }, 1.28),
+  jonathan: man("Jonathan", "#3f6f9e", "#c9a03f", { beard: undefined, trim: "#e2b13a" }), abigail: woman("Abigail", "#a84f6a", "#f2e0b8"), joab: man("Joab", "#7a3f3f", undefined, { armour: true, prop: "sword" }), nathan: old("Nathan", "#5a6f7a", "#d9c9a4", { prop: "staff" }), absalom: man("Absalom", "#c0503a", "#e2b13a", { hair: "long", beard: undefined }),
+  asa: king("King Asa", "#4f7a9a", "#d9c07a"), elisha: man("Elisha", "#a9824f", "#6a7a4a", { hair: "bald", beard: "full", prop: "staff" }), jehu: man("Jehu", "#8a3a3a", undefined, { armour: true, head: "helmet" }), joash: { ...king("King Joash", "#d9c9a0", "#7a4a8a"), height: 0.86 }, hezekiah: king("King Hezekiah", "#e6d9b8", "#2f6f8a"), josiah: king("King Josiah", "#efe0bc", "#4f8a5a"),
+  singer: man("A temple singer", "#f4ead0", "#4a78b0", { beard: undefined, trim: "#e2b13a", prop: "scroll" }), job: old("Job", "#8a8078", undefined, { hair: "long" }), isaiah: old("Isaiah", "#b8703f", "#f0e0bc", { prop: "scroll" }), jeremiah: man("Jeremiah", "#5a5f7a", "#8a6a4a", { hair: "long" }), ezekiel: old("Ezekiel", "#3f7a7a", "#e2c98a", { prop: "staff" }),
+  hosea: man("Hosea", "#a85a4a", "#e6d0a0"), joel: old("Joel", "#7a8f4a", "#d9b98a"), amos: man("Amos", "#9a7a52", undefined, { head: "wrap", veil: "#e6d6b4", prop: "staff" }), obadiah: man("Obadiah", "#6a5a8a", "#c9b07a"), micah: old("Micah", "#5f7a5a", "#e2cfa0"), nahum: man("Nahum", "#8a4a5a", "#d9c090"), habakkuk: old("Habakkuk", "#4a6a8a", "#c9a86a", { prop: "scroll" }), zephaniah: man("Zephaniah", "#7a4a7a", "#e2c98a"), haggai: old("Haggai", "#a9793f", "#efe0bc", { prop: "staff" }), zechariah: man("Zechariah", "#3f7a9a", "#e2d0a0", { prop: "scroll" }), malachi: old("Malachi", "#8a5a3a", "#d9d0b8", { prop: "scroll" }),
+  stephen: man("Stephen", "#e6dcc4", "#4f8a7a", { beard: undefined }), james: old("James", "#6f7f5a", "#d9c49a", { prop: "scroll" }),
+};
+/** Anybody a film can name: "w:<id>" is the Bible Walk wardrobe, anything else is the LTBS cast. */
+export const personOf = (who: string): Member | undefined => (who.startsWith("w:") ? WALK_CAST[who.slice(2)] ?? castMember(who.slice(2)) : (CHARACTERS as Record<string, Member>)[who]);

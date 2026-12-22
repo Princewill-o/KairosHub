@@ -1,0 +1,496 @@
+=GEN garden
+God makes everything|1,3,27,31 #creation @adam
+A garden and a friend|7,18,23 @adam
+The first lie|6,9,15
+Two brothers, two offerings|7,9 #field @cain
+Ten generations|24,29 #village @elder
+A world gone wrong|8,14,22 #ark @noah
+Into the ark|1,16,23 #ark
+The dove comes back|11,20 #ark
+The rainbow promise|13,16 #ark
+Noah's family spreads|1,32 #journey
+The tower of Babel|4,7,9 #city @elder
+Leave and I will bless you|1,2,3 #journey @abraham
+Lot chooses the plain|8,15 #hills
+Abram rescues Lot|14,19 #battle
+Count the stars|5,6 #night
+Hagar in the desert|11,13 #desert @hagar
+A new name|5,19 #tent @abraham
+Three visitors|2,14 #tent
+Sodom falls|17,24 #city @lot
+A king is warned in a dream|3,6 #palace @abraham
+Isaac is born|3,6 #tent @sarah
+God will provide a lamb|8,12,14 #mountain @abraham
+A burial cave for Sarah|4,19 #field
+A wife for Isaac|14,58,67 #well @rebekah
+Twins who wrestle|23,34 #tent @jacob
+Isaac digs again|22,24 #well @isaac
+The stolen blessing|22,35 #tent @jacob
+Jacob's ladder|12,16 #night
+Seven years for Rachel|20,25 #well
+A house full of sons|22,24 #tent @rachel
+Jacob slips away|3,49 #journey @jacob
+Wrestling until dawn|24,28 #night
+Brothers hug at last|4,10 #journey
+Trouble at Shechem|7,30 #village
+Back to Bethel|1,10 #hills
+Esau's family|1,8 #hills @elder
+The coat and the pit|3,28 #field @joseph
+Judah and Tamar|26 #village @judah
+Joseph says no|9,21 #palace @joseph
+Two dreams in prison|8,23 #prison
+Pharaoh's dreams|16,40 #palace
+Brothers come for bread|8,21 #palace
+Benjamin comes too|30,34 #palace
+The silver cup|16,33 #palace @judah
+I am Joseph|4,5,7 #palace @joseph
+Jacob goes to Egypt|3,29 #journey @jacob
+Pharaoh meets Jacob|7,12 #palace
+The younger first|15,19 #tent
+Blessings for twelve sons|10,28 #tent
+God meant it for good|20,24 #palace @joseph
+=EXO desert
+Slaves in Egypt|13,17 #city @hebrew
+The baby in the basket|3,10 #river @miriam
+The burning bush|2,5,14 #mountain @moses
+What is in your hand?|2,12 #mountain
+Bricks without straw|1,7 #city
+I will bring you out|6,7 #tent
+Water turns to blood|17,20 #river
+Frogs, lice and flies|15,22 #palace
+Hail on Egypt|1,26 #storm
+Three days of darkness|3,22 #night
+The last warning|4,7 #palace
+The Passover|7,13 #village
+Remember this day|3,21 #journey
+Through the Red Sea|13,21 #sea
+Miriam's song|1,20 #sea @miriam
+Bread from heaven|4,15 #desert @moses
+Water from the rock|6,11 #desert
+Jethro's good advice|18,21 #tent
+The mountain shakes|4,18 #mountain
+The ten commandments|3,12,18 #mountain
+Laws for fair treatment|24 #tent
+Care for the stranger|21,22 #tent
+An angel ahead of you|2,20 #journey
+The covenant meal|7,17 #mountain
+Make me a sanctuary|8,22 #tabernacle
+Curtains and boards|1,33 #tabernacle
+Lamps that never go out|20 #tabernacle
+Clothes for the priests|2,29 #tabernacle @aaron
+I will dwell among them|45 #tabernacle
+Holy to the Lord|15,30 #tabernacle
+Craftsmen filled with the Spirit|3,13 #tabernacle @moses
+The golden calf|4,26 #mountain
+Face to face|11,14,18 #tent
+The Lord, merciful and gracious|6,29 #mountain
+Everyone brings a gift|21,31 #tabernacle
+More than enough|5,7 #tabernacle
+The ark is made|1,17 #tabernacle
+The altar and the court|1,8 #tabernacle
+Finished exactly as told|42,43 #tabernacle
+The glory fills the tent|17,34 #tabernacle
+=LEV tabernacle
+The burnt offering|3,9 @aaron
+The grain offering|1,13
+The peace offering|1
+When you sin without knowing|27,31
+Confess it|5
+Make it right|4,13
+Holy portions|12
+Priests set apart|12,36
+Fire from the Lord|22,24
+Strange fire|1,3
+Clean and unclean|44,45
+After a birth|7,8
+Checking for leprosy|45 #village
+A leper made clean|2,20 #village
+Washing clean|31
+The Day of Atonement|10,30
+The life is in the blood|11
+Do not live like Egypt|4,5 @moses
+Love your neighbour|2,18
+You are mine|26
+Priests who come near|8 @aaron
+Only the best|20,31
+The feasts of the Lord|3,4 @moses
+Lamps and bread|2,22
+The year of Jubilee|10,17 #field
+If you walk with me|3,12 #field
+Promises kept|30
+=NUM desert
+Counting the people|2,46 @moses
+Every camp in its place|2,34 #tent
+The Levites serve|12 #tabernacle
+Carrying the holy things|15 #tabernacle
+Keeping the camp clean|6,7 #tent
+The Lord bless thee|24,25,26 #tabernacle @aaron
+Twelve days of gifts|89 #tabernacle
+The Levites washed|14 #tabernacle
+Follow the cloud|15,18 #journey @moses
+The silver trumpets|2,35 #journey
+Tired of manna|6,17 #tent
+Miriam speaks against Moses|3,13 #tent @miriam
+Twelve spies|27,30 #hills @caleb
+We should have trusted|8,18 #tent @joshua
+Tassels to remember|39,40 #tent @moses
+Korah's rebellion|3,32 #tent
+Aaron's rod blossoms|8 #tabernacle @aaron
+Priests and Levites|20 #tabernacle
+Water for cleansing|9 #tent @moses
+Moses strikes the rock|8,12
+The bronze serpent|8,9
+Balaam's donkey|28,31 #journey @balaam
+I cannot curse them|8,19 #mountain
+A star out of Jacob|17 #mountain
+Zeal at Peor|11 #tent @moses
+A new count|64,65 #tent
+Daughters who asked|7,18 #tent @hebrew
+Daily offerings|2 #tabernacle @moses
+Seventh month feasts|1 #tabernacle
+Keep your word|2 #tent
+War with Midian|49 #battle
+Two tribes stay east|23 #hills
+The journey so far|2,53 #journey
+Borders of the land|2 #hills
+Cities of refuge|11 #city
+The daughters marry|6 #village
+=DEU hills
+Remember the road|8,31 @moses
+Forty years, lacking nothing|7 #desert
+Moses sees the land|25,27 #mountain
+Teach your children|9,29 #tent
+The commandments again|6,7 #mountain
+Love the Lord your God|4,5,7 #tent
+Loved, not because you were many|7,9 #tent
+Not by bread alone|2,3 #desert
+Not because you are good|6 #desert
+What does God require?|12,18 #mountain
+Blessing or curse|18,26 #tent
+One place to worship|5 #tent
+No other gods|4 #tent
+A people set apart|2,22 #field
+Open your hand|7,11 #field
+Three feasts|16 #field
+A king who reads|18,19 #palace
+A prophet like Moses|15 #mountain
+Fair judgement|15 #city
+Do not be afraid in battle|3,4 #battle
+Justice and mercy|23 #city
+Help your neighbour|4 #field
+Keep your promises|21 #field
+Leave some for the poor|19,21 #field
+Honest weights|15 #city
+The first fruits|8,10 #field
+Stones on the mountain|5 #mountain
+Blessings and warnings|2,6
+Secret things belong to God|29
+Choose life|14,19
+Be strong and of good courage|6,8 @joshua
+The song of Moses|4,11 @moses
+The everlasting arms|27
+Moses goes home|5,10 #mountain
+=JOS battle
+Be strong|8,9 #tent @joshua
+Rahab hides the spies|11,18 #city @rahab
+Crossing the Jordan|15,17 #river @joshua
+Twelve stones|6,21 #river
+Take off your shoe|14,15
+The walls of Jericho|16,20 #city
+Achan's secret|11,20 #tent
+Ai falls|1
+The Gibeonites' trick|14 #tent
+The sun stands still|12,13
+The north is won|15,23
+Kings defeated|7 #hills
+Land still to take|1 #hills
+Give me this mountain|11,12 #mountain @caleb
+Judah's share|63 #hills @joshua
+Joseph's share|10 #hills
+Clear the forest|17,18 #hills
+Dividing the land|3 #tent
+Joshua's own town|49 #village
+Cities of refuge|9 #city
+Not one promise failed|45 #tent
+An altar called Witness|34 #river
+Hold fast|8,14 #tent
+As for me and my house|15,24 #tent
+=JDG battle
+Half finished|28 #hills @elder
+They forgot|10,16 #village
+Ehud and the king|9,15 #palace @ehud
+Deborah under the palm|4,9 #hills @deborah
+Deborah's song|3,31 #hills
+Gideon threshes in hiding|12,16 #field @gideon
+Three hundred men|7,20 #night
+Faint, yet pursuing|4,23 #journey
+The bramble king|14,15 #city @elder
+Trouble again|15,16 #village
+Jephthah's vow|30 #battle @jephthah
+Say Shibboleth|6 #river
+Samson is promised|5,18 #field @samson
+The lion and the honey|6,14 #hills
+Foxes and a jawbone|15 #field
+Samson's last prayer|28,30 #temple
+Micah's idol|6 #village @elder
+Dan takes a priest|24 #journey
+A dark night at Gibeah|30 #village
+War between brothers|28 #battle
+No king in Israel|25 #village
+=RUT field
+Where you go, I will go|16,17 #journey @ruth
+In Boaz's field|10,12
+At the threshing floor|9,11 #night
+A baby named Obed|14,17 #village @naomi
+=1SA hills
+Hannah's prayer|10,27 #temple @hannah
+Hannah sings|2,8 #temple
+Speak, Lord|9,10 #night @samuel
+The ark is taken|11,22 #battle @eli
+Dagon falls|4 #temple @elder
+The ark comes home|12,20 #field
+Ebenezer|3,12 @samuel
+Give us a king|5,7 #village
+Saul looks for donkeys|17,20 #journey @saul
+Saul is anointed|1,6 #journey
+Saul saves a city|6,13 #battle
+Samuel's farewell|20,24 @samuel
+Saul will not wait|12,14 #battle
+Jonathan climbs|6 #mountain @jonathan
+To obey is better|22 #battle @samuel
+The Lord looks on the heart|7,12 #village
+David and Goliath|37,45,47 #battle @david
+Jonathan's friendship|1,3 #palace
+David escapes|10,12 #night
+The arrow signal|22,42 #field @jonathan
+Holy bread|6 #tabernacle @david
+The cave of Adullam|2 #cave
+David rescues Keilah|2,16 #battle
+Saul in the cave|6,10 #cave
+Abigail's wisdom|3,32 #journey @abigail
+The spear and the jug|9,12 #night @david
+Living among enemies|1 #city
+Saul at Endor|6 #night @saul
+Sent home from battle|6 #tent @david
+David strengthened himself|6,8 #village
+Saul's last battle|4,6 #battle @saul
+=2SA palace
+How are the mighty fallen|19,26 #hills @david
+King over Judah|4 #hills
+Abner changes sides|1 #palace
+Justice for Ishbosheth|9,11
+Jerusalem, city of David|7,10 #city
+Dancing before the ark|14,21 #city
+A house for ever|13,16
+David wins and rules fairly|15 #battle
+A seat for Mephibosheth|7,13
+Be of good courage|12 #battle @joab
+David takes what is not his|4,27 @david
+Thou art the man|7,13 @nathan
+A family torn|15 @elder
+Absalom comes back|14,33
+Absalom steals hearts|6,31 #city @absalom
+Stones and curses|12 #journey @david
+Two kinds of advice|14
+O my son Absalom|9,33 #field
+The king returns|18 #river
+Sheba's revolt|1,22 #city @joab
+Making old wrongs right|14 #hills @david
+The Lord is my rock|2,29 #hills
+Mighty men|15,17 #battle
+An offering that costs|24 #field
+=1KI palace
+Solomon is made king|39 #city @solomon
+David's last words|2,3 @david
+Solomon asks for wisdom|9,26 @solomon
+Under vine and fig tree|25,29
+Cedars from Lebanon|5 #hills
+Building the temple|7,12 #temple
+Pillars of bronze|21 #temple
+The glory fills the house|27,30 #temple
+If you walk before me|3,4 #temple
+The queen of Sheba|1,7
+A divided heart|4,11
+The kingdom splits|14,16 #city @elder
+The man of God|18 #journey
+Trouble for Jeroboam|13 #village
+Asa does right|11,14 #temple @asa
+Worse and worse|30 #palace @elder
+Ravens bring bread|4,14 #river @elijah
+Fire on Mount Carmel|21,38 #mountain
+A still small voice|7,12 #mountain
+Ben-hadad attacks|28 #battle @elder
+Naboth's vineyard|3,19 #field @elijah
+Micaiah tells the truth|14 #palace @elder
+=2KI hills
+Fire from heaven again|10 #mountain @elijah
+The chariot of fire|9,11 #river @elisha
+Water in the valley|17,20 #desert
+The widow's oil|6,35 #village
+Naaman washes|10,14 #river
+The floating axe and unseen army|6,17 #river
+Four men at the gate|9 #city @elder
+Land given back|5 #village
+Jehu rides hard|20 #journey @jehu
+Jehu ends Baal worship|16 #temple
+The hidden prince|2,12 #temple @elder
+Joash repairs the temple|9 #temple @joash
+Elisha's last arrow|17,23 #village @elisha
+Pride before a fall|10 #battle @elder
+Kings come and go|34 #palace
+Ahaz copies an altar|10 #temple
+Israel is carried away|13,23 #journey
+Hezekiah trusts God|5,30 #city @hezekiah
+The angel and the army|15,35 #temple
+Fifteen more years|5 #palace
+Manasseh's evil|9 #temple @elder
+The lost book is found|8,13 #temple @josiah
+Josiah keeps Passover|3,25 #temple
+Babylon comes|14 #city @elder
+Jerusalem burns|9 #city
+=1CH village
+From Adam to Abraham|1,27 @elder
+The family of Judah|13,15
+The family of David|1
+The prayer of Jabez|10
+They cried to God|20 #battle
+Singers for the temple|31 #temple
+More families|5
+Saul's family|33
+Back home from Babylon|22 #city
+Saul's end|13,14 #battle
+David's mighty men|18 #well @david
+Men who understood the times|32 #tent
+Touching the ark|9,14 #journey
+David asks God first|10,15 #battle
+The ark carried properly|16,28 #city
+Give thanks|8,34 #tent
+Who am I, Lord?|16,20 #palace
+David's victories|14 #battle
+Be of good courage|13 #battle
+Giants again|8 #battle
+A costly field|24,26 #field
+Prepare for the temple|13,19 #palace
+Levites with work to do|30 #temple
+Priests take turns|19 #temple
+Music for the Lord|6,7 #temple
+Gatekeepers|12 #temple
+The king's helpers|1 #palace
+Be strong, and do it|9,20 #temple
+All things come from thee|11,14 #temple
+=2CH temple
+Give me wisdom|10 #palace @solomon
+Who can build him a house?|6
+On Mount Moriah|1
+Altar, sea and lamps|1
+Praise fills the house|13,14
+Hear from heaven|21,40
+If my people|1,14
+Solomon builds on|14 #city
+Sheba is amazed|6 #palace
+Bad advice|8,13 #palace @elder
+Judah grows strong|17 #city
+Egypt attacks|7,12 #city
+God is our captain|12 #battle
+Help us, O Lord|11 #battle @asa
+Seek and be found|2,7
+The eyes of the Lord|9 #palace
+Teaching in every town|9 #village @elder
+Micaiah again|13 #palace
+Judges for the Lord|6 #city
+The battle is not yours|15,21 #battle @singer
+Jehoram's sad end|20 #palace @elder
+Saved from Athaliah|12 #palace
+Joash is crowned|11 @joash
+A chest for repairs|10
+Amaziah's half heart|2 #battle @elder
+Uzziah's pride|5,16 @elder
+Jotham prepares his ways|6 #city
+Mercy to captives|15 #journey
+Open the doors|3,11 @hezekiah
+Come to Passover|9,26
+Tithes in heaps|10,21
+With us is the Lord|7,8 #city
+Manasseh turns back|12,13 #prison @elder
+The book of the law|27 @josiah
+The greatest Passover|18
+Seventy years begin|16,23 #city @elder
+=EZR city
+Go home and build|3,5 #journey @elder
+Who went home|64 #journey
+Shouting and weeping|11,13 #temple
+Enemies stop the work|4
+The prophets stir them up|1,5 #temple
+The temple is finished|15,22 #temple
+Ezra sets his heart|10 #journey @ezra
+Fasting by the river|21,23 #river
+Ezra's prayer|6,8 #temple
+Putting things right|4,11 #temple
+=NEH city
+Nehemiah weeps and prays|4,5 #palace @nehemiah
+Rise up and build|18,20
+Everyone takes a part|28
+Sword and trowel|6,17
+Stop charging the poor|9,19
+I cannot come down|3,15
+The gates are guarded|2
+The joy of the Lord|8,10 @ezra
+A long prayer|6,17
+We promise|39
+Filling the city|2 @nehemiah
+Singing on the walls|43
+Remember me, O my God|31
+=EST palace
+A queen says no|12 @esther
+Esther is chosen|7,17
+Haman's plot|6,9 @haman
+For such a time as this|14,16 @esther
+Esther goes in|2,4
+Haman honours Mordecai|10 #city @haman
+The truth at the table|3,6 @esther
+Letters that save|8,17
+The feast of Purim|22
+Mordecai the great|3 @mordecai
+=JOB desert
+Job loses everything|20,21 #village @job
+Friends sit in silence|10,13
+Why was I born?|3,25
+Eliphaz speaks|7,17 @elder
+Man is born to trouble|7,8
+Show me my fault|14,24 @job
+What is man?|17
+Bildad speaks|5,20 @elder
+No one between us|33 @job
+Why do you oppose me?|12
+Zophar speaks|7 @elder
+Ask the animals|7,10 @job
+Though he slay me|15
+Will a man live again?|14
+Eliphaz again|14 @elder
+My witness is in heaven|19 @job
+Where is my hope?|15
+The lamp goes out|5 @elder
+I know my redeemer lives|25,26 @job
+Zophar again|5 @elder
+Why do the wicked live?|7 @job
+Return to him|21 @elder
+When he has tried me|10 @job
+The poor are pushed aside|4,12
+How can man be clean?|4 @elder
+He hangs the earth on nothing|7,14 @job
+I will hold my integrity|5,6
+Where is wisdom found?|12,28
+Better days|2,15
+Now they mock me|9,20
+If I have done wrong|6,32
+Elihu speaks up|8 @elder
+God speaks in many ways|4,14
+God does no wrong|12
+Songs in the night|10
+God is great|5,26
+Wondrous works|5,14 #storm
+Out of the whirlwind|1,4,7 #storm @job
+Horses and eagles|19,27 #mountain
+Job covers his mouth|4 #storm
+Leviathan|1 #sea
+Now my eye sees thee|2,5,10 #village

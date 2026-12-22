@@ -38,6 +38,10 @@ export type PortalTarget =
   | { kind: "study-room" }
   | { kind: "home-use"; key: string }
   | { kind: "awards" }
+  /** The walkthrough of one Bible chapter, e.g. "JHN 3". */
+  | { kind: "walk"; ref: string }
+  | { kind: "pray" }
+  | { kind: "gate"; gate: import("./lands").Gate["to"] }
   | {kind:"university"; university:string; topic:"courses"|"events"|"networking"}
   | { kind: "prison"; action: "study" | "escape" | "talk" | "search" | "craft"; name?: string }
   | { kind: "game"; companyId: string }
@@ -99,6 +103,10 @@ export interface WorldMap {
   /** Places you can sit with C (world units), for maps that aren't a church. */
   seats?: { x: number; z: number }[];
   island?: boolean;
+  /** A country or holy place (lands.ts): its look and features. */
+  land?: import("./lands").Land;
+  /** The Grand Lobby. */
+  /** Chapels, gardens and stones added to a map that already exists. */ corners?: import("./lands").Feature[]; /** Which way you look on arrival: 0 east, half pi south. */ look?: number; grand?: boolean;
   id: string;
   kind: "city" | "campus" | "woodland" | "office" | "home" | "station" | "hospital" | "court" | "prison" | "church" | "train" | "flight" | "ferry";
   /** Pre-rendered 3D art (Blender) drawn instead of the tile set. */

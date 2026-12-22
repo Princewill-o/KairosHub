@@ -1,0 +1,287 @@
+=MAT village @jesus
+The birth of Jesus|18,21,23 #birth @joseph-nt
+Wise men follow the star|2,10,11 #birth @wise
+John baptises Jesus|2,16,17 #river @baptist
+Tempted in the desert|4,10,19 #desert @jesus
+The sermon on the mount|3,14,44 #hills
+Our Father|9,21,33 #hills
+Ask, seek, knock|7,12,24 #hills
+The storm is stilled|3,24,26 #ship
+Matthew follows|9,22,37 #healing
+Twelve are sent|7,31,32 #journey
+Come unto me|5,28,29
+Lord of the sabbath|12,50 #field
+Parables of the kingdom|8,31,44 #ship
+Walking on the water|19,27,31 #sea
+Great is thy faith|28,32 #healing
+Who do you say I am?|15,16,24 #hills
+Shining on the mountain|2,5,20 #mountain
+Like little children|3,12,20
+Let the children come|14,21,26
+Workers in the vineyard|16,28,34 #field
+Hosanna|9,13,22 #city
+The greatest commandment|37,39 #temple
+Woe to pretenders|11,27,37 #temple
+Watch|13,35,42 #hills
+Lamps, talents and the least|13,21,40 #night
+The last supper and the garden|26,39,41 #feast
+The cross|37,46,54 #cross @soldier
+He is risen|5,6,19,20 #tomb @mary-m
+=MRK village @jesus
+Follow me|11,17,41 #sea
+Through the roof|5,11,17 #healing
+A withered hand|5,35 #temple
+Peace, be still|9,39,40 #ship
+Daughter, thy faith|19,34,41 #healing
+Five loaves and two fishes|31,41,50 #hills
+Ears opened|15,35,37 #healing
+Seeing clearly|25,29,34 #healing
+Help my unbelief|7,23,24 #mountain
+Blind Bartimaeus|14,45,52 #journey
+A house of prayer|9,17,24 #temple
+The widow's two mites|30,43 #temple
+Watch and pray|31,33 #hills
+Not what I will|22,36,38 #night
+Truly the Son of God|34,39 #cross @soldier
+Go and tell|6,15 #tomb @mary-m
+=LUK village @jesus
+Nothing is impossible with God|13,31,37 #birth @mary
+Born in Bethlehem|7,11,14 #birth
+The voice in the wilderness|4,16,22 #river @baptist
+Good news to the poor|8,18,21 #temple @jesus
+Nets full of fish|5,8,10 #ship
+Love your enemies|27,31,48 #hills
+Faith and forgiveness|9,14,47 #healing
+Jairus and the crowd|24,48,54 #healing
+Take up your cross|16,20,23 #hills
+The good Samaritan|27,34,37 #journey
+Teach us to pray|1,9,13 #hills
+Do not worry|7,15,32 #hills
+Set free on the sabbath|12,24,34 #temple
+Come to the feast|11,23,27 #feast
+The lost son comes home|7,20,24 #journey
+You cannot serve two masters|10,13,25 
+One came back|5,15,17 #journey
+Keep on praying|1,13,16
+Zacchaeus in the tree|5,8,10 #city
+Give to God what is God's|17,25 #temple
+Everything she had|3,28,33 #temple
+Not my will|19,42,61 #feast
+Father, forgive them|34,43,46 #cross @soldier
+The road to Emmaus|6,31,32,51 #journey @jesus
+=JHN village @jesus
+In the beginning was the Word|1,14,29 #river @baptist
+Water into wine|5,11 #feast @jesus
+Born again|3,16,17 #night
+The woman at the well|14,24,42 #well
+Take up thy bed|6,8,24 #healing
+The bread of life|9,35,37 #hills
+Rivers of living water|37,38 #temple
+Go, and sin no more|7,11,12 #temple
+Now I see|3,7,25 #healing
+The good shepherd|10,11,27 #field
+Lazarus, come forth|25,35,43 #tomb
+A seed that dies|13,24,46 #feast
+Washing feet|5,14,34 #feast
+The way, the truth, the life|1,6,27 #feast
+The true vine|5,12,13 #field
+Be of good cheer|13,22,33 #feast
+Jesus prays for us|3,17,20 #night
+My kingdom is not of this world|11,36,37 #court
+It is finished|19,26,30 #cross @beloved
+I have seen the Lord|16,28,29 #tomb @mary-m
+Breakfast on the shore|6,15,17 #sea @jesus
+=ACT city @peter
+Witnesses to the ends of the earth|8,11,14 #mountain
+Pentecost|2,38,42 
+Rise up and walk|6,8,19 #temple
+We cannot stop speaking|12,20,31 #court
+Obey God first|19,29,42 #prison
+Seven servants|3,4,7 @stephen
+Stephen sees heaven|55,59,60 #court
+Philip and the chariot|4,30,35 #journey @philip
+Saul meets Jesus|4,5,18 #journey @paul
+Peter and Cornelius|15,34,44 #village @peter
+First called Christians|18,24,26
+Peter's chains fall off|5,7,16 #prison
+Sent on the first journey|2,3,47 @paul
+Stoned, then standing|10,15,22
+Saved by grace|9,11 #feast
+Songs at midnight|25,30,31 #prison
+The unknown God|11,23,28 #mountain
+Be not afraid, but speak|3,9,26
+Uproar at Ephesus|6,20
+More blessed to give|7,24,35 #sea
+Ready for Jerusalem|13,14 #village
+Paul tells his story|7,16 #temple
+Be of good cheer, Paul|11,16 #prison
+Before Felix|16,25 #court
+I appeal to Caesar|11 #court
+Almost persuaded|18,28 #palace
+The shipwreck|20,25,44 #ship
+Rome at last|5,30,31 #village
+=ROM letter @paul
+Not ashamed of the gospel|16,17
+God's kindness|4,11
+All have sinned|10,23,24
+Abraham believed|3,20 #night @abraham
+While we were yet sinners|1,6,8 #cross @paul
+New life|4,11,23 #river
+The battle inside|19,25
+No condemnation|1,28,38,39
+God's mercy|15,16
+Whosoever shall call|9,13,14 #village
+How deep God's wisdom is|33,36
+A living sacrifice|1,2,21 #temple
+Love does no harm|8,10 #city
+Do not judge each other|8,12,13 #feast
+Accept one another|4,7,13 #village
+Greetings to friends|1,16,20 #village
+=1CO letter @paul
+The power of the cross|10,18,27
+What eye has not seen|2,9
+God gives the increase|6,11,16 #field
+Faithful stewards|2,7,20
+Clean out the old|6,7 #village
+A temple of the Holy Ghost|11,19,20 #temple
+Live as you are called|17,24 #village
+Knowledge and love|1,6 #feast
+Run to win|19,24
+A way to escape|13,24,31 #desert
+Remember me|1,24,26 #feast
+One body, many parts|4,12,26 #village
+Love never fails|1,4,13
+Build each other up|12,33 #village
+He rose again|3,4,55,58 #tomb
+Stand firm|13,14 #village
+=2CO letter @paul
+Comforted to comfort|3,4
+Triumph in Christ|8,14 #village
+From glory to glory|3,17,18 #mountain
+Treasure in clay jars|7,8,18
+A new creature|7,17,20 #garden
+Now is the day of salvation|2,10,14
+Godly sorrow|1,10
+He became poor for us|7,9 #village
+A cheerful giver|6,7,8 #field
+Not weapons of flesh|4,5 #battle
+Shipwrecks and beatings|14,25 #ship
+My grace is sufficient|9,10
+Examine yourselves|4,5,11
+=GAL letter @paul
+No other gospel|8,10,15
+Christ lives in me|16,20
+All one in Christ|11,26,28 #village
+Abba, Father|4,6,7
+The fruit of the Spirit|1,22,23 #field
+Do not be weary|2,7,9 #field
+=EPH letter @paul
+Chosen and loved|4,7,13
+Saved by grace|4,5,8,10
+How wide is his love|17,18,20
+Kind to one another|2,26,32 #village
+Children of light|2,8,19 #village
+The armour of God|1,10,11,17 #battle
+=PHP prison @paul
+He who began a good work|6,21
+The mind of Christ|3,5,10 
+Press toward the mark|8,13,14
+Rejoice always|4,6,13
+=COL prison @paul
+Before all things|13,16,17 #creation
+Rooted in him|6,8,14 #garden
+Set your mind above|2,13,23 
+Salt in your words|2,6 #village
+=1TH letter @paul
+Turned from idols|3,9 #city
+Gentle among you|7,13 #village
+Stand fast|8,12
+Caught up together|11,16,17 #heaven
+Pray without ceasing|11,16,17,18 #village
+=2TH letter @paul
+Growing in faith|3,11
+Hold on|3,15,16
+Do not be weary in doing good|3,10,13 #field
+=1TI letter @paul
+Christ came to save sinners|5,15
+Pray for everyone|1,4,5 #village
+Leaders worth following|2,16 #village
+Young, but an example|8,12 #village
+Care for the family|1,8 #village
+The good fight of faith|6,10,12
+=2TI prison @paul
+Not a spirit of fear|5,7,12
+A good soldier|2,3,15
+All scripture|12,15,16
+I have finished my course|2,7,18
+=TIT letter @paul
+Leaders in Crete|5,16 #village
+Grace teaches us|7,11,12 #village
+Not by our works|1,5 #river
+=PHM prison @paul
+No longer a servant, a brother|6,16,18
+=HEB letter @elder
+God has spoken by his Son|1,2,3 #heaven
+He is able to help|3,9,18
+Today, if you hear his voice|4,13,15 #desert
+Boldly to the throne|12,15,16 #heaven
+Learning obedience|8,12
+An anchor for the soul|10,19 #ship
+A priest for ever|25,26 #temple
+A better covenant|10,12 #tabernacle
+Once for all|12,22,28 #tabernacle
+Hold fast together|23,24,25 #village
+The heroes of faith|1,6,7,8 #hills
+Run with patience|1,2,11
+The same for ever|1,5,8 #village
+=JAS village @james
+Ask for wisdom|2,5,22 #letter
+Faith that works|1,17,26
+Taming the tongue|5,8,17 #ship
+Draw near to God|7,8,10
+The prayer of faith|8,13,16 #healing
+=1PE letter @peter
+A living hope|3,7,15
+Living stones|5,9,24 #temple
+Ready to give an answer|8,15,18 #village
+Love covers many sins|8,10,16
+Cast your care on him|5,7,8 #field
+=2PE letter @peter
+Grow in goodness|3,5,16
+False teachers|1,9 #city
+The day of the Lord|8,9,18 #storm
+=1JN letter @beloved
+Walk in the light|5,7,9
+Love your brother|1,10,17
+Children of God|1,16,18 #village
+God is love|7,8,19
+That you may know|4,11,14 #ship
+=2JN letter @beloved
+Walk in truth|4,6
+=3JN letter @beloved
+Welcome strangers|2,4,11 #village
+=JUD letter @james
+Kept from falling|3,20,24
+=REV vision @beloved
+John on Patmos|8,11,18 #sea
+Letters to churches|4,10,17 #letter
+I stand at the door|8,11,20 #village
+The throne in heaven|1,8,11 #heaven
+Worthy is the Lamb|5,9,12 #heaven
+The seals|1,2,10
+A crowd no one can count|9,14,17 #heaven
+Silence in heaven|1,4 #heaven
+The trumpets|6,20 #storm
+The little scroll|1,9 #sea
+Two witnesses|3,15 #city
+The dragon loses|7,11 #battle
+Patience of the saints|1,10 #sea
+The everlasting gospel|6,7,13
+The song of the Lamb|3,4 #heaven
+The bowls|7,15 #storm
+Lord of lords|14 #city
+Babylon falls|2,4 #city
+Faithful and True|6,11,16 #heaven
+The great white throne|6,12,15 #heaven
+All things new|1,4,5 #heaven
+Come, Lord Jesus|1,17,20 #river

@@ -25,7 +25,7 @@ export const decide = ({ mine, last, rev, remoteRev }) => { const changed = mine
 let busy = false;
 /** Keeps this device and the account in step. Quiet when signed out or offline. `ask` picks a side when both have changed. */
 export async function sync({ api, ask = async () => null, storage = localStorage, reload = () => location.reload(), sendOnly = false } = {}) {
-  if (busy) return 'busy'; busy = true;
+  if (busy) return 'busy'; if (storage.getItem('kslot-hold') === '1') return 'signed-out'; busy = true;
   try {
     const remote = await api('/save'), keys = collect(storage), mine = checksum(keys), rev = Number(storage.getItem(REV)) || 0; let what = decide({ mine, last: storage.getItem(SUM), rev, remoteRev: remote.rev || 0 });
     if (sendOnly && what !== 'push') return what === 'same' ? 'same' : 'later';

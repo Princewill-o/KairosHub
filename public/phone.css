@@ -36,3 +36,13 @@
 
 /* Your save */
 .sv::backdrop { background: #150c22b3; } .sv h2 { margin: 0 0 4px; font-size: 24px; letter-spacing: 0; } .sv p { margin: 0 0 10px; } .sv-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; } .sv button, .sv-file { min-height: 46px; padding: 0 16px; border: 0; border-radius: 14px; background: #6b3fa0; color: #fff; font: 700 16px Fredoka, system-ui, sans-serif; cursor: pointer; } .sv-file { display: inline-flex; align-items: center; } .sv form button { background: #e9dcc0; color: #2a1c42; } .sv textarea { display: block; width: 100%; margin: 4px 0 10px; padding: 10px; border: 2px solid #dcc089; border-radius: 12px; background: #fff; color: #2a1c42; font: 500 15px ui-monospace, monospace; box-sizing: border-box; } .sv-say { min-height: 1.45em; color: #5a2f91; font-weight: 700; } .sv :focus-visible { outline: 3px solid #e8b93e; outline-offset: 2px; }
+
+/* Who's playing? Players on this device */
+.pl { width: min(620px, 92vw); max-height: 92vh; overflow: auto; padding: 18px 22px; border: 0; border-radius: 24px; background: #fff7e6; color: #2a1c42; font: 600 16px/1.45 Fredoka, system-ui, sans-serif; } .pl::backdrop { background: #150c22b3; }
+.pl h2 { margin: 0 0 12px; font-size: 26px; letter-spacing: 0; } .pl p { margin: 12px 0; font-size: 15px; } .pl [role=status]:empty { display: none; } .pl [role=status] { color: #8a2f4a; }
+.pl ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 10px; }
+.pl li button { width: 100%; padding: 12px 8px; display: grid; justify-items: center; gap: 3px; border: 0; border-radius: 18px; background: #f1e2c6; color: inherit; font: inherit; cursor: pointer; } .pl li [aria-current] { background: #dcc9f7; }
+.pl li i { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 16px; background: #6b3fa0; color: #fff; font: 700 24px Fredoka, system-ui; } .pl li b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .pl li small { font-size: 13px; }
+.pl label { display: grid; gap: 4px; margin: 0 0 12px; } .pl input { min-height: 48px; padding: 0 14px; border: 2px solid #b9a5d0; border-radius: 14px; background: #fff; color: inherit; font: 600 18px Fredoka, system-ui; }
+.pl-row { display: flex; flex-wrap: wrap; gap: 8px; } .pl-row button { min-height: 46px; padding: 0 16px; border: 0; border-radius: 14px; background: #e6d5b6; color: inherit; font: inherit; cursor: pointer; } .pl-row .pl-go { background: #6b3fa0; color: #fff; }
+.pl button:focus-visible, .pl input:focus-visible { outline: 3px solid #e8a02e; outline-offset: 2px; }

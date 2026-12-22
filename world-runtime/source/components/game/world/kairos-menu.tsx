@@ -59,7 +59,7 @@ function GlassTile({ tile, big, onPick, focus, setFocus }: { tile: Tile; big?: b
   );
 }
 
-export function KairosMenu({ onPick, initial = "online", onResume }: { onPick: (m: Mode) => void; initial?: Mode; onResume?: () => void }) {
+export function KairosMenu({ onPick, initial = "online", onResume, onLobby }: { onPick: (m: Mode) => void; initial?: Mode; onResume?: () => void; onLobby?: () => void }) {
   const [tab, setTab] = useState<Mode>(initial);
   const [settings, setSettings] = useState(false);
   const leave = (logout: boolean, route?: string) => { try { parent.postMessage({ type: "kairos-world:leave", logout, route }, location.origin); } catch { /* not embedded */ } };
@@ -109,6 +109,7 @@ export function KairosMenu({ onPick, initial = "online", onResume }: { onPick: (
         <p>{line}</p>
         <div className="km-actions">
           {onResume && <button type="button" className="km-ghost" onClick={onResume}>Resume <kbd>Esc</kbd></button>}
+          {onLobby && <button type="button" className="km-ghost" onClick={onLobby}>Grand Lobby</button>}
           <button type="button" className="km-ghost" aria-expanded={settings} onClick={() => setSettings((v) => !v)}>Settings</button>
         </div>
         {settings && (

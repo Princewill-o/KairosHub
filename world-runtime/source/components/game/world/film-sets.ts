@@ -1,6 +1,10 @@
 /** Sets, hand props and crowds for the films. Everything is carved low poly: no plain cubes. */
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { sceneLand, sceneTiles } from "@/game/core/bible-walk";
+import type { WorldMap } from "@/game/core/world";
+import { personOf } from "../../../../walk-cast";
+import { buildLand } from "./lands3d";
 import type { Film, Place, Rank } from "@/game/core/film";
 import type { StoryChapter, StoryProp } from "@/game/core/ltbs-stories";
 import { look, type Avatar } from "@/game/core/cosmetics";
@@ -103,7 +107,9 @@ function hall(g: THREE.Group) {
 }
 export function buildFilmSet(film: Film, reduced: boolean): FilmSet {
   const g = new THREE.Group(), movers: ((t: number) => void)[] = [], p = film.place, night = film.mood === "night"; let ready: Promise<unknown> = Promise.resolve(), sky = SKY[p]; if (night && (p === "street" || p === "park" || p === "playground")) sky = "#20264e"; if (film.mood === "gold") sky = "#ffd79a"; if (film.mood === "night" && p === "land") sky = "#232a55";
-  if (p === "land") {
+  if (p === "walk") {
+    const l = sceneLand(film.scene ?? "hills"), made = buildLand(g, { land: l, tiles: sceneTiles(film.scene ?? "hills"), cols: 30, rows: 20 } as unknown as WorldMap, { bend: () => {}, light: false, film: true }); sky = l.pal.sky; movers.push((t) => made.update(t, reduced));
+  } else if (p === "land") {
     buildStoryLand(g, film.land ?? "hills");
     const fake = (film.props ?? []) as StoryProp[], m = maker(g); const s = buildStoryScene(g, { set: fake, cast: [], talk: [] } as unknown as StoryChapter, { colour: "#e8b93e", person: () => ({ root: new THREE.Group(), play() {} }), box: (o, c, x0, y0, z0, x1, y1, z1) => m.box(c, x1 - x0, y1 - y0, z1 - z0, (x0 + x1) / 2, y0, (z0 + z1) / 2, { in: o }), cyl: (o, c, x, z, y0, y1, r, seg = 8, r2) => m.add(new THREE.CylinderGeometry(r2 ?? r, r, y1 - y0, seg), c, x, (y0 + y1) / 2, z, { in: o }) }); movers.push((t) => s.update(t, { x: -99, z: -99 }, new Set()));
   } else if (p === "street") street(g, night); else if (p === "shop") shop(g); else if (p === "playground") playground(g); else if (p === "hall") hall(g);
@@ -128,7 +134,7 @@ export async function buildCrowd(parent: THREE.Object3D, r: Rank, poses: string[
   const people: Character3D[] = [], batches: { pose: string; mesh: THREE.InstancedMesh; mine: typeof spots }[] = [], dummy = new THREE.Object3D();
   for (const [k, who] of r.who.entries()) {
     const mine = spots.filter((_, i) => i % r.who.length === k); if (!mine.length) continue;
-    const c = CHARACTERS[who] ? await buildFigure(CHARACTERS[who].costume, (CHARACTERS[who].height ?? 1.15) * (r.h ?? 1), "felt") : await buildCharacter(lookFor(who), r.h ?? 1.6, null, "felt"); if (!alive()) { c.dispose(); return null; } people.push(c);
+    const c = personOf(who) ? await buildFigure(personOf(who)!.costume, (personOf(who)!.height ?? 1.15) * (r.h ?? 1), "felt") : await buildCharacter(lookFor(who), r.h ?? 1.6, null, "felt"); if (!alive()) { c.dispose(); return null; } people.push(c);
     for (const pose of poses) { c.play(pose); for (let i = 0; i < 24; i++) c.update(0.045, false); for (const { geo, mat } of freeze(c)) { const mesh = new THREE.InstancedMesh(geo, mat, mine.length); mesh.castShadow = false; mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.visible = false; parent.add(mesh); batches.push({ pose, mesh, mine }); } }
   }
   let now = r.pose ?? "idle", since = 0, at = 0;

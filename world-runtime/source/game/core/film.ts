@@ -12,9 +12,9 @@ export interface Role { id: string; who: string; at: V2; face?: V2 | string; pos
 export interface Rank { id: string; who: string[]; n: number; area: [number, number, number, number]; face: V2; pose?: string; rows?: boolean; h?: number }
 export interface Act { who: string; play?: string; to?: V2; run?: boolean; then?: string; face?: V2 | string; wait?: number; y?: number; prop?: string | null }
 export type Fx = { kind: "stone"; from: V3; to: V3; wait?: number } | { kind: "dust"; at: V3; wait?: number; n?: number } | { kind: "flash" | "shake"; wait?: number } | { kind: "hearts" | "sparks" | "rain" | "light"; at: V3; wait?: number };
-export interface Step { say?: [string, string]; cam: [V3, V3]; /** A close shot from in front of whoever stands at the aim point: side, distance, height. */ front?: [number, number, number]; to?: [V3, V3]; acts?: Act[]; fx?: Fx[]; hold?: number; recall?: boolean }
-export type Place = "home" | "bedroom" | "school" | "hospital" | "office" | "park" | "alley" | "cafe" | "church" | "nursery" | "street" | "shop" | "playground" | "hall" | "land";
-export interface Film { id: string; title: string; ref?: string; place: Place; land?: "hills" | "harvest" | "palace" | "babylon" | "den" | "wilds"; props?: [string, number, number, number?][]; mood?: "day" | "night" | "warm" | "cold" | "gold"; cast: Role[]; ranks?: Rank[]; steps: Step[]; message?: string }
+export interface Step { say?: [string, string]; cam: [V3, V3]; /** A close shot from in front of whoever stands at the aim point: side, distance, height. */ front?: [number, number, number]; to?: [V3, V3]; acts?: Act[]; fx?: Fx[]; hold?: number; recall?: boolean; /** Shown above the words in place of the film name. */ label?: string }
+export type Place = "home" | "bedroom" | "school" | "hospital" | "office" | "park" | "alley" | "cafe" | "church" | "nursery" | "street" | "shop" | "playground" | "hall" | "land" | "walk";
+export interface Film { id: string; title: string; ref?: string; place: Place; /** A Bible Walk setting, when place is "walk". */ scene?: string; land?: "hills" | "harvest" | "palace" | "babylon" | "den" | "wilds"; props?: [string, number, number, number?][]; mood?: "day" | "night" | "warm" | "cold" | "gold"; cast: Role[]; ranks?: Rank[]; steps: Step[]; message?: string }
 
 /** Who sounds like what. Voices are from the Kokoro model; `pitch` lightens or deepens them. */
 export const VOICES: Record<string, { v: string; speed: number; pitch?: number }> = {

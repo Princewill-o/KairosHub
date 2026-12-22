@@ -67,6 +67,10 @@ import { readStudy } from "../../../../../public/kharis-messages.mjs";
 import { FilmPlayer } from "./film-player";
 import { CrashGuard } from "./crash-guard";
 import { MissionsPanel, useMissions } from "./missions";
+import { withHolyCorners } from "@/game/core/towns";
+import { BibleWalkPanel } from "./bible-walk";
+import { LandsPanel } from "./lands-panel";
+import { grandLobbyMap, landById, landMap, type Land } from "@/game/core/lands";
 import { did, MISSION_EVENT, type Mission } from "@/game/core/missions";
 import { BIBLE_FILMS } from "@/game/core/bible-films";
 import type { Film } from "@/game/core/film";
@@ -135,11 +139,21 @@ const STATIONS = tubeStations();
 const BUS_STOPS = busStops();
 
 let HOME: { style: number; layout: Placed[] } | null = null;
+/** Places that already had a map get chapels, prayer gardens and scripture stones on their open grass. */
+const CORNERS: Record<string, Parameters<typeof withHolyCorners>[1]> = { city: { chapels: 1, gardens: 2, stones: 5 }, "greater-london": { chapels: 3, gardens: 4, stones: 12 }, woodland: { chapels: 0, gardens: 1, stones: 3 }, "kharis-hub": { chapels: 0, gardens: 1, stones: 3 } };
+const dressed = new Map<string, WorldMap>();
 function loadMap(id: string): WorldMap | null {
+  if (!CORNERS[id]) return plainMap(id);
+  if (!dressed.has(id)) { const m = plainMap(id); if (!m) return null; dressed.set(id, withHolyCorners(m, CORNERS[id])); }
+  return dressed.get(id)!;
+}
+function plainMap(id: string): WorldMap | null {
   if (id === "home" && HOME) return homeMap(HOME.style, HOME.layout);
   const story = storyWorldMap(id);
   if (story) return story;
   if (id === "city") return CITY;
+  if (id === "grand-lobby") return grandLobbyMap();
+  if (id.startsWith("land-")) return landMap(id);
   const island = islandMap(id);
   if (island) return island;
   if (id === "church") return churchMap();
@@ -388,7 +402,9 @@ export function WorldApp({
   const [lesson, setLesson] = useState<Lesson | null>(null);
   // Entering the world from the landing page opens the main menu first.
   const [menuOpen, setMenuOpen] = useState(() => { try { return new URLSearchParams(location.search).get("menu") === "1"; } catch { return false; } });
-  const showMenu = !kl.mode || menuOpen;
+  // In the Grand Lobby nobody has to choose online or offline yet: the doors are the choice.
+  const inLobby = mapId === "grand-lobby", showMenu = (!kl.mode && !inLobby) || menuOpen;
+  const [walkRef, setWalkRef] = useState<string | null>(() => { try { return new URLSearchParams(location.search).get("walk"); } catch { return null; } }), [landsOpen, setLandsOpen] = useState<Land["kind"] | null>(null);
   const openRef = useRef(true);
   useEffect(() => { try { parent.postMessage({ type: "kairos-world:menu", open: showMenu }, location.origin); } catch { /* not embedded */ } }, [showMenu]);
   // Your key bindings, the controller, and the things either can open.
@@ -446,7 +462,7 @@ export function WorldApp({
     const talkTo = q.get("talk");
     if (talkTo !== null) setTimeout(() => chatRef.current(Number(talkTo) || 0), 3000);
   }, []);
-  const lifeOverlay = !!cut || missionsOpen || !!studyId || !!lifeFilm || !!previewFilm || !kl.mode || (offline && (!kl.life || !kl.life.alive || !!kl.life.pending)) || lifeOpen || churchService || menuOpen;
+  const lifeOverlay = !!cut || missionsOpen || !!studyId || !!lifeFilm || !!previewFilm || walkRef !== null || !!landsOpen || (!kl.mode && !inLobby) || (offline && !inLobby && (!kl.life || !kl.life.alive || !!kl.life.pending)) || lifeOpen || churchService || menuOpen;
   useLifeClock(kl.mode, kl.life, gameDate, kl.update, garage.length > 0);
   // Cutscenes: your birth, then every year's decision or issue plays out before you choose.
   const cutFor = useRef<string>("");
@@ -648,8 +664,8 @@ export function WorldApp({
     }, 1800);
   };
   useEffect(() => {
-    if (training && mapId !== "training") { trainingFrom.current = mapId; goTo("training", "Training Room"); }
-  }, [training]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (training && mapId !== "training" && mapId !== "grand-lobby" && !mapId.startsWith("land-")) { trainingFrom.current = mapId; goTo("training", "Training Room"); }
+  }, [training, mapId]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const replay = () => { setPhone(false); setTraining(true); trainingFrom.current = mapId; goTo("training", "Training Room"); }; addEventListener("kairos-replay-training", replay); return () => removeEventListener("kairos-replay-training", replay); }, [mapId, goTo]);
   const endTraining = useCallback((skipped: boolean) => {
     try { localStorage.setItem(TRAINING_DONE_KEY, "1"); localStorage.setItem("kairos-how-to-play-seen", "seen"); } catch { /* storage optional */ }
@@ -886,12 +902,26 @@ export function WorldApp({
     const into = typeof location !== "undefined" ? Number(new URLSearchParams(location.search).get("ride") ?? 0) : 0;
     RIDE.current = { from, to: nextStop(from), at: performance.now() - (Number.isFinite(into) ? into : 0), leg: 0 };
   }
+  const enterMode = (m: "online" | "offline") => { if (m === kl.mode) goTo("city", m === "offline" ? "Your life in London" : "London"); else kl.setMode(m); };
+  const onWalkGrace = () => { if (offline && !inLobby && kl.life) kl.update((l) => ({ ...l, faith: { ...l.faith, walk: l.faith.walk + 1 } })); else setWallet((v) => v + 5); };
   const onPortal = useCallback(
     (portal: Portal) => {
       const to = portal.to;
       if (portal.id === "departures") { setDepartures(true); return; }
       if (portal.id === "branch-home") { setFlightTo({ mapId: "airport", label: "Kairos International, London", title: `Kairos Air KA8 · ${LIFE_WORLD.branch?.name ?? "Branch"} → London` }); }
       if(to.kind==='grace'){openGrace(to.route);return;}
+      if (to.kind === "walk") { setWalkRef(to.ref); return; }
+      if (to.kind === "pray") { did("pray"); say(map.land?.hello ? `${map.land.hello} You stop, breathe, and talk to God.` : "You stop, breathe, and talk to God.", true); return; }
+      if (to.kind === "gate") {
+        if (to.gate === "online" || to.gate === "offline") { enterMode(to.gate); return; }
+        if (to.gate === "walk") { setWalkRef(""); return; }
+        if (to.gate === "countries" || to.gate === "holy") { setLandsOpen(to.gate === "holy" ? "holy" : "country"); return; }
+        if (to.gate === "missions") { setMissionsOpen(true); return; }
+        if (to.gate === "ltbs") { ltbsGateRef.current("ltbs"); return; }
+        if (to.gate === "games") { router.push("/games/arcade"); return; }
+        if (to.gate === "character") { setWardrobe(true); return; }
+        return;
+      }
       if (to.kind === "map" && to.mapId === "scripture-island" && map.id !== "scripture-island") { ltbsGateRef.current("ltbs"); return; }
       if (to.kind === "training") { window.dispatchEvent(new CustomEvent("kairos-training", { detail: to.action })); if (to.action === "talk") say("Hope: “You're doing great! Keep following the steps at the bottom of the screen.”"); if (to.action === "finish" && !training) endTraining(false); return; }
       if (to.kind === "uk") { setUkTravel({ from: to.from, mode: to.mode }); return; }
@@ -1605,6 +1635,7 @@ export function WorldApp({
         <h2 id="kl-dep">Where are you flying?</h2>
         <ul className="kl-board">{destinations.map((d) => <li key={d.mapId}><span>{d.title}</span><button type="button" className="kl-go" onClick={() => { setFlightTo(d); setDepartures(false); setCut({ set: "takeoff", eyebrow: "Kairos Air · Departures", caption: `Boarding complete. ${d.title}. Cabin crew, prepare for take-off.`, ms: 5200, after: () => goTo("flight", "Kairos Air") }); }}>Board</button></li>)}</ul>
         {!LIFE_WORLD.branch && <p className="ks-muted">Plant a Kharis branch in Kairos Life and you can fly out to visit it.</p>}
+        <button type="button" className="kl-ghost" onClick={() => { setDepartures(false); setLandsOpen("country"); }}>More countries</button>
         <button type="button" className="kl-ghost" onClick={() => setDepartures(false)}>Not now</button>
       </section>}
       {journey && (() => {
@@ -1617,14 +1648,16 @@ export function WorldApp({
         </section>;
       })()}
       {/* ── Kairos Life ── */}
-      {showMenu && <KairosMenu initial={kl.mode ?? "online"} onResume={kl.mode ? () => setMenuOpen(false) : undefined} onPick={(m) => { setMenuOpen(false); if (m !== kl.mode) kl.setMode(m); }} />}
-      {offline && !kl.life && <NewLife onBorn={(l) => { kl.begin(l); say(`${l.name.first} ${l.name.last} was born in London.`, true); }} onOnline={() => kl.setMode("online")} />}
+      {showMenu && <KairosMenu onLobby={inLobby ? undefined : () => { setMenuOpen(false); goTo("grand-lobby", "The Grand Lobby"); }} initial={kl.mode ?? "online"} onResume={kl.mode ? () => setMenuOpen(false) : undefined} onPick={(m) => { setMenuOpen(false); if (m !== kl.mode) kl.setMode(m); }} />}
+      {offline && !inLobby && !kl.life && <NewLife onBorn={(l) => { kl.begin(l); say(`${l.name.first} ${l.name.last} was born in London.`, true); }} onOnline={() => kl.setMode("online")} />}
       {kl.mode === "online" && <Slot name="none"><button type="button" data-hud="kairos-life" className="kl-chip kl-chip-online" onClick={() => setMenuOpen(true)}><span><b>Quick play</b><small>Online · no ageing · start Kairos Life</small></span></button></Slot>}
       {lifeAlive && kl.life && <LifeChip life={kl.life} gameDate={gameDate} onOpen={() => setLifeOpen(true)} onAge={() => { kl.update((l) => ({ ...(KL.ageUp(l, Math.random, { issue: true }) as typeof l), lastDay: l.lastDay })); }} />}
+      {walkRef !== null && <CrashGuard name="walk" quiet onReset={() => setWalkRef(null)}><BibleWalkPanel start={walkRef.replace(":", " ")} avatar={lifeAvatar} onClose={() => setWalkRef(null)} onWalked={(first, ref) => { if (first) { onWalkGrace(); say(`${ref} walked. +5 Grace`, true); } }} /></CrashGuard>}
+      {landsOpen && <LandsPanel kind={landsOpen} here={map.land?.id} onClose={() => setLandsOpen(null)} onGo={(l) => { setLandsOpen(null); goTo(`land-${l.id}`, l.name); }} />}
       {previewFilm && <FilmPlayer film={previewFilm} avatar={lifeAvatar} onDone={() => setPreviewFilm(null)} />}
       {lifeFilm && <CrashGuard name="film" quiet onReset={() => setLifeFilm(null)}><FilmPlayer key={lifeFilm.film.id} film={lifeFilm.film} eyebrow={lifeFilm.eyebrow} avatar={lifeAvatar} onDone={() => setLifeFilm(null)} /></CrashGuard>}
       {cut && <LifeCutscene cut={cut} avatar={lifeAvatar} onDone={() => { const after = cut.after; setCut(null); after?.(); }} />}
-      {lifeAlive && kl.life?.pending && !churchService && !cut && !lifeFilm && !studyId && <LifeDecision life={kl.life} onStudy={setStudyId} onReplay={() => { const l = kl.life!; setLifeFilm({ film: lifeFilmFor(l.pending!, l.age, l.sex), eyebrow: `${l.pending!.title} · age ${l.age}` }); }} onChoose={(i) => { const before = kl.life!; const linked = messageFor(before.pending!); const category = before.pending?.category ?? ""; let next = KL.choose(before, i, Math.random, linked && { id: linked.id, title: linked.title, ref: linked.ref, studied: !!(readStudy() as Record<string, { done?: boolean }>)[linked.id]?.done }) as typeof before & { seenLessons?: string[] }; const lesson = lessonAfter(category, (before as { seenLessons?: string[] }).seenLessons); if (lesson) { next = { ...next, seenLessons: [...(next.seenLessons ?? []), lesson.id] }; setLesson(lesson); } kl.update(() => next); if ((next as { lastMessage?: { fits: boolean } }).lastMessage?.fits) did("live"); if (next.notice) say(next.notice, true); }} />}
+      {lifeAlive && !inLobby && kl.life?.pending && !churchService && !cut && !lifeFilm && !studyId && <LifeDecision life={kl.life} onStudy={setStudyId} onReplay={() => { const l = kl.life!; setLifeFilm({ film: lifeFilmFor(l.pending!, l.age, l.sex), eyebrow: `${l.pending!.title} · age ${l.age}` }); }} onChoose={(i) => { const before = kl.life!; const linked = messageFor(before.pending!); const category = before.pending?.category ?? ""; let next = KL.choose(before, i, Math.random, linked && { id: linked.id, title: linked.title, ref: linked.ref, studied: !!(readStudy() as Record<string, { done?: boolean }>)[linked.id]?.done }) as typeof before & { seenLessons?: string[] }; const lesson = lessonAfter(category, (before as { seenLessons?: string[] }).seenLessons); if (lesson) { next = { ...next, seenLessons: [...(next.seenLessons ?? []), lesson.id] }; setLesson(lesson); } kl.update(() => next); if ((next as { lastMessage?: { fits: boolean } }).lastMessage?.fits) did("live"); if (next.notice) say(next.notice, true); }} />}
       {lesson && <MotionLesson lesson={lesson} onDone={closeLesson} />}
       {lifeAlive && kl.life && lifeOpen && <LifePanel life={kl.life} gameDate={gameDate} hasCar={garage.length > 0}
         onAct={(id) => kl.update((l) => KL.act(l, id) as typeof l)}

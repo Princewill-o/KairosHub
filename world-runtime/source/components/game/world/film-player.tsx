@@ -2,14 +2,14 @@
 /** Plays a film full screen: letterbox, captions, recorded voices, and the message it links to. */
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Avatar } from "@/game/core/cosmetics";
-import { CHARACTERS } from "@/game/core/story-cast";
+import { personOf } from "../../../../walk-cast";
 import { filmLines, readTime, voiceOf, type Film } from "@/game/core/film";
 import { messageById } from "../../../../../public/kharis-messages.mjs";
 import { createStage, type Stage } from "./film-stage";
 import { FILM } from "./story-state";
 import { setVoiceOn, speakLine, voiceOn, warmVoices, type Spoken } from "./voice";
 
-const nameOf = (film: Film, who: string) => { if (who === "narrator" || who === "verse") return ""; const r = film.cast.find((c) => c.id === who); return r?.name ?? CHARACTERS[r?.who ?? ""]?.name ?? ""; };
+const nameOf = (film: Film, who: string) => { if (who === "narrator" || who === "verse") return ""; const r = film.cast.find((c) => c.id === who); return r?.name ?? personOf(r?.who ?? "")?.name ?? ""; };
 export function FilmPlayer({ film, avatar, eyebrow, onDone }: { film: Film; avatar: Avatar; eyebrow?: string; onDone: () => void }) {
   const host = useRef<HTMLDivElement>(null), stage = useRef<Stage | null>(null), done = useRef(onDone), spoken = useRef<Spoken | null>(null), next = useRef<HTMLButtonElement>(null); done.current = onDone;
   const [ready, setReady] = useState(false), [i, setI] = useState(0), [sound, setSound] = useState(voiceOn), [paused, setPaused] = useState(false); const hold = useRef(false), hear = useRef(sound); hold.current = paused; hear.current = sound;
@@ -40,7 +40,7 @@ export function FilmPlayer({ film, avatar, eyebrow, onDone }: { film: Film; avat
       <div className="kl-bar kl-bar-top" aria-hidden />
       {!ready && <p className="kf-wait" role="status">Setting the scene…</p>}
       {m && <aside className="kf-message" aria-label="The message this links to"><p className="ks-eyebrow">{m.service === "kp2" ? "Kharis Phase Two" : "Kharis Church"} message</p><h3>{m.title}</h3><p className="kf-ref">{m.ref}</p><blockquote>{m.verse}</blockquote></aside>}
-      <div className="kl-bar kl-bar-bottom"><div className="kf-line" aria-live="polite"><p className="ks-eyebrow">{who || eyebrow || film.ref || film.title}</p><p className={`kl-cut-caption${who ? " kf-says" : ""}`} key={i}>{ready ? step.say?.[1] ?? "" : film.title}</p></div>
+      <div className="kl-bar kl-bar-bottom"><div className="kf-line" aria-live="polite"><p className="ks-eyebrow">{who || step.label || eyebrow || film.ref || film.title}</p><p className={`kl-cut-caption${who ? " kf-says" : ""}`} key={i}>{ready ? step.say?.[1] ?? "" : film.title}</p></div>
         <div className="kf-keys"><button type="button" aria-pressed={sound} onClick={() => { const on = !sound; setSound(on); setVoiceOn(on); hear.current = on; if (!on) spoken.current?.stop(); }}>{sound ? "Voices on" : "Voices off"}</button><button type="button" onClick={() => setPaused((p) => !p)}>{paused ? "Play" : "Pause"}</button><button type="button" onClick={finish}>Skip</button><button type="button" ref={next} className="kf-next" onClick={go}>{i + 1 >= film.steps.length ? "Done" : "Next"}</button></div>
         <i className="kf-dots" aria-hidden>{film.steps.map((_, k) => <b key={k} className={k <= i ? "on" : ""} />)}</i></div>
     </div>

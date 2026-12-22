@@ -5,6 +5,7 @@
  * a station, a coach stop and its Kharis branch church you can walk into.
  */
 import { BRANCHES } from "../../../../public/kharis-data.mjs";
+import { townMap } from "./towns";
 import { churchMap, type Portal, type Structure, type WorldMap } from "./world";
 
 const TILE = 32;
@@ -73,47 +74,7 @@ const seeded = (s: string) => { let h = 2166136261; for (const c of s) h = Math.
 export function ukCityMap(id: string): WorldMap | null {
   const c = cityById(id.replace(/^uk-/, ""));
   if (!c || c.id === "london" || c.id === "kp2") return null;
-  const cols = 46, rows = 36, r = seeded(c.id);
-  const t = blank(cols, rows, "g");
-  const fill = (x: number, y: number, w: number, h: number, ch: string) => { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) if (t[j]?.[i] !== undefined) t[j][i] = ch; };
-  // Tree belt round the edge, then the streets.
-  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) if (x < 2 || y < 2 || x >= cols - 2 || y >= rows - 2) t[y][x] = (x + y) % 2 ? "T" : "g";
-  fill(2, 16, cols - 4, 2, "="); fill(2, 15, cols - 4, 1, "-"); fill(2, 18, cols - 4, 1, "-");
-  fill(21, 2, 3, 13, "-"); fill(21, 19, 3, 15, "-");
-  const structures: Structure[] = [];
-  const portals: Portal[] = [];
-  const build = (s: Structure) => { fill(s.x, s.y, s.w, s.h, "X"); structures.push(s); };
-  // The Kharis branch church, north-east, with its own forecourt.
-  build({ x: 27, y: 3, w: 13, h: 9, label: `Kharis ${c.name}`, accent: "#6b3fa0", door: "bottom" });
-  fill(30, 12, 7, 3, "-"); fill(32, 12, 3, 3, "_");
-  portals.push({ id: `branch-door-${c.id}`, rect: rect(32, 12, 3), label: `Kharis ${c.name} · go inside`, to: { kind: "map", mapId: `branch-${c.id}`, label: `Kharis ${c.name}` } });
-  // High street shops, north-west.
-  c.shops.forEach((name, i) => build({ x: 3 + i * 6, y: 8, w: 5, h: 6, label: name, accent: ["#c96b3a", "#3a8fc9", "#6b9e3a"][i % 3], door: "bottom" }));
-  // Station (or airport terminal for the international branches), south-west.
-  const hub = c.intl ? `${c.name} International Airport` : `${c.name} Station`;
-  build({ x: 3, y: 21, w: 12, h: 6, label: hub, accent: c.intl ? "#2b5fd9" : "#13203a", door: "top" });
-  fill(5, 19, 8, 2, "-");
-  portals.push({ id: `travel-${c.id}`, rect: rect(7, 19, 3, 1), label: c.intl ? "Kairos Air · fly to the UK" : `${c.name} Station · trains across the UK`, to: { kind: "uk", from: c.id, mode: c.intl ? "flight" : "train" } });
-  if (!c.intl) {
-    t[19][17] = "B"; t[19][18] = "L";
-    portals.push({ id: `coach-${c.id}`, rect: rect(15, 19, 2, 1), label: "Coach stop · National Express-style coaches", to: { kind: "uk", from: c.id, mode: "coach" } });
-  }
-  // Homes, south-east, in two short terraces.
-  for (const [x, y] of [[26, 21], [35, 21], [26, 28], [35, 28]] as const) build({ x, y, w: 7, h: 4, label: "Homes", accent: c.colour, door: "top" });
-  fill(25, 26, 18, 1, "-");
-  // A park with flowers, benches and lamps, south.
-  fill(3, 29, 16, 5, "g");
-  for (let i = 0; i < 18; i++) { const x = 3 + Math.floor(r() * 16), y = 29 + Math.floor(r() * 5); t[y][x] = r() < 0.5 ? "f" : "T"; }
-  for (const x of [5, 10, 15]) t[28][x] = "B";
-  for (const x of [8, 13]) t[28][x] = "L";
-  // Street lamps along the high street.
-  for (let x = 4; x < cols - 4; x += 6) if (t[15][x] === "-") t[15][x] = "L";
-  return {
-    id: `uk-${c.id}`, kind: "woodland", name: c.intl ? `${c.name}, ${c.region}` : `${c.name} · ${c.region}`, accent: c.colour,
-    cols, rows, width: cols * TILE, height: rows * TILE, tiles: t.map((row) => row.join("")),
-    structures, portals, rooms: [], spawn: { x: 8.5 * TILE, y: 18.5 * TILE },
-    sign: { x: 22, y: 17, text: `WELCOME TO ${c.name.toUpperCase()} · KHARIS ${c.name.toUpperCase()}` },
-  };
+  return townMap(c);
 }
 
 /** Inside a branch church: the same sanctuary, with its own name and a way back out. */
