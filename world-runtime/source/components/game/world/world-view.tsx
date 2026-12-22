@@ -328,7 +328,7 @@ export function WorldView({
   const unavailable3d=useCallback(()=>{lost.current++;if(lost.current>3){setGraphicsState("unavailable");return;}setQuality("low");setTimeout(()=>setLives(n=>n+1),500*lost.current);},[]);
   const getMe3d = useCallback(() => pos.current, []);
   const getOthers3d = useCallback(
-    () => nearbyPlayers(players.current.values(), pos.current, hidden).map((rp) => ({ id: rp.id, x: rp.tx, y: rp.ty, walking: rp.walking, avatar: rp.avatar, car: rp.car, heading: rp.heading, badge: rp.badge, username: rp.username, affiliation: rp.affiliation, chat: null })),
+    () => nearbyPlayers(players.current.values(), pos.current, hidden).map((rp) => ({ id: rp.id, x: rp.tx, y: rp.ty, walking: rp.walking, avatar: rp.avatar, car: rp.car, heading: rp.heading, badge: rp.badge, username: rp.username, affiliation: rp.affiliation, chat: null, doing: (rp as { doing?: unknown }).doing })),
     [players, hidden],
   );
   const nearPortal3d = useCallback(() => nearRef.current, []);
