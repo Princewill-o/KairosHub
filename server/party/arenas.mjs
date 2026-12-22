@@ -1,0 +1,50 @@
+/** The places the party modes happen in. The same seed gives the same arena on the server and on every screen. */
+import { seeded } from './physics.mjs';
+const maker = () => { const boxes = []; let id = 0; return { boxes, box: (x, y, z, w, h, d, c, k) => { const b = { id: id++, x, y, z, w, h, d, c, k }; boxes.push(b); return b; } }; };
+const ring = (n, r, y = 0.1) => Array.from({ length: n }, (_, i) => { const a = (i / n) * Math.PI * 2; return { x: Math.cos(a) * r, y, z: Math.sin(a) * r, h: Math.atan2(-Math.cos(a), -Math.sin(a)) }; });
+export const PLOT = 12, PLOT_GAP = 18, PLOT_TALL = 10;
+export const plotAt = (i) => ({ x: ((i % 4) - 1.5) * PLOT_GAP, z: (Math.floor(i / 4) - 1) * PLOT_GAP });
+
+export const ARENAS = {
+  flood(seed) {
+    const r = seeded(seed), { boxes, box } = maker(), paths = [[], []]; box(0, -4, 0, 30, 4, 30, '#7fbf5a', 'island'); let top = 0;
+    const rise = Array.from({ length: 40 }, (_, i) => (i ? 0.95 + r() * 0.25 : 0.9)); // Both ways up climb at the same rate.
+    for (const side of [0, 1]) { let a = side * Math.PI + r() * 0.3, y = 0; for (let i = 0; i < 40; i++) { a += 0.42 + r() * 0.08; y += rise[i]; const rad = 8.6 - Math.min(2.4, i * 0.062), w = 2.5 + r() * 0.8, b = box(Math.cos(a) * rad, y - 0.6, Math.sin(a) * rad, w, 0.6, w, ['#d9b98a', '#c9a574', '#a8c86a'][Math.floor(r() * 3)], 'ledge'); paths[side].push({ x: b.x, y, z: b.z }); } top = y; }
+    const deck = top + 0.9; box(0, 0, 0, 7.4, deck - 0.6, 7.4, '#a89070', 'peak'); box(0, deck - 0.6, 0, 8.4, 0.6, 8.4, '#b57a45', 'deck'); for (const p of paths) { const l = p[p.length - 1], k = 3.2 / Math.max(Math.abs(l.x), Math.abs(l.z)); p.push({ x: l.x * k, y: deck, z: l.z * k }); }
+    return { boxes, paths, deck, spawns: ring(12, 11.4), sky: '#8fb5d9', half: 60 };
+  },
+  jericho() {
+    const { boxes, box } = maker(), N = 11, S = 2; for (let l = 0; l < 3; l++) for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) box((i - 5) * S, l * 7, (j - 5) * S, S - 0.06, 0.5, S - 0.06, [['#d9a574', '#cf9966'], ['#e6b98a', '#dcae7d'], ['#f0d0a0', '#e6c492']][l][(i + j) % 2], 'tile');
+    return { boxes, spawns: ring(12, 8, 14.6), sky: '#f2c99a', half: 40, N, S };
+  },
+  sheep(seed) {
+    const r = seeded(seed), { boxes, box } = maker(); box(0, -1, 0, 48, 1, 32, '#86c052', 'field');
+    for (const s of [-1, 1]) { const c = s < 0 ? '#4a78d9' : '#d9654a', x = s * 20; for (const z of [-5, 5]) box(x, 0, z, 6, 0.9, 0.4, c, 'fence'); box(x + s * 3, 0, 0, 0.4, 0.9, 10.4, c, 'fence'); }
+    for (let i = 0; i < 9; i++) { const x = (r() - 0.5) * 26, z = (r() - 0.5) * 26; box(x, 0, z, 1.4 + r() * 1.6, 0.7 + r() * 1.1, 1.4 + r() * 1.6, '#a89f94', 'rock'); }
+    return { boxes, spawns: Array.from({ length: 12 }, (_, i) => ({ x: (i % 2 ? 1 : -1) * 14.5, y: 0.1, z: (Math.floor(i / 2) - 2.5) * 2.2, h: i % 2 ? -Math.PI / 2 : Math.PI / 2 })), sky: '#a5dcf5', half: 24, halfZ: 16, folds: [{ x: -20, z: 0 }, { x: 20, z: 0 }] };
+  },
+  armour(seed) {
+    const r = seeded(seed), { boxes, box } = maker(), spots = []; box(0, -1, 0, 46, 1, 46, '#dcc08a', 'court');
+    for (let i = 0; i < 4; i++) { const sx = i % 2 ? 1 : -1, sz = i < 2 ? 1 : -1, x = sx * 13, z = sz * 13; box(x, 0, z, 7, 1.3, 7, '#e2c896', 'tower'); box(x + sx * 1.4, 1.3, z, 4, 1.3, 7, '#d6b880', 'tower'); box(x + sx * 2.4, 2.6, z + sz * 1.6, 2, 1.3, 3.6, '#c9a56c', 'tower'); spots.push([x - sx * 2.3, 1.3, z], [x + sx * 0.6, 2.6, z - sz * 1.4], [x + sx * 2.4, 3.9, z + sz * 1.6]); }
+    for (let i = 0; i < 10; i++) { const a = i * 0.63 + r() * 0.3, d = 6 + (i % 3) * 2.2; box(Math.cos(a) * d, 0, Math.sin(a) * d, 1.1, i % 2 ? 1.1 : 2.4, 1.1, '#f2e6cc', 'column'); }
+    for (let i = 0; i < 12; i++) { const a = i * 0.52, d = 9 + (i % 4) * 3; const x = Math.cos(a) * d, z = Math.sin(a) * d; if (!boxes.some((b) => b.id && Math.abs(x - b.x) < b.w / 2 + 0.7 && Math.abs(z - b.z) < b.d / 2 + 0.7)) spots.push([x, 0, z]); }
+    return { boxes, spots, spawns: ring(12, 3.6), sky: '#ffd9a0', half: 23 };
+  },
+  redsea(seed) {
+    const r = seeded(seed), { boxes, box } = maker(), checks = [], path = []; let z = 6; box(0, -1, 0, 12, 1, 14, '#e2c48f', 'sand'); checks.push(0); path.push({ x: 0, y: 0, z: 5 });
+    for (let i = 0; i < 13; i++) { const kind = i % 5; z += 1.9 + r() * 0.7;
+      if (kind === 0 || kind === 3) { const d = 9; box(0, -1, z + d / 2, 10, 1, d, i % 2 ? '#e2c48f' : '#d9b87e', 'sand'); checks.push(z + 1); const gap = r() < 0.5 ? -1 : 1; box(gap * 2.2, 0, z + d * 0.55, 5.6, 1.2, 1, '#a88f74', 'rock'); path.push({ x: -gap * 2.8, y: 0, z: z + 1 }, { x: -gap * 2.8, y: 0, z: z + d - 0.7 }); z += d; }
+      else if (kind === 1) { for (let j = 0; j < 4; j++) { const x = (j % 2 ? 1 : -1) * (0.8 + r()); box(x, -1, z + 1.2, 2.4, 1, 2.4, '#c9a574', 'stone'); path.push({ x, y: 0, z: z + 1.2 }); z += 4; } z -= 1.4; }
+      else if (kind === 2) { const x = (r() - 0.5) * 5; box(x, -1, z + 5, 1.5, 1, 10, '#8f7a5f', 'beam'); path.push({ x, y: 0, z: z + 0.6 }, { x, y: 0, z: z + 9.4 }); z += 10; }
+      else { for (let j = 0; j < 4; j++) { const h = 0.8 * (j < 2 ? j + 1 : 4 - j); box(0, -1, z + 1.5, 5, 1 + h, 3, '#d9a574', 'rise'); path.push({ x: 0, y: h, z: z + 1.5 }); z += 3; } } }
+    z += 2; box(0, -1, z + 7, 14, 1, 14, '#7fbf5a', 'shore'); checks.push(z + 1); path.push({ x: 0, y: 0, z: z + 1 }, { x: 0, y: 0, z: z + 5 });
+    return { boxes, checks, path, end: z + 1.5, spawns: Array.from({ length: 12 }, (_, i) => ({ x: ((i % 6) - 2.5) * 1.7, y: 0.1, z: -4 + Math.floor(i / 6) * 1.8, h: 0 })), sky: '#8fd6f5', half: 7, z0: -7, z1: z + 14 };
+  },
+  manna(seed) {
+    const r = seeded(seed), { boxes, box } = maker(); box(0, -1, 0, 30, 1, 30, '#ecc987', 'desert'); for (let i = 0; i < 6; i++) { const a = i * 1.05 + r() * 0.4, d = 5 + r() * 6; box(Math.cos(a) * d, 0, Math.sin(a) * d, 2 + r(), 0.7 + r() * 0.6, 2 + r(), '#d2a066', 'rock'); }
+    return { boxes, spawns: ring(12, 3), sky: '#ffe6b8', half: 15 };
+  },
+  narrow() { const { boxes, box } = maker(); ['#d9483e', '#3f7fd9', '#e8b93e', '#4fa35a'].forEach((c, i) => box((i % 2 ? 1 : -1) * 5.2, -0.6, (i < 2 ? -1 : 1) * 5.2, 7, 0.6, 7, c, 'answer')); box(0, -0.6, 0, 3.4, 0.6, 3.4, '#f2e6cc', 'middle'); for (const [x, z, w, d] of [[0, -5.2, 3.4, 7], [0, 5.2, 3.4, 7], [-5.2, 0, 7, 3.4], [5.2, 0, 7, 3.4]]) box(x, -0.6, z, w, 0.6, d, '#f2e6cc', 'middle'); return { boxes, spawns: ring(12, 1.6), sky: '#c9b0f0', half: 30 }; },
+  build() { const { boxes, box } = maker(); box(0, -1.2, 0, 90, 1, 70, '#86c052', 'field'); for (let i = 0; i < 12; i++) { const p = plotAt(i); box(p.x, -0.2, p.z, PLOT + 0.8, 0.2, PLOT + 0.8, '#e8d8b4', 'plot'); } return { boxes, spawns: Array.from({ length: 12 }, (_, i) => { const p = plotAt(i); return { x: p.x, y: 0.1, z: p.z + PLOT / 2 - 0.6, h: Math.PI }; }), sky: '#a5dcf5', half: 46 }; },
+};
+export const arenaFor = (mode, seed) => ARENAS[mode](seed);

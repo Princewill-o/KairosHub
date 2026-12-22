@@ -5,9 +5,9 @@
  *
  * Client → server  {t:"hello", name, avatar, badge, affiliation, x, y}
  *                  {t:"move", x, y, d, car, heading}
- *                  {t:"chat", text}      {t:"ping", at}
+ *                  {t:"chat", text}      {t:"ping", at}      {t:"do", a, prop, secs}
  * Server → client  {t:"welcome", id, players, capacity}
- *                  {t:"join", p}  {t:"leave", id}  {t:"chat", id, name, text}
+ *                  {t:"join", p}  {t:"leave", id}  {t:"chat", id, name, text}  {t:"do", id, a, prop, secs}
  *                  {t:"state", ps:[[id, x, y, heading, car, d]]}  (10 per second, only who moved)
  *                  {t:"pong", at, count}  {t:"full"}  {t:"error", message}
  */
@@ -16,15 +16,19 @@ export const TICK_MS = 100;
 const MAX_MESSAGE = 6000;
 const CHAT_GAP_MS = 900;
 const MOVE_GAP_MS = 40;
-const IDLE_KICK_MS = 120_000;
+const IDLE_KICK_MS = 300_000;
+/** What people can be seen doing. */
+const ACTIONS = new Set(["wave","dance","clap","cheer","spin","bow","love","worship","laugh","point","salute","shrug","sway","shuffle","leap","pray","eat","drink","read","open","sit","sleep","phone","give","pickup","highfive","kneel","fish","sweep"]);
 
 const clean = (s, n) => String(s ?? "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, n);
 const num = (v, lo, hi, d = 0) => (Number.isFinite(+v) ? Math.max(lo, Math.min(hi, +v)) : d);
 const BLOCKED = /\b(fuck|shit|cunt|nigg|fag|retard|bitch|whore|slut|kys)\w*/gi;
 export const filterChat = (text) => clean(text, 140).replace(BLOCKED, (w) => "*".repeat(w.length));
 
+export const cleanName = (s) => filterChat(s).slice(0, 20) || "Guest";
+
 /** Keep only plain JSON avatar fields of bounded size. */
-function safeAvatar(a) {
+export function safeAvatar(a) {
   if (!a || typeof a !== "object" || Array.isArray(a)) return {};
   const out = {};
   for (const [k, v] of Object.entries(a).slice(0, 40)) {
@@ -46,10 +50,10 @@ export function createRoom({ capacity = ROOM_CAPACITY, now = () => Date.now() } 
   return {
     get size() { return [...clients.values()].filter((c) => c.p).length; },
     /** A socket connected. Returns its id, or null if the room is full. */
-    open(send) {
+    open(send, shut = () => {}) {
       if (clients.size >= capacity) { send(JSON.stringify({ t: "full" })); return null; }
       const id = `p${(++seq).toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-      clients.set(id, { send, p: null, dirty: false, lastMove: 0, lastChat: 0, seen: now() });
+      clients.set(id, { send, shut, p: null, dirty: false, lastMove: 0, lastChat: 0, seen: now() });
       return id;
     },
     close(id) {
@@ -63,7 +67,7 @@ export function createRoom({ capacity = ROOM_CAPACITY, now = () => Date.now() } 
       let m; try { m = JSON.parse(raw); } catch { return; }
       if (!m || typeof m !== "object") return;
       const t = now();
-      c.seen = t;
+      if (m.t !== "ping") c.seen = t;
       if (m.t === "hello" && !c.p) {
         c.p = { id, username: clean(m.name, 24) || "Guest", avatar: safeAvatar(m.avatar), badge: clean(m.badge, 32) || null, affiliation: m.affiliation && typeof m.affiliation === "object" ? { kind: clean(m.affiliation.kind, 12), label: clean(m.affiliation.label, 40), icon: clean(m.affiliation.icon, 16) } : null, x: num(m.x, 0, 1e5), y: num(m.y, 0, 1e5), d: 0, heading: 0, car: null };
         c.send(JSON.stringify({ t: "welcome", id, capacity, players: others(id).map(([, o]) => pub(o.p)) }));
@@ -84,6 +88,10 @@ export function createRoom({ capacity = ROOM_CAPACITY, now = () => Date.now() } 
         c.lastChat = t;
         const text = filterChat(m.text);
         if (text) broadcast({ t: "chat", id, name: c.p.username, text });
+      } else if (m.t === "do") {
+        if (t - (c.lastDo ?? 0) < 400 || !ACTIONS.has(m.a)) return;
+        c.lastDo = t;
+        broadcast({ t: "do", id, a: m.a, prop: clean(m.prop, 12) || null, secs: num(m.secs, 0.5, 12, 3) }, id);
       } else if (m.t === "avatar") {
         c.p.avatar = safeAvatar(m.avatar);
         broadcast({ t: "join", p: pub(c.p) }, id);
@@ -94,7 +102,7 @@ export function createRoom({ capacity = ROOM_CAPACITY, now = () => Date.now() } 
     /** Called every TICK_MS: send who moved, drop idle sockets. */
     tick() {
       const t = now();
-      for (const [id, c] of clients) if (t - c.seen > IDLE_KICK_MS) { try { c.send(JSON.stringify({ t: "error", message: "Disconnected for being idle." })); } catch { /* gone */ } this.close(id); }
+      for (const [id, c] of clients) if (t - c.seen > IDLE_KICK_MS) { try { c.send(JSON.stringify({ t: "error", message: "Disconnected for being idle." })); } catch { /* gone */ } this.close(id); c.shut(); }
       const moved = [...clients.values()].filter((c) => c.p && c.dirty);
       if (!moved.length) return;
       const ps = moved.map((c) => { c.dirty = false; return [c.p.id, Math.round(c.p.x), Math.round(c.p.y), Math.round(c.p.heading * 100) / 100, c.p.car, c.p.d]; });

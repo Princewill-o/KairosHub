@@ -1,0 +1,37 @@
+/** What the party modes are about: stories to build, questions with their references, and quick phrases. */
+export const THEMES = [
+  ["Noah's ark", 'Genesis 6'], ['The tower of Babel', 'Genesis 11'], ["Jacob's ladder", 'Genesis 28'], ["Joseph's coat", 'Genesis 37'], ['The burning bush', 'Exodus 3'], ['The parting of the sea', 'Exodus 14'],
+  ['The ten commandments', 'Exodus 20'], ['The tabernacle', 'Exodus 26'], ['The walls of Jericho', 'Joshua 6'], ["Gideon's fleece", 'Judges 6'], ['David and Goliath', '1 Samuel 17'], ["Solomon's temple", '1 Kings 6'],
+  ['Elijah on Mount Carmel', '1 Kings 18'], ['The chariot of fire', '2 Kings 2'], ['The fiery furnace', 'Daniel 3'], ["The lions' den", 'Daniel 6'], ['Jonah and the great fish', 'Jonah 1'], ['The stable in Bethlehem', 'Luke 2'],
+  ["The wise men's star", 'Matthew 2'], ['A house on the rock', 'Matthew 7'], ['Jesus calms the storm', 'Mark 4'], ['Five loaves and two fishes', 'John 6'], ['The good shepherd', 'John 10'], ['The empty tomb', 'John 20'], ['The garden of Eden', 'Genesis 2'], ['The well in Samaria', 'John 4'],
+];
+/** [question, right answer, three wrong answers, reference] */
+export const QUESTIONS = [
+  ['Who built an ark?', 'Noah', ['Moses', 'David', 'Peter'], 'Genesis 6:14'], ['Who had a coat of many colours?', 'Joseph', ['Benjamin', 'Aaron', 'Saul'], 'Genesis 37:3'], ['What spoke to Moses in the desert?', 'A burning bush', ['A golden calf', 'A tall tree', 'A stone'], 'Exodus 3:4'],
+  ['Which sea did Israel cross on dry ground?', 'The Red Sea', ['Galilee', 'The Dead Sea', 'The Great Sea'], 'Exodus 15:4'], ['What fell from heaven to feed Israel?', 'Manna', ['Figs', 'Olives', 'Honey cakes'], 'Exodus 16:15'], ['Who led Israel round Jericho?', 'Joshua', ['Caleb', 'Gideon', 'Samuel'], 'Joshua 6:2'],
+  ['How many days did they march round Jericho?', 'Seven', ['Three', 'Ten', 'Forty'], 'Joshua 6:15'], ['How many men did Gideon take?', '300', ['30', '3,000', '12'], 'Judges 7:7'], ['Who said, "whither thou goest, I will go"?', 'Ruth', ['Esther', 'Sarah', 'Martha'], 'Ruth 1:16'],
+  ['What did David use against Goliath?', 'A sling', ['A sword', 'A spear', 'A bow'], '1 Samuel 17:49'], ['How many smooth stones did David pick?', 'Five', ['One', 'Three', 'Seven'], '1 Samuel 17:40'], ['What did Solomon ask God for?', 'Understanding', ['Gold', 'Long life', 'Horses'], '1 Kings 3:9'],
+  ['Which birds fed Elijah?', 'Ravens', ['Doves', 'Eagles', 'Quails'], '1 Kings 17:6'], ['Where did Elijah call down fire?', 'Mount Carmel', ['Mount Sinai', 'Mount Zion', 'Mount Nebo'], '1 Kings 18:20'], ['Who washed seven times in the Jordan?', 'Naaman', ['Elisha', 'Gehazi', 'Ahab'], '2 Kings 5:14'],
+  ['Which queen saved her people?', 'Esther', ['Jezebel', 'Vashti', 'Deborah'], 'Esther 8'], ['Who rebuilt the walls of Jerusalem?', 'Nehemiah', ['Ezra', 'Daniel', 'Hosea'], 'Nehemiah 2:17'], ['"The Lord is my shepherd" is which psalm?', '23', ['1', '51', '119'], 'Psalm 23:1'],
+  ['Who was put in the lions\u2019 den?', 'Daniel', ['Jonah', 'Shadrach', 'Amos'], 'Daniel 6:16'], ['How many men did the king see in the fire?', 'Four', ['Three', 'Two', 'Seven'], 'Daniel 3:25'], ['Where was Jonah told to go?', 'Nineveh', ['Tarshish', 'Joppa', 'Babylon'], 'Jonah 1:2'],
+  ['How long was Jonah inside the fish?', 'Three days', ['One day', 'Seven days', 'Forty days'], 'Jonah 1:17'], ['Where was Jesus born?', 'Bethlehem', ['Nazareth', 'Jerusalem', 'Capernaum'], 'Matthew 2:1'], ['What did the wise men follow?', 'A star', ['A cloud', 'A map', 'A dove'], 'Matthew 2:9'],
+  ['Who baptised Jesus?', 'John', ['Peter', 'Andrew', 'James'], 'Matthew 3:13'], ['Which of these was one of the twelve?', 'Andrew', ['Paul', 'Luke', 'Timothy'], 'Matthew 10:2'], ['How many loaves fed five thousand?', 'Five', ['Two', 'Seven', 'Twelve'], 'Matthew 14:17'],
+  ['Who walked on the water to Jesus?', 'Peter', ['Thomas', 'Philip', 'Judas'], 'Matthew 14:29'], ['Who climbed a tree to see Jesus?', 'Zacchaeus', ['Nicodemus', 'Bartimaeus', 'Matthew'], 'Luke 19:4'], ['Which brother of Mary did Jesus raise?', 'Lazarus', ['Jairus', 'Stephen', 'Simon'], 'John 11:43'],
+  ['What did Jesus turn water into?', 'Wine', ['Milk', 'Oil', 'Honey'], 'John 2:9'], ['How many times did Peter deny Jesus?', 'Three', ['Once', 'Twice', 'Seven'], 'Luke 22:61'], ['Who first saw the risen Jesus, in Mark 16?', 'Mary Magdalene', ['Peter', 'John', 'Pilate'], 'Mark 16:9'],
+  ['On which day did the Spirit come like a wind?', 'Pentecost', ['Passover', 'The sabbath', 'Purim'], 'Acts 2:1'], ['Where was Saul going when he saw a light?', 'Damascus', ['Rome', 'Antioch', 'Ephesus'], 'Acts 9:3'], ['Who sang in prison at midnight with Paul?', 'Silas', ['Barnabas', 'Mark', 'Titus'], 'Acts 16:25'],
+  ['Which is a fruit of the Spirit?', 'Joy', ['Fame', 'Wealth', 'Pride'], 'Galatians 5:22'], ['What is the sword of the Spirit?', 'The word of God', ['Faith', 'Peace', 'Truth'], 'Ephesians 6:17'], ['What is the shield in the armour of God?', 'Faith', ['Hope', 'Truth', 'Peace'], 'Ephesians 6:16'],
+  ['Which of these books comes last?', 'Revelation', ['Jude', 'Malachi', 'Acts'], 'Revelation 22'], ['Which of these books comes first?', 'Exodus', ['Ruth', 'Psalms', 'Job'], 'Exodus 1'], ['Greatest of faith, hope and charity?', 'Charity', ['Faith', 'Hope', 'All equal'], '1 Corinthians 13:13'],
+];
+export const PHRASES = ['Good game!', 'Well done!', 'Over here!', 'Help me!', 'Thank you!', 'God bless you!', 'One more?', 'So close!'];
+export const ARMOUR = [['Belt of truth', '#d9a441'], ['Breastplate of righteousness', '#c9d2e0'], ['Shoes of peace', '#8a5f3b'], ['Shield of faith', '#c8453a'], ['Helmet of salvation', '#e8b93e'], ['Sword of the Spirit', '#7fc4ee']];
+/** Pieces for building. Each one fills one square of the plot. */
+export const PIECES = ['block', 'slab', 'ramp', 'pillar', 'arch', 'roof', 'fence', 'ball', 'tree', 'flame', 'water', 'person'];
+export const COLOURS = ['#fff4dc', '#e8c98f', '#b57a45', '#6d4a35', '#a89f94', '#4a4458', '#c8453a', '#f08a3c', '#f2c14a', '#5fae4c', '#2f8a7a', '#4a9ad9', '#3a4f9a', '#8f5bc9', '#ef8fb5', '#ffffff'];
+const line = (a, b, f) => { const out = []; for (let i = a; i <= b; i++) out.push(...f(i)); return out; };
+/** Small builds the computer players make, as [x, y, z, piece, colour, turn]. */
+export const SAMPLES = {
+  "Noah's ark": [...line(2, 9, (x) => [[x, 0, 4, 0, 2, 0], [x, 0, 5, 0, 2, 0], [x, 0, 6, 0, 2, 0], [x, 1, 4, 0, 3, 0], [x, 1, 6, 0, 3, 0]]), ...line(4, 7, (x) => [[x, 2, 5, 0, 1, 0], [x, 3, 5, 5, 6, 0]]), [1, 1, 5, 2, 2, 1], [10, 1, 5, 2, 2, 3], [2, 0, 9, 11, 8, 0], [4, 0, 9, 11, 9, 0]],
+  'The walls of Jericho': [...line(2, 9, (x) => [[x, 0, 3, 0, 1, 0], [x, 1, 3, 0, 1, 0], [x, 0, 9, 0, 1, 0]]), ...line(4, 8, (z) => [[2, 0, z, 0, 1, 0], [9, 0, z, 0, 1, 0]]), [2, 2, 3, 3, 1, 0], [9, 2, 3, 3, 1, 0], [5, 0, 9, 4, 1, 0], [6, 0, 9, 4, 1, 0], [4, 0, 11, 11, 6, 0], [6, 0, 11, 11, 11, 0]],
+  'The empty tomb': [...line(3, 8, (x) => [[x, 0, 3, 0, 4, 0], [x, 1, 3, 0, 4, 0], [x, 2, 3, 1, 4, 0]]), [3, 0, 4, 0, 4, 0], [4, 0, 4, 0, 4, 0], [7, 0, 4, 0, 4, 0], [8, 0, 4, 0, 4, 0], [5, 0, 4, 4, 5, 0], [9, 0, 6, 7, 4, 0], [2, 0, 8, 8, 9, 0], [10, 0, 9, 8, 14, 0], [5, 0, 7, 11, 15, 0]],
+  any: [...line(3, 8, (x) => [[x, 0, 3, 0, 0, 0], [x, 1, 3, 0, 0, 0]]), ...line(4, 7, (z) => [[3, 0, z, 0, 0, 0], [8, 0, z, 0, 0, 0]]), ...line(3, 8, (x) => [[x, 2, 3, 5, 6, 0]]), [5, 0, 7, 4, 1, 0], [1, 0, 9, 8, 9, 0], [10, 0, 9, 8, 9, 0], [6, 0, 10, 11, 13, 0], [9, 0, 1, 9, 7, 0]],
+};

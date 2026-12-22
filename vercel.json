@@ -6,6 +6,9 @@
   "functions": {
     "api/gateway.js": {
       "maxDuration": 30
+    },
+    "api/live.js": {
+      "maxDuration": 300
     }
   },
   "rewrites": [
@@ -28,5 +31,9 @@
         }
       ]
     }
-  ]
+  ],
+  "regions": [
+    "lhr1"
+  ],
+  "fluid": true
 }
