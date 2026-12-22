@@ -1,0 +1,15 @@
+name: Live play check
+on:
+  workflow_dispatch:
+    inputs:
+      stay: { description: Seconds to stay connected, default: '0' }
+  push:
+    paths: [scripts/live-check.mjs]
+jobs:
+  play:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --ignore-scripts --no-package-lock ws@8 --prefix /tmp/ws && mkdir -p node_modules && cp -r /tmp/ws/node_modules/ws node_modules/
+      - run: node scripts/live-check.mjs wss://kairos-games.vercel.app/api/live ${{ inputs.stay || '420' }}
