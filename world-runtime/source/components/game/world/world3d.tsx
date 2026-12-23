@@ -24,7 +24,10 @@ import { cinematicRenderer } from "./cinematic-renderer";
 import { kharisBillboards } from "./kharis-billboards";
 import { buildDoor } from "./door3d";
 import { dipCar, driveCars, exhaust, feelCar, splitWheels } from "./car-feel";
-import { handProp } from "./film-sets";
+import { handProp, lookFor } from "./film-sets";
+import { createCrowd } from "@/game/core/lobby-crowd";
+import { LOBBY_LOOKS, lobbyPlan } from "@/game/core/lobby-people";
+import { personaFor } from "@/game/core/ministry";
 import { doing } from "@/game/core/doing";
 import { doorOpenTarget, doorways, isStairway, stairLift, STREET_STAIRS, STATION_STAIRS } from "@/game/core/doors";
 import { buildCarriage, type Carriage } from "./carriage3d";
@@ -3406,10 +3409,12 @@ export function World3D({
 
     // Local ambient residents are fictional, scripted characters, separate from connected players.
     // Populate London and the Kharis woodland generously while keeping indoor rooms calmer.
-    const residentLimit = map.kind === "home" || map.kind === "prison" || map.id === "training" || map.story || isChurchMap(map.id) && map.id !== "church" || map.id === "flight" ? 0 : Math.min(budget.residents, london || map.id === "woodland" ? budget.residents : highland || map.kind === "station" || map.kind === "campus" ? Math.max(12, budget.residents - 4) : Math.max(8, Math.floor(budget.residents / 2)));
+    const residentLimit = map.grand ? Math.round(budget.residents * 1.4) + 4 : map.kind === "home" || map.kind === "prison" || map.id === "training" || map.story || isChurchMap(map.id) && map.id !== "church" || map.id === "flight" ? 0 : Math.min(budget.residents, london || map.id === "woodland" ? budget.residents : highland || map.kind === "station" || map.kind === "campus" ? Math.max(12, budget.residents - 4) : Math.max(8, Math.floor(budget.residents / 2)));
     const riderAt = new THREE.Vector3();
-    const npcs = residentPaths(map, residentLimit).filter(path=>map.kind !== "prison" || path.x0<25&&path.x1<25).map((path, i) => {
-      const body = makeBody(map.kind === "prison" ? {...npcLook(i),...PRISON_LOOK} : (london || map.id === "city") && i % 9 === 4 ? officerLook(i) : npcLook(i), null, true);
+    // In the Grand Lobby everybody has a mind of their own instead of a fixed walk.
+    const crowd = map.grand ? createCrowd(lobbyPlan(map, residentLimit, 1 + Math.floor(Math.random() * 1e6))) : null, crowdPose: string[] = [], crowdSays = [0, 1, 2].map(() => ({ id: -1, el: null as HTMLElement | null }));
+    const npcs = (crowd ? crowd.people.map(() => ({ x0: 0, z0: 0, x1: 0, z1: 0 })) : residentPaths(map, residentLimit)).filter(path=>map.kind !== "prison" || path.x0<25&&path.x1<25).map((path, i) => {
+      const body = makeBody(map.kind === "prison" ? {...npcLook(i),...PRISON_LOOK} : (london || map.id === "city") && i % 9 === 4 ? officerLook(i) : crowd ? lookFor(LOBBY_LOOKS[i % LOBBY_LOOKS.length]) : npcLook(i), null, true);
       const speech = speechMark(); body.root.add(speech);
       scene.add(body.root);
       return {
@@ -4145,7 +4150,20 @@ export function World3D({
       }
       NPC_SPOTS.length = 0;
       const onlineCount = seen.size;
-      npcs.forEach((n, i) => {
+      if (crowd) {
+        const held = (globalThis as { __kairosHeld?: number }).__kairosHeld ?? -1; crowd.hold(held);
+        if (!reduce || crowd.time < 0.1) crowd.step(reduce ? 0.02 : dt, [me, ...others.values()].map((b) => ({ x: b.root.position.x, z: b.root.position.z })));
+        const shown = Math.max(10, residentLimit - onlineCount); npcs.forEach((n, i) => {
+          const p = crowd.people[i], b = n.body, on = i < shown && p.visible; b.root.visible = on; NPC_SPOTS.push(on ? { x: p.x * TILE, y: p.z * TILE } : { x: -9999, y: -9999 }); if (!on) { n.speech.visible = false; crowdPose[i] = ""; return; }
+          b.root.position.set(p.x, p.seated ? 0.2 : 0, p.z); b.root.rotation.y = p.h; if (n.downUntil > now) { n.speech.visible = false; return; }
+          const pose = p.moving ? "walk" : p.pose; if (pose !== crowdPose[i] && b.char) { crowdPose[i] = pose; b.walking = p.moving; b.char.play(pose); }
+          hold(b, p.moving ? null : p.prop); const quiet = crowdSays.some((q) => q.id === i); n.speech.visible = p.speaking && !p.moving && !quiet; if (n.speech.visible) { n.speech.material.map = speechTextures?.[Math.floor(now / 300) % 3] ?? null; n.speech.position.y = 1.85 + Math.sin(secs * 5 + i) * 0.035; sizeSpeech(n.speech, camera); }
+        });
+        // The nearest few you could overhear speak in words; the rest just show that they are talking.
+        const near = crowd.people.filter((p) => p.say && p.visible && p.id < shown && p.id !== held).map((p) => ({ p, d: Math.hypot(p.x - me.root.position.x, p.z - me.root.position.z) })).filter((q) => q.d < 7.5).sort((a, b) => a.d - b.d).slice(0, crowdSays.length);
+        for (const slot of crowdSays) if (!near.some((q) => q.p.id === slot.id)) { slot.el?.remove(); slot.el = null; slot.id = -1; }
+        for (const { p } of near) { let slot = crowdSays.find((q) => q.id === p.id); if (!slot) { slot = crowdSays.find((q) => q.id < 0); if (!slot) continue; slot.id = p.id; slot.el = makeNameplate(personaFor(p.id).name, null); el.appendChild(slot.el); } const at = projectedPoint.set(p.x, p.seated ? 1.45 : 1.62, p.z).project(camera), box = el.getBoundingClientRect(), x = (at.x + 1) * box.width / 2, y = (1 - at.y) * box.height / 2; slot.el!.style.left = `${x}px`; slot.el!.style.top = `${y}px`; slot.el!.style.visibility = at.z < 1 && x > 40 && x < box.width - 40 && y > 90 ? "visible" : "hidden"; updateNameplateSpeech(slot.el!, { text: p.say!.text, until: Date.now() + 500 }); }
+      } else npcs.forEach((n, i) => {
         if (n.body.root.visible) NPC_SPOTS.push({ x: n.body.root.position.x * TILE, y: n.body.root.position.z * TILE });
         const pose = residentPose(n.path, reduce ? 0 : secs, n.offset);
         n.body.root.visible = i < Math.max(4, residentLimit - onlineCount);
@@ -4262,7 +4280,7 @@ export function World3D({
             if (!blocked(map, (at.x + kx) * TILE, (at.z + kz) * TILE)) target.shove.set(kx * 0.35, 0, kz * 0.35);
             target.bumpedAt = now;
             target.body.root.rotation.y = Math.atan2(-fx, -fz);
-            if (punched && Math.random() < 0.45) { target.downUntil = now + 2600; target.body.char?.play("die"); }
+            if (punched && Math.random() < 0.45) { target.downUntil = now + 2600; crowd?.fall(target.index, 2.6); if (crowd) crowdPose[target.index] = "die"; target.body.char?.play("die"); }
             else target.body.char?.react?.("bump");
             window.dispatchEvent(new CustomEvent("kairos-assault", { detail: { index: target.index, officer: target.officer, kind: punched ? "punch" : "push", down: target.downUntil > now } }));
           }
@@ -4278,9 +4296,10 @@ export function World3D({
         const tryPush = (n: typeof npcs[number], x: number, z: number) => {
           const at = n.body.root.position;
           if (blocked(map, (at.x + x) * TILE, (at.z + z) * TILE)) return;
-          at.x += x; at.z += z; n.shove.x += x; n.shove.z += z;
+          at.x += x; at.z += z; if (crowd) { crowd.nudge(n.index, x, z); return; } n.shove.x += x; n.shove.z += z;
         };
         for (const n of near) {
+          if (crowd?.people[n.index].seated) continue;
           n.body.root.position.add(n.shove);
           n.shove.multiplyScalar(decay);
           for (const other of [me, ...others.values()]) {
@@ -4296,7 +4315,7 @@ export function World3D({
             }
           }
         }
-        for (let a = 0; a < near.length; a++) for (let b = a + 1; b < near.length; b++) {
+        if (!crowd) for (let a = 0; a < near.length; a++) for (let b = a + 1; b < near.length; b++) {
           const A = near[a].body.root.position, B = near[b].body.root.position;
           const dx = B.x - A.x, dz = B.z - A.z, d = Math.hypot(dx, dz);
           if (d >= R * 0.85 || d < 1e-4) continue;
@@ -4529,7 +4548,7 @@ export function World3D({
         }
       }
       for (const c of cyclists) seatRider(c.body, c.bike, c.body.root.rotation.y, c.moving, secs * 8 + c.at * 10);
-      dressed(reduce ? 0 : secs, camera); scenery?.update(secs, reduce, { x: PLAYER.x / TILE, z: PLAYER.y / TILE }); wildlife?.update(secs, { x: PLAYER.x / TILE, z: PLAYER.y / TILE }, reduce);
+      dressed(reduce ? 0 : secs, camera); scenery?.update(secs, reduce, { x: PLAYER.x / TILE, z: PLAYER.y / TILE }, crowd?.people.filter((p) => p.task === "door" || !p.visible || p.z < 6.4)); wildlife?.update(secs, { x: PLAYER.x / TILE, z: PLAYER.y / TILE }, reduce);
       presentation.render(dt * 1000);
       raf = requestAnimationFrame(frame);
     };
@@ -4604,7 +4623,7 @@ export function World3D({
       renderer.domElement.removeEventListener("click", onClick);
       renderer.domElement.removeEventListener("wheel", onWheel);
       renderer.domElement.removeEventListener("webglcontextlost",contextLost);
-      presentation.dispose(); wildlife?.dispose(); scenery?.dispose(); smoke.dispose();
+      crowdSays.forEach((q) => q.el?.remove()); presentation.dispose(); wildlife?.dispose(); scenery?.dispose(); smoke.dispose();
       if (VEIL.take === takeVeil) VEIL.take = null;
       motionPreference.removeEventListener("change",motionChanged);
       sun.shadow.map?.dispose();

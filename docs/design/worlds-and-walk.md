@@ -11,3 +11,6 @@
 **Voices.** Genesis and John are recorded (`RECORDED`). Every other chapter uses the device's own voice; the Android app asks the phone through the text-to-speech plugin.
 
 **Accounts on a device.** `public/players.mjs`: up to eight named players, optional PIN, a full save each. The PIN keeps honest people honest; it does not encrypt the save. Switching signs out of the online account and holds sync until somebody signs in again, so one player's save can never overwrite another's.
+
+## People in the lobbies
+`game/core/lobby-crowd.ts` gives everybody something to do: look over a door and go through it, sit, queue at the desk, stop to chat, photograph the windows, or greet you. They find their way round furniture, pass each other on the right, and stay put while you talk to them. `lobby-people.ts` holds who they are, where they can go and what they say. The party campfire and the hall's animals use the same code. `lobby-crowd.test.mjs` runs ten minutes of it and fails if anybody walks through something, gets stuck, or runs out of things to do.

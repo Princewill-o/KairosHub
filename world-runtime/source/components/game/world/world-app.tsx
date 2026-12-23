@@ -28,6 +28,7 @@ import { ArrestOverlay, PrisonHud, ShopDialog, WantedStars } from "./life";
 import { JusticeDialog } from "./justice-dialog";
 import { NpcDialog } from "./npc-dialog";
 import { type Choice, type Encounter, type Story, encounter, excuseEncounter, familyEncounter, roleFor } from "@/game/core/npc-encounters";
+import { lobbyEncounter } from "@/game/core/lobby-people";
 import { ARREST_SCENE } from "@/game/core/pursuit";
 import { conductOf, fullSentence } from "@/game/core/justice";
 import { LevelBadge, LifeHud, type Quest } from "./life-hud";
@@ -1191,7 +1192,7 @@ export function WorldApp({
   // Nearby Londoners can be approached for a friendly, opt-in conversation.
   useEffect(() => {
     const aboard = map.kind === "train";
-    if (!outdoors && !aboard) { setNearPerson(false); return; }
+    if (!outdoors && !aboard && !map.grand) { setNearPerson(false); return; }
     const t = setInterval(() => {
       let closest = -1, distance = 52;
       // On the train, the people to talk to are your fellow passengers.
@@ -1201,7 +1202,7 @@ export function WorldApp({
       if (closest >= 0) setNearPersonIndex(closest);
     }, 300);
     return () => clearInterval(t);
-  }, [outdoors, map.kind]);
+  }, [outdoors, map.kind, map.grand]);
   // Conversations: residents talk to you, shaped by who they are and your story.
   const [chat, setChat] = useState<Encounter | null>(null);
   const [approach, setApproach] = useState(false);
@@ -1216,9 +1217,12 @@ export function WorldApp({
     const i = index ?? nearPersonIndex;
     const who = { index: i, name: personaFor(i).name, role: roleFor(i, map.kind, map.art === "london") };
     setApproach(false);
+    if (map.grand) { setChat(lobbyEncounter(who, Math.floor(Date.now() / 60_000) + i)); return; }
     setChat(encounter(who, storyNow(), Math.floor(Date.now() / 60_000) + i));
-  }, [nearPersonIndex, map.kind, map.art, storyNow]);
+  }, [nearPersonIndex, map.kind, map.art, map.grand, storyNow]);
   chatRef.current = openChat;
+  // In the lobby, whoever you are talking to stops and looks at you.
+  useEffect(() => { (globalThis as { __kairosHeld?: number }).__kairosHeld = chat && map.grand ? chat.who.index : -1; }, [chat, map.grand]);
   // Now and then someone near you starts the conversation.
   useEffect(() => {
     if (!nearPerson || chat || preaching || jailed && map.kind !== "prison") { if (!nearPerson) setApproach(false); return; }
@@ -1532,10 +1536,10 @@ export function WorldApp({
       {life.sick && <p className="pointer-events-none absolute top-[104px] left-1/2 z-[60] -translate-x-1/2 rounded-full bg-[#c8322d] px-3 py-1 text-xs font-black text-white">Unwell: get medicine or see a doctor</p>}
       {nearPerson && (!jailed || map.kind === "prison") && !driving && !chat && (
         <Slot name="ctx"><button type="button" data-hud="action" data-tone="violet" onClick={talk} className={cn("absolute right-3 bottom-52 z-[100001] min-h-11 rounded-full bg-[#6d45a2] px-4 py-2 text-sm font-black text-white shadow-lg", approach && "kn-approach")}>
-          <span className="flex items-center gap-2"><HeartHandshake className="size-4"/> {approach ? `${personaFor(nearPersonIndex).name} wants a word` : "Talk"}</span>
+          <span className="flex items-center gap-2"><HeartHandshake className="size-4"/> {approach ? `${personaFor(nearPersonIndex).name} wants a word` : map.grand ? `Talk to ${personaFor(nearPersonIndex).name}` : "Talk"}</span>
         </button></Slot>
       )}
-      {nearPerson && !jailed && !driving && !chat && <Slot name="ctx"><button type="button" data-hud="action" onClick={preachTo} className="absolute right-3 bottom-[264px] z-[100001] min-h-11 rounded-full border border-white/30 bg-[#21152e]/95 px-4 py-2 text-xs font-black text-white shadow-lg">Share your faith</button></Slot>}
+      {nearPerson && !map.grand && !jailed && !driving && !chat && <Slot name="ctx"><button type="button" data-hud="action" onClick={preachTo} className="absolute right-3 bottom-[264px] z-[100001] min-h-11 rounded-full border border-white/30 bg-[#21152e]/95 px-4 py-2 text-xs font-black text-white shadow-lg">Share your faith</button></Slot>}
       {chat && <NpcDialog e={chat} onChoose={chooseChat} onClose={() => setChat(null)} />}
       <Slot name="menu"><button type="button" data-hud="bible" data-tone="ink" onClick={() => setBibleOpen(true)} className="absolute left-3 bottom-24 z-[100001] flex min-h-11 items-center gap-2 rounded-full border border-[#f2d15b]/50 bg-[#171221] px-4 py-2 text-sm font-black text-[#f2d15b] shadow-lg"><BookOpen className="size-4"/> Bible</button></Slot>
       {preaching && <MinistryDialog persona={personaFor(nearPersonIndex)} onClose={() => setPreaching(false)} onDone={message => {
