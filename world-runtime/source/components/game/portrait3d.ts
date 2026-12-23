@@ -6,7 +6,7 @@ import * as THREE from "three";
 import type { Avatar } from "@/game/core/cosmetics";
 import { buildCharacter } from "./kairos-human3d";
 
-const SIZE = 192, KEEP = 90;
+const SIZE = 192, KEEP = 30;
 const pictures = new Map<string, Promise<HTMLCanvasElement>>();
 let studio: { renderer: THREE.WebGLRenderer; scene: THREE.Scene; camera: THREE.PerspectiveCamera } | null = null;
 let closing: ReturnType<typeof setTimeout> | null = null;

@@ -325,7 +325,7 @@ export function WorldView({
 
   // Phones take the graphics away when memory is short. Start the picture again, lighter each time, before giving up.
   const [lives,setLives]=useState(0),lost=useRef(0);
-  const unavailable3d=useCallback(()=>{lost.current++;if(lost.current>3){setGraphicsState("unavailable");return;}setQuality("low");setTimeout(()=>setLives(n=>n+1),500*lost.current);},[]);
+  const lostAt=useRef(0),unavailable3d=useCallback(()=>{const now=Date.now();if(now-lostAt.current>60000)lost.current=0;lostAt.current=now;lost.current++;if(lost.current>3){setGraphicsState("unavailable");return;}setQuality("low");setTimeout(()=>setLives(n=>n+1),500*lost.current);},[]);
   const getMe3d = useCallback(() => pos.current, []);
   const getOthers3d = useCallback(
     () => nearbyPlayers(players.current.values(), pos.current, hidden).map((rp) => ({ id: rp.id, x: rp.tx, y: rp.ty, walking: rp.walking, avatar: rp.avatar, car: rp.car, heading: rp.heading, badge: rp.badge, username: rp.username, affiliation: rp.affiliation, chat: null, doing: (rp as { doing?: unknown }).doing })),

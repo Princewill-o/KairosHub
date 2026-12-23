@@ -13,14 +13,14 @@ const nameOf = (film: Film, who: string) => { if (who === "narrator" || who === 
 export function FilmPlayer({ film, avatar, eyebrow, onDone }: { film: Film; avatar: Avatar; eyebrow?: string; onDone: () => void }) {
   const host = useRef<HTMLDivElement>(null), stage = useRef<Stage | null>(null), done = useRef(onDone), spoken = useRef<Spoken | null>(null), next = useRef<HTMLButtonElement>(null); done.current = onDone;
   const [ready, setReady] = useState(false), [i, setI] = useState(0), [sound, setSound] = useState(voiceOn), [paused, setPaused] = useState(false); const hold = useRef(false), hear = useRef(sound); hold.current = paused; hear.current = sound;
-  const end = useRef(false), finish = useCallback(() => { if (end.current) return; end.current = true; spoken.current?.stop(); done.current(); }, []);
+  const looks = useRef(avatar), end = useRef(false), finish = useCallback(() => { if (end.current) return; end.current = true; spoken.current?.stop(); done.current(); }, []);
   useEffect(() => {
     const el = host.current; if (!el) return; const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches; let raf = 0, last = performance.now(), s: Stage;
-    try { s = createStage(film, avatar, reduced); } catch { finish(); return; } // No 3D on this device: go straight to the decision.
+    try { s = createStage(film, looks.current, reduced); } catch { finish(); return; } // No 3D on this device: go straight to the decision.
     stage.current = s; FILM.playing = true; el.appendChild(s.canvas); const fit = () => { s.size(el.clientWidth, el.clientHeight); s.frame(0); }; fit(); const seen = new ResizeObserver(fit); seen.observe(el); warmVoices(filmLines(film)); let gone = false;
     const frozen = location.search.includes("filmfreeze"); void s.ready.catch(() => {}).then(() => { if (gone) return; last = performance.now(); setReady(true); if (frozen) { (globalThis as unknown as { __film?: unknown }).__film = { steps: film.steps.length, go: (n: number, sec = 5) => s.begin(n, sec, true), frame: (dt: number) => s.frame(dt), set: (n: number) => setI(n), film }; return; } const tick = (now: number) => { const dt = Math.min(0.05, (now - last) / 1000); last = now; if (!hold.current) s.frame(dt); raf = requestAnimationFrame(tick); }; raf = requestAnimationFrame(tick); });
     return () => { gone = true; FILM.playing = false; cancelAnimationFrame(raf); seen.disconnect(); s.dispose(); stage.current = null; };
-  }, [film, avatar, finish]);
+  }, [film, finish]); // The same person all the way through: a new look mid-scene must not start it again.
   const step = film.steps[Math.min(i, film.steps.length - 1)], go = useCallback(() => { spoken.current?.stop(); setPaused(false); setI((n) => { if (n + 1 >= film.steps.length) { queueMicrotask(finish); return n; } return n + 1; }); }, [film, finish]);
   // Each step lasts as long as its line takes to say, or to read when the sound is off.
   useEffect(() => {

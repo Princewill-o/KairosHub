@@ -1,4 +1,5 @@
 "use client";
+import { ChurchVideo } from "./church-video";
 import { ASKS, messageFor } from "@/game/core/life-films";
 import { Slot } from "./hud-slots";
 /**
@@ -263,14 +264,13 @@ export function ChurchService({ guests, onDone, onLeave, updates }: { guests: st
     const t = setInterval(() => setLeft((s) => { if (s <= 1) { clearInterval(t); setStage("done"); return 0; } return s - 1; }), 1000);
     return () => clearInterval(t);
   }, [stage]);
-  const src = `https://www.youtube-nocookie.com/embed/${svc.video}?start=${svc.start}&end=${svc.end}&autoplay=1&rel=0&playsinline=1&modestbranding=1`;
   return (
     <section role="dialog" aria-labelledby="kl-svc" className="ks-card kl-service">
       <p className="ks-eyebrow">Sunday · 2:00pm · Kharis Church · {svc.attendance} people</p>
       <h2 id="kl-svc">{stage === "welcome" ? (guests.length ? `${guests.join(" and ")} ${guests.length > 1 ? "are" : "is"} sitting with you` : "Welcome home") : stage === "word" ? svc.title : "The service has ended"}</h2>
       {updates && (updates.latestMessage || updates.notices.length > 0) && <p className="kl-live"><b>From kharis.org</b>{updates.latestMessage && <> · Latest message: <a href={updates.latestMessage.href} target="_blank" rel="noopener noreferrer">{updates.latestMessage.title}</a></>}{updates.notices.map((n) => <span key={n.title}> · {n.detail}</span>)}</p>}
       {stage === "welcome" && <><p>The hall is packed. Worship ends, announcements are read, and the passage goes up on the big screen: <b>{svc.reading}</b>.</p><div className="kl-row"><button type="button" className="kl-go" onClick={() => setStage("word")}>Hear the word (1 minute)</button><button type="button" className="kl-ghost" onClick={onLeave}>Leave</button></div></>}
-      {stage === "word" && <><div className="kl-video"><iframe title={`${svc.title}, David Antwi`} src={src} allow="autoplay; encrypted-media" referrerPolicy="strict-origin-when-cross-origin" /></div><p className="ks-muted">David Antwi · {left}s left · <a href={`https://www.youtube.com/watch?v=${svc.video}&t=${svc.start}s`} target="_blank" rel="noopener noreferrer">Full sermon</a></p><button type="button" className="kl-ghost" onClick={() => setStage("done")}>Skip to the end</button></>}
+      {stage === "word" && <><div className="kl-video"><ChurchVideo title={`${svc.title}, David Antwi`} video={svc.video} start={svc.start} end={svc.end} /></div><p className="ks-muted">David Antwi · {left}s left · <a href={`https://www.youtube.com/watch?v=${svc.video}&t=${svc.start}s`} target="_blank" rel="noopener noreferrer">Full sermon</a></p><button type="button" className="kl-ghost" onClick={() => setStage("done")}>Skip to the end</button></>}
       {stage === "done" && <><p>{guests.length ? "Your guests stay behind to ask questions over refreshments." : "You chat with people over refreshments before heading home."}</p><button type="button" className="kl-go" onClick={onDone}>Finish</button></>}
     </section>
   );

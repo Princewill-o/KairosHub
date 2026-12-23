@@ -1,0 +1,11 @@
+name: Church video check
+on:
+  workflow_dispatch:
+jobs:
+  play:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: CHANNEL=chrome node scripts/video-check.mjs

@@ -2136,7 +2136,9 @@ export function World3D({
   carRef.current = car;
   const bikeRef = useRef(bike);
   bikeRef.current = bike;
-  const avatarKey = JSON.stringify(avatar);
+  const avatarKey = JSON.stringify(avatar), wornKey = useRef(avatarKey), dressRef = useRef<((key: string) => void) | null>(null);
+  // Changing how you look only changes you. It used to rebuild the whole world, which phones could not take on every birthday.
+  useEffect(() => { if (wornKey.current === avatarKey) return; wornKey.current = avatarKey; dressRef.current?.(avatarKey); }, [avatarKey]);
   const identityKey = JSON.stringify({ badge, username, affiliation });
 
   const immersiveRef = useRef(immersive);
@@ -2178,14 +2180,14 @@ export function World3D({
     // out to 200 units behind it. Interiors have no fog and retain more range.
     const camera = new THREE.PerspectiveCamera(30, 1, 0.5, indoors ? 120 : 360);
     // First person: your own hands, in your skin tone and sleeve colour. F throws a punch.
-    const fists = new THREE.Group();
+    const fists = new THREE.Group(), hands: THREE.Mesh[] = [];
     {
-      const look = (JSON.parse(avatarKey) as Avatar & { graceAppearance?: { skin?: string } }).graceAppearance;
+      const look = (JSON.parse(wornKey.current) as Avatar & { graceAppearance?: { skin?: string } }).graceAppearance;
       const handMat = new THREE.MeshLambertMaterial({ vertexColors: true });
       for (const side of [-1, 1]) {
         const fist = new THREE.Group();
         const hand = new THREE.Mesh(sculptHand(look?.skin ?? "#8a5a3c", (look as { top?: string } | undefined)?.top ?? "#6b3fa0", side as 1 | -1), handMat);
-        fist.add(hand);
+        hand.userData.side = side; hands.push(hand); fist.add(hand);
         fist.rotation.set(0.15, side * 0.12, side * -0.25);
         fists.add(fist);
       }
@@ -2840,12 +2842,19 @@ export function World3D({
       root: THREE.Group;
       char: Character3D | null;
       walking: boolean;
+      /** A new look on the same body: a birthday or a change of clothes. The old one stays until the new one is ready. */
+      wear: (a: Avatar) => Promise<void>;
       dispose: () => void;
     }
     const makeBody = (a: Avatar, logo: string | null = null, ambient = false, figure?: Character): Body => {
       const root = new THREE.Group();
       let removed = false;
-      const b: Body = { root, char: null, walking: false, dispose: () => {
+      let worn = 0;
+      const b: Body = { root, char: null, walking: false, wear: async (next) => {
+        const turn = ++worn; await loading.catch(() => {}); if (disposed || removed || turn !== worn) return;
+        const c = await buildCharacter(next, 1.15, logo, ambient ? "felt" : "avatar"); if (disposed || removed || turn !== worn) { c.dispose(); return; }
+        bendAll(c.object); c.object.position.y = 0.12; hold(b, null); const old = b.char; root.add(c.object); b.char = c; old?.object.removeFromParent(); old?.dispose(); c.play(b.walking ? "walk" : "idle");
+      }, dispose: () => {
         if (removed) return;
         removed = true;
         bodies.delete(b);
@@ -2872,8 +2881,9 @@ export function World3D({
       };
       // Player/remote models load immediately. Decorative residents build one
       // at a time between input/paint opportunities instead of freezing one frame.
+      let loading: Promise<void> = Promise.resolve();
       if (ambient) ambientBuilds = ambientBuilds.then(() => new Promise<void>(resolve => setTimeout(resolve, 8))).then(loadBody).catch(() => {});
-      else void loadBody().catch(() => { /* Keep the shadow if an asset fails. */ });
+      else loading = loadBody().catch(() => { /* Keep the shadow if an asset fails. */ });
       return b;
     };
     // Whatever somebody is holding, in their right hand. Food goes down a bite at a time.
@@ -3148,7 +3158,8 @@ export function World3D({
     }));
     // In a Bible story you play its hero, dressed for the time and place.
     const hero = map.story ? CHARACTERS[HEROES[map.story.id]?.[map.story.chapter] ?? ""] : undefined;
-    const me = makeBody(JSON.parse(avatarKey) as Avatar, badge, false, hero);
+    const me = makeBody(JSON.parse(wornKey.current) as Avatar, badge, false, hero);
+    if (!hero) dressRef.current = (key) => { const next = JSON.parse(key) as Avatar & { graceAppearance?: { skin?: string }; top?: string }; void me.wear(next).catch(() => { /* Keep the old look. */ }); for (const h of hands) { const g = sculptHand(next.graceAppearance?.skin ?? "#8a5a3c", next.graceAppearance ? (next.graceAppearance as { top?: string }).top ?? "#6b3fa0" : "#6b3fa0", h.userData.side as 1 | -1); h.geometry.dispose(); h.geometry = g; } };
     // Keep your character recognisable in crowds and behind tall buildings.
     const playerRing = new THREE.Mesh(new THREE.RingGeometry(0.38, 0.47, 32), new THREE.MeshBasicMaterial({ color: "#62e5ff", transparent: true, opacity: 0.85, depthTest: false, depthWrite: false }));
     playerRing.rotation.x = -Math.PI / 2;
@@ -4609,7 +4620,7 @@ export function World3D({
     return () => {
       cancelAnimationFrame(raf);
       host.current?.removeEventListener("pointerdown", dragDown); window.removeEventListener("pointermove", dragMove); window.removeEventListener("pointerup", dragUp); window.removeEventListener("pointercancel", dragUp);
-      disposed = true;
+      disposed = true; dressRef.current = null;
       for (const body of bodies) body.dispose();
       for (const f of family) { f.label.remove(); f.bubble.remove(); }
       LIFE_WORLD.near = null;
@@ -4648,7 +4659,7 @@ export function World3D({
     };
     // getMe/getOthers/getPolice/nearPortal/onGround are stable refs from the parent.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [map, avatarKey, overview, identityKey, quality]);
+  }, [map, overview, identityKey, quality]);
 
   // London screens play Kharis Church sermons and rotate church announcements.
   useEffect(() => {

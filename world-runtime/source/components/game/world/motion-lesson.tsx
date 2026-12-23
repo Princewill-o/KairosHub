@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { drawLesson, lessonById, lessonFor, sermonEmbed, sermonLink, LESSON_SECONDS } from "../../../../../public/motion-lessons.mjs";
+import { ChurchVideo } from "./church-video";
+import { FILM } from "./story-state";
+import { drawLesson, lessonById, lessonFor, sermonLink, LESSON_SECONDS } from "../../../../../public/motion-lessons.mjs";
 
 export type Lesson = NonNullable<ReturnType<typeof lessonFor>>;
 export { lessonFor, lessonById };
@@ -23,23 +25,21 @@ export function MotionLesson({ lesson, onDone }: { lesson: Lesson; onDone: () =>
     const el = host.current!, c = canvas.current!, ctx = c.getContext("2d")!;
     const t0 = performance.now();
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let raf = 0;
+    let raf = 0, drawn = ""; FILM.playing = true; // The world behind waits, so a phone only draws one thing at a time.
     const frame = () => {
-      const dpr = Math.min(2, devicePixelRatio || 1), W = el.clientWidth, H = el.clientHeight;
+      const dpr = Math.min(1.5, devicePixelRatio || 1), W = el.clientWidth, H = el.clientHeight;
       if (c.width !== Math.round(W * dpr) || c.height !== Math.round(H * dpr)) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       // Play once and hold on the full frame rather than looping in-game.
       const t = still ? 9.5 : Math.min((performance.now() - t0) / 1000, 10.6);
-      drawLesson(ctx, lesson, t, W, H, { loop: false });
+      const now = `${t}/${c.width}/${c.height}`; if (now !== drawn) { drawn = now; drawLesson(ctx, lesson, t, W, H, { loop: false }); }
       raf = requestAnimationFrame(frame);
     };
     raf = requestAnimationFrame(frame);
-    el.requestFullscreen?.().catch(() => {});
     const key = (e: KeyboardEvent) => { if (e.key === "Escape") onDone(); };
     addEventListener("keydown", key);
     return () => {
-      cancelAnimationFrame(raf); removeEventListener("keydown", key);
-      if (document.fullscreenElement === el) document.exitFullscreen?.().catch(() => {});
+      FILM.playing = false; cancelAnimationFrame(raf); removeEventListener("keydown", key);
     };
   }, [lesson, onDone]);
   return (
@@ -51,7 +51,7 @@ export function MotionLesson({ lesson, onDone }: { lesson: Lesson; onDone: () =>
         <a className="ml-yt" href={sermonLink(lesson.sermon)} target="_blank" rel="noopener noreferrer">Full sermon →</a>
         <button type="button" className="ml-close" onClick={onDone}>Continue</button>
       </div>
-      {hear && <div className="ml-sermon"><iframe title={`${lesson.sermon.title}, David Antwi`} src={sermonEmbed(lesson.sermon)} allow="autoplay; encrypted-media; fullscreen" referrerPolicy="strict-origin-when-cross-origin" /></div>}
+      {hear && <div className="ml-sermon"><ChurchVideo title={`${lesson.sermon.title}, David Antwi`} video={lesson.sermon.video} start={lesson.sermon.start} end={lesson.sermon.end} /></div>}
     </div>
   );
 }

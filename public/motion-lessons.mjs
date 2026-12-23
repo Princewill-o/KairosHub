@@ -3,6 +3,7 @@
 // drawLesson() renders the in-game full-screen lesson, the page players and
 // the exported MP4 loops.
 
+import { videoPage } from './watch.mjs';
 export const LESSON_SECONDS = 12;
 export const INK = "#17151f";
 export const PAPER = "#f3ecdf";
@@ -298,7 +299,7 @@ export function openLessonPlayer(lesson, { onClose } = {}) {
   el.querySelector(".ml-hear").onclick = () => {
     const box = el.querySelector(".ml-sermon");
     box.hidden = false;
-    box.innerHTML = `<iframe title="${lesson.sermon.title}, David Antwi" src="${sermonEmbed(lesson.sermon)}" allow="autoplay; encrypted-media; fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+    box.innerHTML = `<iframe title="${lesson.sermon.title}, David Antwi" src="${videoPage(lesson.sermon)}" allow="autoplay; encrypted-media; fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
   };
   return close;
 }

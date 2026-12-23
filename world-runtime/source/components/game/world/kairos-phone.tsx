@@ -13,7 +13,8 @@ import {
   type Contact, type FollowStep, type MinistrySave,
 } from "@/game/core/ministry";
 import { PLAUSIBLE_FOLLOW_UP, guide, maybeStruggle, seeded, shuffle, struggleById, type GrowingContact } from "@/game/core/discipleship";
-import { ANNOUNCEMENTS, KHARIS_CHANNEL, SERMONS, SEASONS, embedUrl, latestEmbedUrl, seasonFor, thumbnailUrl } from "@/game/core/kharis-media";
+import { ChurchVideo } from "./church-video";
+import { ANNOUNCEMENTS, KHARIS_CHANNEL, SERMONS, SEASONS, LATEST_UPLOADS, seasonFor, thumbnailUrl } from "@/game/core/kharis-media";
 import { readVisualQuality, type VisualQuality } from "@/game/core/visual-quality";
 import { LowPolyIcon, LowPolyWallpaper } from "./lowpoly-icons";
 import { FriendsChatApp } from "./friends-app";
@@ -473,7 +474,7 @@ function KharisTV() {
   return (
     <div className="kp-stack">
       <div className="kp-video">
-        <iframe title="Kharis Church messages" src={playing ? embedUrl(playing) : latestEmbedUrl()} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen />
+        <ChurchVideo title="Kharis Church messages" {...(playing ? { video: playing } : { list: LATEST_UPLOADS })} />
       </div>
       <p className="kp-muted">{playing ? SERMONS.find((s) => s.id === playing)?.title : "Latest from Kharis Church"} · <a href={KHARIS_CHANNEL.url} target="_blank" rel="noopener noreferrer">YouTube ↗</a></p>
       <button className="kp-option" onClick={() => setPlaying(null)}>▶ Latest uploads</button>

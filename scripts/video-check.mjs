@@ -1,0 +1,6 @@
+// Does YouTube really play the church videos on the live site? node scripts/video-check.mjs [site]
+import { chromium } from 'playwright'; import { LESSONS } from '../public/motion-lessons.mjs';
+const site = process.argv[2] || 'https://kairos-games.vercel.app', b = await chromium.launch({ channel: process.env.CHANNEL || undefined, args: ['--autoplay-policy=no-user-gesture-required'] }), p = await b.newPage(); let bad = 0;
+const list = [...new Map(LESSONS.map((l) => [l.sermon.video, l.sermon])).values()].map((s) => [s.title, `v=${s.video}&start=${s.start}&end=${s.end}`]); list.push(['Latest from Kharis Church', 'list=UU4l8WmdF9ivMDQHHVOdYKqQ']);
+for (const [title, q] of list) { await p.goto(`${site}/watch.html?${q}`); await p.waitForTimeout(9000); const f = p.frames().find((x) => /youtube/.test(x.url())), said = f ? await f.evaluate(() => (document.querySelector('.ytp-error-content-wrap,.ytp-error')?.innerText || '') + '|' + (document.querySelector('video')?.currentTime ?? 'no video') + '|' + document.title).catch((e) => e.message) : 'no player'; const no = await p.locator('#no').isVisible(); if (no || !f) bad++; console.log(no ? 'FALLBACK' : 'ok', '|', title, '|', String(said).replace(/\s+/g, ' ').slice(0, 200)); }
+await b.close(); process.exit(bad ? 1 : 0);
