@@ -40,3 +40,12 @@ No free typing: players use set phrases. Names are cleaned. Joining is by code, 
 
 ## Limits
 Free-plan hosting has a monthly allowance and live games use it while anyone is connected. Quiet world connections are dropped after five minutes.
+
+## The building inventory
+
+- `server/party/items.mjs` is the one list of everything you can build with: about 200 items on seven shelves, each with its size in squares, usual colour, whether it takes paint, how high you can stand on it, and other words people might search for. A piece is sent as its place in that list, so new items only ever go at the end.
+- A plot stores each piece once, at its lowest corner. `filled` works out every square it covers; `canPlace` refuses overlaps and anything off the plot, on the server as well as on screen; `fitAt` slides a big piece until it fits round the square you point at. Pointing at any square of a piece removes all of it.
+- `item-models.ts` draws every item in code in our own low-poly style. White parts take the paint colour, the rest keep their own. People are the game's own costumed cast, and animals the game's own animals, frozen into still models. They are our idea of these people, not a claim about how anyone looked.
+- `scripts/item-pictures.mjs` photographs every item into `public/party/items.webp`, in list order. Run it after adding or changing a model (set `CHROMIUM` to a browser path if Playwright has none). It also reports anything larger than its space.
+- `FOR_STORY` in `content.mjs` fills the "For this story" shelf and the starting quick row. `SAMPLES` holds a full build of every story for the computer players. Tests check that both exist for every story, and that every build fits with nothing overlapping.
+- Controls: E opens the inventory, 1 to 9 pick from the quick row, R turns, right-click or X removes, Z undoes, middle-click copies a piece, scroll or pinch zooms. On a phone it is all buttons.

@@ -2,6 +2,7 @@
 import { ARMOUR, COLOURS, PIECES, QUESTIONS, SAMPLES, THEMES } from './content.mjs';
 import { PLOT, PLOT_TALL, plotAt } from './arenas.mjs';
 import { MORE } from './more.mjs';
+import { canPlace, filled } from './items.mjs';
 const near = (a, b, d) => Math.hypot(a.x - b.x, a.z - b.z) < d && Math.abs(a.y - b.y) < 1.8;
 const pick = (g, l) => l[Math.floor(g.random() * l.length)];
 /** Out of the round, in the order it happened. */
@@ -20,12 +21,11 @@ export const MODES = {
     setup(g) { const t = pick(g, THEMES); g.s = { theme: t[0], ref: t[1], plots: {}, show: -1, votes: {}, order: g.list().map((p) => p.id) }; g.s.order.forEach((id, i) => { const p = g.players.get(id); p.plot = i; g.s.plots[id] = {}; Object.assign(p, g.arena.spawns[i], { h: Math.PI }); if (p.bot) p.plan = [...(SAMPLES[t[0]] ?? SAMPLES.any)]; }); },
     view: (g) => ({ theme: g.s.theme, ref: g.s.ref, order: g.s.order, show: g.s.show }), full: (g) => ({ plots: g.s.plots }),
     act(g, p, m) {
-      if (m.k === 'put' || m.k === 'dig') { if (g.s.show >= 0) return; const [x, y, z] = [m.x, m.y, m.z].map(Number), mine = g.s.plots[p.id]; if (!mine || ![x, y, z].every(Number.isInteger) || x < 0 || z < 0 || y < 0 || x >= PLOT || z >= PLOT || y >= PLOT_TALL) return; const at = `${x},${y},${z}`;
-        if (m.k === 'dig') { if (!mine[at]) return; delete mine[at]; g.tell({ t: 'ev', k: 'dig', id: p.id, at }); return; }
-        const piece = Number(m.piece), colour = Number(m.colour), turn = Number(m.turn) & 3; if (!PIECES[piece] || !COLOURS[colour] || Object.keys(mine).length >= LIMITS.cells) return; mine[at] = [piece, colour, turn]; g.tell({ t: 'ev', k: 'put', id: p.id, at, v: mine[at] }); }
+      if (m.k === 'put' || m.k === 'dig') { if (g.s.show >= 0) return; const [x, y, z] = [m.x, m.y, m.z].map(Number), mine = g.s.plots[p.id]; if (!mine || ![x, y, z].every(Number.isInteger) || x < 0 || z < 0 || y < 0 || x >= PLOT || z >= PLOT || y >= PLOT_TALL) return; const own = filled(mine); if (m.k === 'dig') { const at = own.get(`${x},${y},${z}`); if (!at) return; delete mine[at]; g.tell({ t: 'ev', k: 'dig', id: p.id, at }); return; }
+        const piece = Number(m.piece), colour = Number(m.colour), turn = Number(m.turn) & 3; if (!PIECES[piece] || !COLOURS[colour] || Object.keys(mine).length >= LIMITS.cells || !canPlace(own, x, y, z, piece, turn, PLOT, PLOT_TALL)) return; const at = `${x},${y},${z}`; mine[at] = [piece, colour, turn]; g.tell({ t: 'ev', k: 'put', id: p.id, at, v: mine[at] }); }
       else if (m.k === 'stars' && g.s.show >= 0) { const id = g.s.order[g.s.show], n = Math.round(Number(m.n)); if (id === p.id || !(n >= 1 && n <= 5)) return; (g.s.votes[id] ??= {})[p.id] = n; }
     },
-    bot(g, p) { if (g.s.show < 0) { if (p.plan?.length && g.t > (p.nextPut ?? 4)) { const [x, y, z, a, b, c] = p.plan.shift(); this.act(g, p, { k: 'put', x, y, z, piece: a, colour: b, turn: c }); p.nextPut = g.t + 1.2 + g.random() * 3; } p.input = { x: 0, z: 0 }; } else { const id = g.s.order[g.s.show]; if (id !== p.id && !g.s.votes[id]?.[p.id] && g.t > p.nextPut) this.act(g, p, { k: 'stars', n: 3 + Math.floor(g.random() * 3) }); } },
+    bot(g, p) { if (g.s.show < 0) { if (p.plan?.length && g.t > (p.nextPut ?? 4)) { const [x, y, z, a, b, c] = p.plan.shift(); this.act(g, p, { k: 'put', x, y, z, piece: a, colour: b, turn: c }); p.nextPut = g.t + 1 + g.random() * 2.4; } p.input = { x: 0, z: 0 }; } else { const id = g.s.order[g.s.show]; if (id !== p.id && !g.s.votes[id]?.[p.id] && g.t > p.nextPut) this.act(g, p, { k: 'stars', n: 3 + Math.floor(g.random() * 3) }); } },
     tick(g) { if (g.s.show < 0) return; if (g.t >= g.s.next) this.tour(g); },
     /** Time up means the tour starts; after the last plot the round is over. */
     time(g) { if (g.s.show >= 0) return false; this.tour(g); return true; },
