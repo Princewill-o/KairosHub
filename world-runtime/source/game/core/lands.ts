@@ -75,7 +75,7 @@ export type Gate = { id: string; name: string; line: string; colour: string; to:
 export const GATES: Gate[] = [
   { id: "g1", name: "HOLY PLACES", line: "Eden to the empty tomb", colour: "#c98a3f", to: "holy" }, { id: "g2", name: "COUNTRIES", line: "Twelve nations to visit", colour: "#2f9e8a", to: "countries" }, { id: "g3", name: "BIBLE WALK", line: "Every chapter, start to finish", colour: "#8f5bc9", to: "walk" },
   { id: "g4", name: "KAIROS WORLD", line: "Online: London and beyond", colour: "#3f7fd0", to: "online" }, { id: "g5", name: "KAIROS LIFE", line: "Offline: live a whole life", colour: "#d9653f", to: "offline" },
-  { id: "g6", name: "LTBS STORIES", line: "David, Ruth, Esther, Daniel", colour: "#6a9e3f", to: "ltbs" }, { id: "g7", name: "MISSIONS", line: "Live out the message", colour: "#b8478a", to: "missions" }, { id: "g8", name: "PARTY GAMES", line: "Build and race with friends", colour: "#e0a03f", to: "games" },
+  { id: "g6", name: "LTBS STORIES", line: "David, Ruth, Esther, Daniel", colour: "#6a9e3f", to: "ltbs" }, { id: "g7", name: "MISSIONS", line: "Live out the message", colour: "#b8478a", to: "missions" }, { id: "g8", name: "FELLOWSHIP GAMES", line: "Build and race with friends", colour: "#e0a03f", to: "games" },
 ];
 export const GATE_X = (i: number) => 5 + i * 7;
 export function grandLobbyMap(): WorldMap {

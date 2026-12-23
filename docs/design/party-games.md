@@ -1,4 +1,6 @@
-# Party games
+# Fellowship Games
+
+Called "party" in the code and in links (`#party/CODE`), so old invites keep working.
 
 Eleven live games for up to 12 players, with computer players filling in. All rules, arenas and models are our own.
 

@@ -109,7 +109,7 @@ export function KairosMenu({ onPick, initial = "online", onResume, onLobby }: { 
         <p>{line}</p>
         <div className="km-actions">
           {onResume && <button type="button" className="km-ghost" onClick={onResume}>Resume <kbd>Esc</kbd></button>}
-          <button type="button" className="km-ghost" onClick={() => location.assign("/world/index.html?party=")}>Party games</button>
+          <button type="button" className="km-ghost" onClick={() => location.assign("/world/index.html?party=")}>Fellowship Games</button>
           {onLobby && <button type="button" className="km-ghost" onClick={onLobby}>Grand Lobby</button>}
           <button type="button" className="km-ghost" aria-expanded={settings} onClick={() => setSettings((v) => !v)}>Settings</button>
         </div>
