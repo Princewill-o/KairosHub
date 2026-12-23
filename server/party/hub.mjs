@@ -9,6 +9,7 @@
  */
 import { createParty, TICK } from './party.mjs';
 import { MODES } from './modes.mjs';
+import { RULES_VERSION } from './content.mjs';
 import { cleanName, safeAvatar } from '../world-protocol.mjs';
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', MAX_ROOMS = 200, EMPTY_MS = 60_000, COPY_MS = 8_000, ASK_MS = 1_500, QUIET_MS = 5_000, CLAIM_MS = 250, CHECK_MS = 4_000, STALE_MS = 18_000;
 export const cleanCode = (c) => String(c ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
@@ -54,7 +55,7 @@ export function createHub({ now = () => Date.now(), random = Math.random, id = (
           let m; try { m = JSON.parse(raw); } catch { return; } if (!m || typeof m !== 'object') return;
           if (me) { if (m.t === 'bye') { party.leave(me); me = null; shut('Bye'); } else if (m.t === 'letgo') { if (store && (now() - reached > QUIET_MS || ++begged > 5)) void release(party); } else party.message(me, m); return; }
           if (m.t === 'rooms') { send(JSON.stringify({ t: 'rooms', list: [...parties.values()].filter((p) => p.open && !p.full && p.live).map((p) => p.summary()).slice(0, 20) })); return; }
-          if (m.t !== 'hi' || busy) return; busy = true; return enter(m).catch((e) => { console.error('party enter', e); no('Something went wrong. Try again.', true); }).finally(() => { busy = false; });
+          if (m.t !== 'hi' || busy) return; if (Number(m.v ?? 1) !== RULES_VERSION) { no('The games have been upgraded. Reload the page, or get the newest app, to play online. Practising offline still works.'); return; } busy = true; return enter(m).catch((e) => { console.error('party enter', e); no('Something went wrong. Try again.', true); }).finally(() => { busy = false; });
         },
         close() { closed = true; if (party && me) party.drop(me, out); },
       };

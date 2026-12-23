@@ -49,3 +49,13 @@ Free-plan hosting has a monthly allowance and live games use it while anyone is 
 - `scripts/item-pictures.mjs` photographs every item into `public/party/items.webp`, in list order. Run it after adding or changing a model (set `CHROMIUM` to a browser path if Playwright has none). It also reports anything larger than its space.
 - `FOR_STORY` in `content.mjs` fills the "For this story" shelf and the starting quick row. `SAMPLES` holds a full build of every story for the computer players. Tests check that both exist for every story, and that every build fits with nothing overlapping.
 - Controls: E opens the inventory, 1 to 9 pick from the quick row, R turns, right-click or X removes, Z undoes, middle-click copies a piece, scroll or pinch zooms. On a phone it is all buttons.
+
+## Blessings and the December upgrades
+
+- `server/party/blessings.mjs` holds four pick-ups shared by most games: Eagle's wings (jump higher), Hinds' feet (run faster), Shield of faith (blocks one hit) and Trumpet blast (pushes rivals back). A game lists the ones it uses in `blessings`; its arena lists where they lie in `bless`. The speed and height checks on the server allow for them, and for springs.
+- A box with kind `spring` throws whoever lands on it into the air. The rule is in `physics.mjs`, so it is the same on every screen.
+- What each game gained: Higher Ground, fountains and animals; Walls of Jericho, seven trumpets that bring down rows; The Lost Sheep, a wolf and a lost sheep worth three; Armour of God, shoes, shield and sword that do something, and a second lion late on; Through the Sea, jets from the walls and springs over wide gaps; Manna Rush, quail flocks, golden pots and a double portion; The Narrow Way, 42 more questions and quick rounds; The Fiery Furnace, embers and the fourth man; Giants Fall, raising friends and golden stones; Run the Race, three more courses, two more gifts and flocks on the road.
+- `stage-extra.ts` draws all of that, and dresses each arena with models from the building inventory.
+- `RULES_VERSION` in `content.mjs` goes up when old copies could no longer play fairly with new ones. The live server asks an older copy to update; practising offline still works.
+- `scripts/video-check.mjs` (workflow "Church video check") asks YouTube for every church video from the live site.
+

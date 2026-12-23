@@ -1,4 +1,5 @@
 /** The line to a party: the live server, or the same rules running right here with computer players. */
+import { RULES_VERSION } from "../../../../../server/party/content.mjs";
 import { createHub, TICK } from "../../../../../server/party/hub.mjs";
 export type Msg = { t: string; [k: string]: any };
 export type Line = "opening" | "on" | "lost" | "here";
@@ -9,7 +10,7 @@ export function liveAddress(): string { try { const o = (window as any).KAIROS_L
 
 /** One hub in the page, ticking only while a game is on. */
 export function openHere(want: Want, on: (m: Msg) => void, status: (s: Line) => void): Link {
-  const hub = createHub(), c = hub.connect((s: string) => { const m = JSON.parse(s); queueMicrotask(() => on(m)); }), timer = setInterval(() => hub.tick(), TICK); status("here"); c.message(JSON.stringify({ t: "hi", ...want, want: "create" }));
+  const hub = createHub(), c = hub.connect((s: string) => { const m = JSON.parse(s); queueMicrotask(() => on(m)); }), timer = setInterval(() => hub.tick(), TICK); status("here"); c.message(JSON.stringify({ t: "hi", v: RULES_VERSION, ...want, want: "create" }));
   return { send: (m) => c.message(JSON.stringify(m)), close: () => { clearInterval(timer); c.close(); }, ping: () => 0 };
 }
 const SWAP = 200_000;
@@ -21,7 +22,7 @@ export function openLive(want: Want, on: (m: Msg) => void, status: (s: Line) => 
   const dial = () => {
     if (done) return; let s: WebSocket; try { s = new Socket(address); } catch { give({ t: "no", why: "Live play isn't available here." }); return; }
     const slow = setTimeout(() => s.close(), 9000); let in_ = false;
-    s.onopen = () => s.send(JSON.stringify(seat ? { t: "hi", want: "resume", ...seat } : { t: "hi", ...want }));
+    s.onopen = () => s.send(JSON.stringify(seat ? { t: "hi", v: RULES_VERSION, want: "resume", ...seat } : { t: "hi", v: RULES_VERSION, ...want }));
     s.onmessage = (e) => { let m: Msg; try { m = JSON.parse(String(e.data)); } catch { return; }
       if (m.t === "in") { clearTimeout(slow); in_ = true; tries = 0; lostAt = 0; seat = { code: m.code, token: m.token }; const old = main; main = s; if (old && old !== s) { old.onclose = null; old.onmessage = null; old.close(); } status("on"); waiting.splice(0).forEach((x) => s.send(JSON.stringify(x))); later(dial, swap * (0.85 + Math.random() * 0.3)); give(m); return; }
       // A big server can be several machines. A game made a moment ago may be on another one, so knock again.
